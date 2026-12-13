@@ -19,10 +19,11 @@ test("invoice centers weight and total alongside the complete item description",
   assert.match(invoice, /borderTop: "1px dashed #cbd5e1"/);
 });
 
-test("invoice pricing breakdown hides exchange rate and shows only prices", () => {
+test("invoice pricing breakdown keeps calculation in yen and avoids duplicate totals", () => {
   const breakdownMatch = invoice.match(/function PricingBreakdown[\s\S]*?\n\}/);
   assert.ok(breakdownMatch, "PricingBreakdown should exist in InvoiceModal.tsx");
   assert.doesNotMatch(breakdownMatch[0], /× kurs/i);
-  assert.doesNotMatch(breakdownMatch[0], /Total yen/i);
-  assert.match(breakdownMatch[0], /invIdr\(/);
+  assert.match(breakdownMatch[0], /Bagasi \$\{kgText\} × \$\{invYen\(pricing\.tarifJualYen\)\}/);
+  assert.match(breakdownMatch[0], /hasMixedCurrency/);
+  assert.doesNotMatch(invoice, />Subtotal</);
 });

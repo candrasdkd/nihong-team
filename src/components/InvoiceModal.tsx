@@ -77,23 +77,30 @@ function parseRoute(routeStr?: string) {
 // Strips control characters (e.g. vertical tab \u000b from pasted WhatsApp/Word text)
 // that are invalid in XML and break html-to-image's SVG serialization,
 // causing the exported <img> to silently fail to decode.
+const invYen = (n: number) => `¥${Math.round(n).toLocaleString("id-ID")}`;
 const invIdr = (n: number) => formatCurrency(Math.round(n), "IDR");
 
 /** Rincian hitungan harga dari kalkulator, ditampilkan di bawah nama barang (tanpa kurs). */
 function PricingBreakdown({ pricing }: { pricing: NonNullable<ExtendedOrder["pricing"]> }) {
   const kgText = `${pricing.beratDitagih.toLocaleString("id-ID")} kg`;
   const rows: [string, string][] = [];
+  let yenRowCount = 0;
   if (pricing.beratDitagih > 0) {
-    rows.push([
-      `Bagasi ${kgText}`,
-      invIdr(pricing.beratDitagih * pricing.tarifJualYen * pricing.kursTagih),
-    ]);
+    rows.push([`Bagasi ${kgText} × ${invYen(pricing.tarifJualYen)}`, invYen(pricing.beratDitagih * pricing.tarifJualYen)]);
+    yenRowCount += 1;
   }
   for (const b of pricing.barang) {
     if (b.harga > 0) {
-      const priceIdr = b.mataUang === "JPY" ? b.harga * pricing.kursTagih : b.harga;
-      rows.push([b.nama, invIdr(priceIdr)]);
+      if (b.mataUang === "JPY") yenRowCount += 1;
+      rows.push([b.nama, b.mataUang === "JPY" ? invYen(b.harga) : invIdr(b.harga)]);
     }
+  }
+  const hasMixedCurrency = pricing.totalYen > 0 && pricing.totalRupiahBarang > 0;
+  if (hasMixedCurrency) {
+    rows.push([`Total yen ${invYen(pricing.totalYen)}`, invIdr(pricing.totalYen * pricing.kursTagih)]);
+    rows.push(["Barang dalam rupiah", invIdr(pricing.totalRupiahBarang)]);
+  } else if (pricing.totalYen > 0 && yenRowCount > 1) {
+    rows.push(["Total yen", invYen(pricing.totalYen)]);
   }
   if (!rows.length) return null;
   return (
@@ -676,28 +683,18 @@ const InvoicePaper = React.forwardRef(
                     })()}
                   </>
                 ) : (
-                  <>
-                    <div style={{ padding: "3mm 4mm", borderBottom: "1px solid #e2e8f0" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: "2.8mm", color: "#64748b", fontWeight: 500 }}>Subtotal</span>
-                        <span style={{ fontSize: "3mm", fontFamily: "monospace", color: "#334155", fontWeight: 600 }}>
-                          {formatCurrency(totals.subtotal, totals.currency)}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{
-                      padding: "4mm",
-                      background: badge.text === "LUNAS" ? "#065f46" : NAVY,
-                      display: "flex", justifyContent: "space-between", alignItems: "center",
-                    }}>
-                      <span style={{ fontSize: "3.5mm", fontWeight: 800, color: "#fff", letterSpacing: "1px" }}>
-                        {badge.text === "LUNAS" ? "TOTAL (LUNAS)" : "TOTAL"}
-                      </span>
-                      <span style={{ fontSize: "4.5mm", fontWeight: 900, color: badge.text === "LUNAS" ? "#a7f3d0" : GOLD, fontFamily: "monospace" }}>
-                        {formatCurrency(grandTotal, totals.currency)}
-                      </span>
-                    </div>
-                  </>
+                  <div style={{
+                    padding: "4mm",
+                    background: badge.text === "LUNAS" ? "#065f46" : NAVY,
+                    display: "flex", justifyContent: "space-between", alignItems: "center",
+                  }}>
+                    <span style={{ fontSize: "3.5mm", fontWeight: 800, color: "#fff", letterSpacing: "1px" }}>
+                      {badge.text === "LUNAS" ? "TOTAL (LUNAS)" : "TOTAL"}
+                    </span>
+                    <span style={{ fontSize: "4.5mm", fontWeight: 900, color: badge.text === "LUNAS" ? "#a7f3d0" : GOLD, fontFamily: "monospace" }}>
+                      {formatCurrency(grandTotal, totals.currency)}
+                    </span>
+                  </div>
                 )}
               </div>
 
