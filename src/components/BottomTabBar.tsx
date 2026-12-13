@@ -4,13 +4,19 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Calendar,
   ClipboardList,
+  Coins,
   Home,
-  LayoutGrid,
+  Inbox,
+  MessageCircle,
   Plus,
   ShoppingBag,
+  ShoppingBasket,
+  UserRound,
+  Users,
   Wallet,
 } from "lucide-react";
 import { TabId } from "../types";
+import { PricingSettingsModal } from "./PricingSettingsModal";
 
 const LEFT_TABS: { id: TabId; label: string; Icon: ElementType }[] = [
   { id: "home", label: "Beranda", Icon: Home },
@@ -18,11 +24,9 @@ const LEFT_TABS: { id: TabId; label: string; Icon: ElementType }[] = [
 ];
 
 const RIGHT_TABS: { id: TabId; label: string; Icon: ElementType }[] = [
-  { id: "menu", label: "Menu", Icon: LayoutGrid },
+  { id: "preorders", label: "Booking", Icon: ShoppingBag },
   { id: "cash", label: "Kas", Icon: Wallet },
 ];
-
-const MENU_CHILD_TABS = new Set(["inbox", "customers", "jastipers", "schedules", "preorders", "shopping-notes", "whatsapp-templates"]);
 
 interface BottomTabBarProps {
   onAddOrder?: () => void;
@@ -44,8 +48,7 @@ function TabButton({
   current: TabId;
   setTab: (tab: TabId) => void;
 }) {
-  const active =
-    id === "menu" ? current === "menu" || MENU_CHILD_TABS.has(current) : current === id;
+  const active = current === id;
 
   return (
     <button
@@ -81,6 +84,7 @@ export function BottomTabBar({
   const location = useLocation();
   const navigate = useNavigate();
   const [fabOpen, setFabOpen] = useState(false);
+  const [showPricingSettings, setShowPricingSettings] = useState(false);
   const fabRef = useRef<HTMLDivElement>(null);
 
   const current =
@@ -140,6 +144,25 @@ export function BottomTabBar({
     },
   ];
 
+  const menuLinks = [
+    { id: "inbox", label: "Inbox", Icon: Inbox, tone: "bg-orange-50 text-brand-orange", onClick: () => setTab("inbox") },
+    { id: "shopping-notes", label: "Belanja", Icon: ShoppingBasket, tone: "bg-amber-50 text-amber-600", onClick: () => setTab("shopping-notes") },
+    { id: "schedules", label: "Jadwal", Icon: Calendar, tone: "bg-sky-50 text-sky-600", onClick: () => setTab("schedules") },
+    { id: "customers", label: "Pelanggan", Icon: Users, tone: "bg-brand-mist text-brand-navy", onClick: () => setTab("customers") },
+    { id: "jastipers", label: "Jastiper", Icon: UserRound, tone: "bg-violet-50 text-violet-600", onClick: () => setTab("jastipers") },
+    { id: "whatsapp-templates", label: "Chat WA", Icon: MessageCircle, tone: "bg-emerald-50 text-emerald-600", onClick: () => setTab("whatsapp-templates") },
+    {
+      id: "pricing-settings",
+      label: "Tarif & Kurs",
+      Icon: Coins,
+      tone: "bg-slate-100 text-slate-700",
+      onClick: () => {
+        setFabOpen(false);
+        setShowPricingSettings(true);
+      },
+    },
+  ];
+
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       if (fabRef.current && !fabRef.current.contains(event.target as Node)) {
@@ -191,22 +214,51 @@ export function BottomTabBar({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 12, scale: 0.94 }}
                     transition={{ duration: 0.18 }}
-                    className="grid w-[220px] grid-cols-2 gap-2 rounded-2xl border border-white/70 bg-white/95 p-2.5 shadow-[0_24px_60px_rgba(7,27,51,0.25)] backdrop-blur-xl"
+                    className="w-[296px] max-w-[calc(100vw-24px)] rounded-2xl border border-white/70 bg-white/95 p-3 shadow-[0_24px_60px_rgba(7,27,51,0.25)] backdrop-blur-xl space-y-3"
                   >
-                    {actions.map((action) => (
-                      <button
-                        key={action.id}
-                        onClick={action.onClick}
-                        className="flex min-h-[52px] items-center gap-2.5 rounded-2xl px-2.5 text-left text-xs font-bold text-brand-navyDark transition-colors hover:bg-slate-50 active:scale-[0.98]"
-                      >
-                        <span
-                          className={`grid h-9 w-9 shrink-0 place-items-center rounded-[13px] text-white shadow-sm ${action.tone}`}
-                        >
-                          <action.Icon size={16} />
-                        </span>
-                        {action.label}
-                      </button>
-                    ))}
+                    <div>
+                      <p className="px-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Buat Baru
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {actions.map((action) => (
+                          <button
+                            key={action.id}
+                            onClick={action.onClick}
+                            className="flex min-h-[46px] items-center gap-2 rounded-xl px-2 text-left text-xs font-bold text-brand-navyDark transition-colors hover:bg-slate-50 active:scale-[0.98]"
+                          >
+                            <span
+                              className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white shadow-sm ${action.tone}`}
+                            >
+                              <action.Icon size={15} />
+                            </span>
+                            {action.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-2.5">
+                      <p className="px-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Menu Lainnya
+                      </p>
+                      <div className="grid grid-cols-4 gap-1">
+                        {menuLinks.map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={item.onClick}
+                            className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center transition-colors hover:bg-slate-50 active:scale-[0.97]"
+                          >
+                            <span className={`grid h-8 w-8 place-items-center rounded-[10px] ${item.tone}`}>
+                              <item.Icon size={15} />
+                            </span>
+                            <span className="text-[10px] font-bold leading-tight text-slate-700 truncate max-w-full">
+                              {item.label}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </motion.div>
                 </div>
               )}
@@ -230,6 +282,8 @@ export function BottomTabBar({
           </div>
         </nav>
       </footer>
+
+      {showPricingSettings && <PricingSettingsModal onClose={() => setShowPricingSettings(false)} />}
     </>
   );
 }
