@@ -28,8 +28,8 @@ import { usePreOrderDetail, EditingCell } from "../hooks/usePreOrderDetail";
 import { updatePreOrder } from "../services/preOrdersFirebase";
 import { setScheduleUsedWeight } from "../services/schedulesFirebase";
 import {
-  getIndonesiaDeliveryAddress,
-  getJapanDeliveryAddress,
+  buildDeliveryAddressPrintItems,
+  DeliveryAddressBatchPrintItem,
   inferDeliveryCountry,
   isDeliveryAddressComplete,
   printDeliveryAddressBatch,
@@ -1078,6 +1078,27 @@ interface Props {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
+function PrintReviewMessage({ items }: { items: DeliveryAddressBatchPrintItem[] }) {
+  const incomplete = items.filter((item) => item.incomplete);
+  const shown = incomplete.slice(0, 8);
+  return (
+    <div className="text-left">
+      <p>
+        {incomplete.length} dari {items.length} label belum punya alamat lengkap. Label tersebut
+        tetap dicetak dengan tanda <b className="text-red-600">ALAMAT BELUM LENGKAP</b>.
+      </p>
+      <ul className="mt-2 max-h-40 space-y-0.5 overflow-y-auto rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">
+        {shown.map((item) => (
+          <li key={item.bookingLabel}>{item.bookingLabel}</li>
+        ))}
+        {incomplete.length > shown.length && (
+          <li className="font-semibold text-amber-700">dan {incomplete.length - shown.length} lainnya</li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
 export function PreOrderDetailPage({
   schedule,
   schedules,
@@ -1103,6 +1124,7 @@ export function PreOrderDetailPage({
   const [localIsRotated, setLocalIsRotated] = useState(false);
   const [focusedInput, setFocusedInput] = useState<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const [customerPickPO, setCustomerPickPO] = useState<PreOrder | null>(null);
+  const [printReview, setPrintReview] = useState<DeliveryAddressBatchPrintItem[] | null>(null);
   const reconciledScheduleIdRef = useRef<string | null>(null);
   const {
     columnWidths,
@@ -1298,29 +1320,28 @@ export function PreOrderDetailPage({
     }
   }
 
+  function openDeliveryAddressPrint(printItems: DeliveryAddressBatchPrintItem[]) {
+    const opened = printDeliveryAddressBatch(printItems, schedule.rute);
+    if (!opened) showToast?.("Izinkan pop-up browser untuk membuka tampilan cetak.", "warning");
+  }
+
+  /** Mencetak booking yang dicentang; tanpa centang, seluruh batch dicetak. */
   function handleDeliveryAddressBatchPrint() {
     if (!pos.length) {
       showToast?.("Belum ada booking pada batch ini untuk dicetak.", "warning");
       return;
     }
 
-    const printItems = pos.map((po, index) => {
-      const customer = customers.find((item) => item.id === po.idPelanggan) || {
-        nama: po.namaPelanggan,
-        telpon: po.noTelponPelanggan,
-      };
-      const country = inferDeliveryCountry(po.rute);
-      return {
-        country,
-        address: country === "japan"
-          ? getJapanDeliveryAddress(customer)
-          : getIndonesiaDeliveryAddress(customer),
-        bookingLabel: `#${index + 1} · ${po.namaPelanggan}`,
-      };
-    });
-
-    const opened = printDeliveryAddressBatch(printItems, schedule.rute);
-    if (!opened) showToast?.("Izinkan pop-up browser untuk membuka tampilan cetak.", "warning");
+    const printItems = buildDeliveryAddressPrintItems(pos, customers, selectedIds);
+    if (!printItems.length) {
+      showToast?.("Booking yang dicentang tidak ditemukan pada batch ini.", "warning");
+      return;
+    }
+    if (printItems.some((item) => item.incomplete)) {
+      setPrintReview(printItems);
+      return;
+    }
+    openDeliveryAddressPrint(printItems);
   }
   const {
     pos,
@@ -2011,6 +2032,20 @@ export function PreOrderDetailPage({
             )}
           </AnimatePresence>
 
+          <AnimatePresence>
+            {printReview && (
+              <ConfirmModal
+                isOpen
+                type="warning"
+                title="Ada alamat belum lengkap"
+                message={<PrintReviewMessage items={printReview} />}
+                confirmText="Tetap cetak"
+                onClose={() => setPrintReview(null)}
+                onConfirm={() => openDeliveryAddressPrint(printReview)}
+              />
+            )}
+          </AnimatePresence>
+
           {/* ── Bulk Action Bar ── */}
           <AnimatePresence>
             {selectedIds.length > 0 && (
@@ -2025,8 +2060,8 @@ export function PreOrderDetailPage({
                     <CheckCircle2 size={14} className="text-rose-400" />
                   </div>
                   <div>
-                    <p className="text-xs font-extrabold text-white leading-none">{selectedIds.length} Terpilih</p>
-                    <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
+                    <p className="whitespace-nowrap text-xs font-extrabold text-white leading-none">{selectedIds.length} Terpilih</p>
+                    <p className="whitespace-nowrap text-[10px] text-slate-400 font-semibold mt-0.5">
                       {pos.filter((p) => selectedIds.includes(p.id)).reduce((sum, p) => sum + p.totalKg, 0).toFixed(1)} Kg terpilih
                     </p>
                   </div>
@@ -2039,8 +2074,17 @@ export function PreOrderDetailPage({
                     <X size={14} />
                   </button>
                   <button
+                    onClick={handleDeliveryAddressBatchPrint}
+                    className="flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-extrabold rounded-xl shadow-md transition-all active:scale-95"
+                    title="Cetak alamat booking yang dicentang"
+                    aria-label="Cetak alamat booking yang dicentang"
+                  >
+                    <Printer size={13} />
+                    <span className="hidden min-[400px]:inline">Cetak</span>
+                  </button>
+                  <button
                     onClick={shareMultipleWA}
-                    className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold rounded-xl shadow-md transition-all active:scale-95"
+                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold rounded-xl shadow-md transition-all active:scale-95"
                   >
                     <MessageCircle size={13} />
                     Bagikan WA
@@ -2061,7 +2105,7 @@ export function PreOrderDetailPage({
 
         {/* Cetak seluruh alamat pada batch aktif. */}
         <AnimatePresence>
-          {!isRotated && !isShareMode && pos.length > 0 && (
+          {!isRotated && !isShareMode && pos.length > 0 && selectedIds.length === 0 && (
             <motion.button
               initial={{ opacity: 0, scale: 0.9, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -2126,14 +2170,16 @@ export function PreOrderDetailPage({
                 exit={{ opacity: 0, scale: 0.8, y: 20 }}
                 onClick={handleDeliveryAddressBatchPrint}
                 className="pointer-events-auto absolute bottom-6 right-6 flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-white shadow-2xl transition-all hover:bg-slate-900 active:scale-95"
-                title="Cetak seluruh alamat batch ini"
+                title={selectedIds.length ? "Cetak alamat booking yang dicentang" : "Cetak seluruh alamat batch ini"}
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500">
                   <Printer size={16} strokeWidth={2.4} />
                 </span>
                 <span className="text-left">
-                  <span className="block text-[8px] font-black uppercase tracking-wider text-indigo-300">Cetak Batch</span>
-                  <span className="block text-[10px] font-extrabold">{pos.length} Alamat</span>
+                  <span className="block text-[8px] font-black uppercase tracking-wider text-indigo-300">
+                    {selectedIds.length ? "Cetak Terpilih" : "Cetak Batch"}
+                  </span>
+                  <span className="block text-[10px] font-extrabold">{selectedIds.length || pos.length} Alamat</span>
                 </span>
               </motion.button>
             )}

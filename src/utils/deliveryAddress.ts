@@ -222,6 +222,65 @@ export interface DeliveryAddressBatchPrintItem {
   country: DeliveryCountry;
   address: IndonesiaDeliveryAddress | JapanDeliveryAddress;
   bookingLabel: string;
+  /** Alamat belum lengkap: label diberi tanda agar tidak ditempel ke paket. */
+  incomplete?: boolean;
+}
+
+interface PrintableBooking {
+  id: string;
+  idPelanggan?: string;
+  namaPelanggan: string;
+  noTelponPelanggan?: string;
+  rute?: string;
+}
+
+/**
+ * Menyusun label cetak dari booking pada batch. Nomor label mengikuti urutan
+ * booking di tabel, walaupun yang dicetak hanya booking yang dicentang.
+ */
+export function buildDeliveryAddressPrintItems(
+  bookings: PrintableBooking[],
+  customers: Customer[],
+  selectedIds: string[] = [],
+): DeliveryAddressBatchPrintItem[] {
+  const selected = new Set(selectedIds);
+  return bookings.flatMap((booking, index) => {
+    if (selected.size && !selected.has(booking.id)) return [];
+    const customer = customers.find((item) => item.id === booking.idPelanggan) || {
+      nama: booking.namaPelanggan,
+      telpon: booking.noTelponPelanggan,
+    };
+    const country = inferDeliveryCountry(booking.rute);
+    return [{
+      country,
+      address: country === "japan"
+        ? getJapanDeliveryAddress(customer)
+        : getIndonesiaDeliveryAddress(customer),
+      bookingLabel: `#${index + 1} · ${booking.namaPelanggan}`,
+      incomplete: !isDeliveryAddressComplete(customer, country),
+    }];
+  });
+}
+
+export const LABEL_FIT_MIN = 0.6;
+const LABEL_FIT_STEP = 0.05;
+
+/**
+ * Mengecilkan huruf satu label sedikit demi sedikit sampai seluruh isian muat,
+ * supaya baris terakhir (No. HP, jam terima) tidak terpotong tanpa tanda.
+ * Mengembalikan skala akhir.
+ */
+export function fitLabelCard(card: {
+  scrollHeight: number;
+  clientHeight: number;
+  style: { setProperty(name: string, value: string): void };
+}) {
+  let fit = 1;
+  while (card.scrollHeight > card.clientHeight + 1 && fit > LABEL_FIT_MIN + 1e-9) {
+    fit = Math.max(LABEL_FIT_MIN, Math.round((fit - LABEL_FIT_STEP) * 100) / 100);
+    card.style.setProperty("--fit", String(fit));
+  }
+  return fit;
 }
 
 function appendPrintField(
@@ -315,21 +374,34 @@ export function printDeliveryAddressBatch(
       padding: 1mm 2mm;
       background: #0f172a;
       color: #fff;
-      font-size: 7pt;
+      font-size: calc(7pt * var(--fit, 1));
       font-weight: 800;
     }
-    .country-title { margin: 1.8mm 0 1.5mm; font-size: 9pt; font-weight: 900; line-height: 1.1; }
+    .incomplete-label {
+      flex-shrink: 0;
+      border: 0.3mm solid #dc2626;
+      border-radius: 999px;
+      padding: 0.8mm 1.8mm;
+      color: #dc2626;
+      font-size: 6.5pt;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+    .card-topline.has-warning { justify-content: space-between; }
+    .label-card.is-incomplete { border-color: #dc2626; }
+    .empty-address { margin-top: 2mm; color: #dc2626; font-size: 8pt; font-weight: 800; }
+    .country-title { margin: calc(1.8mm * var(--fit, 1)) 0 calc(1.5mm * var(--fit, 1)); font-size: calc(9pt * var(--fit, 1)); font-weight: 900; line-height: 1.1; }
     .fields {
       display: flex;
       flex-direction: column;
-      gap: 0.9mm;
+      gap: calc(0.9mm * var(--fit, 1));
     }
     .field { min-width: 0; }
-    .field-label { color: #64748b; font-size: 5.5pt; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+    .field-label { color: #64748b; font-size: calc(5.5pt * var(--fit, 1)); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
     .field-value {
       margin-top: 0.2mm;
       color: #0f172a;
-      font-size: 7.7pt;
+      font-size: calc(7.7pt * var(--fit, 1));
       font-weight: 700;
       line-height: 1.15;
       overflow-wrap: anywhere;
@@ -360,6 +432,14 @@ export function printDeliveryAddressBatch(
       const bookingLabel = popup.document.createElement("span");
       bookingLabel.className = "booking-label";
       bookingLabel.textContent = item.bookingLabel;
+      if (item.incomplete) {
+        card.classList.add("is-incomplete");
+        topLine.classList.add("has-warning");
+        const warning = popup.document.createElement("span");
+        warning.className = "incomplete-label";
+        warning.textContent = "ALAMAT BELUM LENGKAP";
+        topLine.append(warning);
+      }
       topLine.append(bookingLabel);
 
       const title = popup.document.createElement("h2");
@@ -386,12 +466,21 @@ export function printDeliveryAddressBatch(
         appendPrintField(popup.document, fields, "No. HP", address.noHp);
       }
 
+      if (!fields.childElementCount) {
+        const empty = popup.document.createElement("p");
+        empty.className = "empty-address";
+        empty.textContent = "Alamat belum diisi pelanggan.";
+        fields.append(empty);
+      }
+
       card.append(cutMark, topLine, title, fields);
       sheet.appendChild(card);
     });
 
     popup.document.body.appendChild(sheet);
   }
+
+  popup.document.querySelectorAll<HTMLElement>(".label-card").forEach(fitLabelCard);
 
   window.setTimeout(() => {
     popup.focus();
