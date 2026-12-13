@@ -321,7 +321,7 @@ export function printDeliveryAddressBatch(
   style.textContent = `
     @page { size: A4 portrait; margin: 8mm; }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; color: #0f172a; font-family: Arial, Helvetica, sans-serif; }
+    html, body { margin: 0; padding: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color: #0f172a; font-family: Arial, Helvetica, sans-serif; }
     body { background: #eef2f7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sheet {
       width: 194mm;
@@ -389,6 +389,7 @@ export function printDeliveryAddressBatch(
     }
     .card-topline.has-warning { justify-content: space-between; }
     .label-card.is-incomplete { border-color: #dc2626; }
+    .label-card.fitting { padding-bottom: 7mm; }
     .empty-address { margin-top: 2mm; color: #dc2626; font-size: 8pt; font-weight: 800; }
     .country-title { margin: calc(1.8mm * var(--fit, 1)) 0 calc(1.5mm * var(--fit, 1)); font-size: calc(9pt * var(--fit, 1)); font-weight: 900; line-height: 1.1; }
     .fields {
@@ -480,7 +481,13 @@ export function printDeliveryAddressBatch(
     popup.document.body.appendChild(sheet);
   }
 
-  popup.document.querySelectorAll<HTMLElement>(".label-card").forEach(fitLabelCard);
+  // Saat mengukur, ruang bawah label ditambah agar tersisa jarak aman di kertas:
+  // hasil print bisa sedikit lebih tinggi daripada tampilan di layar.
+  popup.document.querySelectorAll<HTMLElement>(".label-card").forEach((card) => {
+    card.classList.add("fitting");
+    fitLabelCard(card);
+    card.classList.remove("fitting");
+  });
 
   window.setTimeout(() => {
     popup.focus();

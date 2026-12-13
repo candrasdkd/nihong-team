@@ -116,7 +116,9 @@ test("leaves labels that already fit untouched and never shrinks below the minim
 test("print view scales label text and flags incomplete addresses", async () => {
   const source = await readFile(join(projectDir, "src/utils/deliveryAddress.ts"), "utf8");
   assert.match(source, /calc\(7\.7pt \* var\(--fit, 1\)\)/);
-  assert.match(source, /querySelectorAll<HTMLElement>\("\.label-card"\)\.forEach\(fitLabelCard\)/);
+  assert.match(source, /card\.classList\.add\("fitting"\);\s*fitLabelCard\(card\);\s*card\.classList\.remove\("fitting"\);/);
+  assert.match(source, /\.label-card\.fitting \{ padding-bottom: 7mm; \}/);
+  assert.match(source, /-webkit-text-size-adjust: 100%/);
   assert.match(source, /ALAMAT BELUM LENGKAP/);
   assert.match(source, /Alamat belum diisi pelanggan\./);
 
