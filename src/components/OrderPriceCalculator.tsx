@@ -28,7 +28,7 @@ const rateText = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigit
 const signedIdr = (n: number) => `${n < 0 ? "−" : ""}${idr(Math.abs(n))}`;
 
 /** Input angka desimal yang menerima koma maupun titik (berat, kurs). */
-function DecimalInput({
+export function DecimalInput({
   value,
   onChange,
   placeholder,

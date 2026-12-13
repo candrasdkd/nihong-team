@@ -38,6 +38,7 @@ import { useExchangeRate } from "../hooks/useExchangeRate";
 import {
   buildOrderPricing,
   computePricing,
+  needsPriceCheck,
   normalizeRoute,
   pricingDefaultsFrom,
   resolveTariff,
@@ -261,7 +262,10 @@ export function OrderFormModal({
 
   // ===== Kalkulator harga =====
   // Pesanan lama yang belum punya rincian tetap dibuka dalam mode manual agar angkanya tidak berubah.
-  const [priceMode, setPriceMode] = useState<PriceMode>(initial?.id && !savedPricing ? "manual" : "kalkulator");
+  // Pesanan tanpa harga (Rp 0, mis. hasil pindah otomatis booking) langsung dibuka di kalkulator.
+  const [priceMode, setPriceMode] = useState<PriceMode>(
+    initial?.id && !savedPricing && !needsPriceCheck(initial as any) ? "manual" : "kalkulator"
+  );
   const initialCustomer = customers.find((c) => c.id === idPelanggan);
   const [calc, setCalc] = useState<CalcState>(() => {
     if (savedPricing) {
@@ -276,7 +280,7 @@ export function OrderFormModal({
       };
     }
     const names = initial?.namaBarang
-      ? initial.namaBarang.split(", ").map((s) => s.trim()).filter(Boolean)
+      ? initial.namaBarang.split(/, |\n/).map((s) => s.trim()).filter(Boolean)
       : prefill?.namaBarang.filter(Boolean) || [];
     const base: CalcState = {
       ...DEFAULT_CALC,

@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
+import { PricingSettingsModal } from "../components/PricingSettingsModal";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import {
   UserRound, Calendar, ShoppingBag, Users, Plane,
-  ArrowRight, Inbox, MessageCircle, ShoppingBasket,
+  ArrowRight, Inbox, MessageCircle, ShoppingBasket, Coins,
 } from "lucide-react";
 import { TabId } from "../types";
 
@@ -72,6 +74,16 @@ const MENU_ITEMS = [
     accent: "ring-violet-200/70",
   },
   {
+    id: "pricing-settings" as TabId,
+    label: "Tarif dan Kurs Standar",
+    description: "Atur tarif bagasi per kg dan kurs tetap untuk kalkulator harga",
+    icon: Coins,
+    gradient: "from-brand-navy to-brand-navyLight",
+    bg: "bg-brand-mist",
+    iconColor: "text-brand-navy",
+    accent: "ring-brand-navy/10",
+  },
+  {
     id: "whatsapp-templates" as TabId,
     label: "Template Chat WhatsApp",
     description: "Salin atau kirim pesan siap pakai untuk pelanggan jastip",
@@ -83,7 +95,11 @@ const MENU_ITEMS = [
   },
 ];
 
+/** Item menu yang membuka dialog di halaman ini, bukan berpindah tab. */
+const PRICING_SETTINGS_ID = "pricing-settings";
+
 export function MenuPage({ onTabChange }: MenuPageProps) {
+  const [showPricingSettings, setShowPricingSettings] = useState(false);
   return (
     <div className="min-h-screen bg-transparent pb-28 font-sans">
       <div className="mx-auto max-w-[960px] space-y-4 px-4 py-4 sm:px-4 sm:py-5">
@@ -106,7 +122,7 @@ export function MenuPage({ onTabChange }: MenuPageProps) {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: idx * 0.04 }}
-                onClick={() => onTabChange(item.id)}
+                onClick={() => (item.id === PRICING_SETTINGS_ID ? setShowPricingSettings(true) : onTabChange(item.id))}
                 className={`group relative overflow-hidden rounded-card border border-white bg-surface-card px-3 py-2.5 text-left shadow-card ring-1 ${item.accent} transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card-hover active:translate-y-0 active:scale-[0.99]`}
               >
                 {/* Background glow on hover */}
@@ -138,6 +154,8 @@ export function MenuPage({ onTabChange }: MenuPageProps) {
             );
           })}
         </div>
+
+        {showPricingSettings && <PricingSettingsModal onClose={() => setShowPricingSettings(false)} />}
 
         {/* Info Footer */}
         <motion.div

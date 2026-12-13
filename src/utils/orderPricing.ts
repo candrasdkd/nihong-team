@@ -210,3 +210,9 @@ export function normalizeRoute(value: string | undefined | null): PricingRoute {
   if (v.startsWith("INDO") || v.startsWith("ID")) return "INDO - JEPANG";
   return "Lainnya";
 }
+
+/** Pesanan tanpa harga jual (mis. hasil pindah otomatis booking) perlu dicek admin. */
+export function needsPriceCheck(order: { hargaJastipMarkup?: unknown; hargaOngkirMarkup?: unknown; totalPembayaran?: unknown }): boolean {
+  const total = finite(order.hargaJastipMarkup) + finite(order.hargaOngkirMarkup);
+  return total <= 0 && finite(order.totalPembayaran) <= 0;
+}

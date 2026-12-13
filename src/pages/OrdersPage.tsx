@@ -36,6 +36,17 @@ import { PaymentTrackerModal } from "../components/PaymentTrackerModal";
 import { OrderPaymentSummary } from "../components/OrderPaymentSummary";
 import { OrderWhatsAppModal } from "../components/OrderWhatsAppModal";
 import { getPaymentSummary } from "../utils/payment";
+import { needsPriceCheck } from "../utils/orderPricing";
+import { countOrdersNeedingPrice } from "../services/ordersFirebase";
+
+/** Penanda pesanan yang belum punya harga (total Rp 0). */
+function NeedsPriceBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 ring-1 ring-amber-200">
+      <AlertCircle size={10} /> Cek harga
+    </span>
+  );
+}
 
 // ===== IMAGE PREVIEW MODAL =====
 function ImagePreview({
@@ -344,6 +355,26 @@ export function OrdersPage({
     handleSubmitOrder,
   } = useOrders({ customers, unitPrice });
 
+  // Jumlah pesanan yang belum punya harga, dihitung ulang setiap daftar dimuat ulang.
+  const [needsPriceCount, setNeedsPriceCount] = useState(0);
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    countOrdersNeedingPrice()
+      .then((n) => active && setNeedsPriceCount(n))
+      .catch((err) => console.warn("Gagal menghitung pesanan tanpa harga:", err));
+    return () => {
+      active = false;
+    };
+  }, [loading, orders]);
+  const showNeedsPrice = () => {
+    setStatusFilter("");
+    setDateFrom("");
+    setDateTo("");
+    setSortBy("totalPembayaran");
+    setSortOrder("asc");
+  };
+
   const navigate = useNavigate();
   const [paymentModalOrder, setPaymentModalOrder] = useState<ExtendedOrder | null>(null);
   const [whatsAppModalOrder, setWhatsAppModalOrder] = useState<ExtendedOrder | null>(null);
@@ -549,6 +580,32 @@ export function OrdersPage({
             </div>
           </div>
         </div>
+
+        <AnimatePresence>
+          {needsPriceCount > 0 && !(sortBy === "totalPembayaran" && sortOrder === "asc") && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              role="status"
+              className="flex items-center justify-between gap-3 rounded-card border border-amber-200 bg-amber-50 px-3.5 py-2.5"
+            >
+              <div className="flex min-w-0 items-center gap-2 text-sm text-amber-900">
+                <AlertCircle size={16} className="shrink-0 text-amber-600" />
+                <span>
+                  <strong>{needsPriceCount} pesanan</strong> belum ada harganya.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={showNeedsPrice}
+                className="min-h-[44px] shrink-0 rounded-input px-3 text-sm font-bold text-amber-800 hover:bg-amber-100"
+              >
+                Tampilkan
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* ── Desktop Table View ── */}
         <div className="hidden sm:block bg-surface-card/80 backdrop-blur rounded-card border border-surface-border shadow-card overflow-hidden">
@@ -1057,6 +1114,10 @@ function MobileOrderCard({
           </div>
 
           <div className="text-right shrink-0">
+            {needsPriceCheck(order) ? (
+              <NeedsPriceBadge />
+            ) : (
+            <>
             <div className="font-extrabold text-[13.5px] text-brand-navy tracking-tight tabular-nums">
               {formatCurrency(d.totalPembayaran, d.currency)}
             </div>
@@ -1065,6 +1126,8 @@ function MobileOrderCard({
               {d.currency === "JPY" ? <FlagJP size="sm" /> : <FlagID size="sm" />}
               <span>+{formatCurrency(d.totalKeuntungan, d.currency)}</span>
             </div>
+            </>
+            )}
           </div>
         </div>
 
@@ -1372,8 +1435,14 @@ function ExpandableRow({
         
         {/* Tagihan */}
         <td className="min-w-[156px] px-4 py-4 text-right text-sm whitespace-nowrap">
-          <PriceDisplay amount={d.totalPembayaran} currency={d.currency as CurrencyCode} showCurrency size="sm" />
-          <OrderPaymentSummary order={order} total={d.totalPembayaran} currency={d.currency} compact compactAlign="right" />
+          {needsPriceCheck(order) ? (
+            <NeedsPriceBadge />
+          ) : (
+            <>
+              <PriceDisplay amount={d.totalPembayaran} currency={d.currency as CurrencyCode} showCurrency size="sm" />
+              <OrderPaymentSummary order={order} total={d.totalPembayaran} currency={d.currency} compact compactAlign="right" />
+            </>
+          )}
         </td>
         
         {/* Profit */}

@@ -111,10 +111,26 @@ test("form pesanan, pindah booking, penyimpanan, dan invoice memakai rincian kal
   assert.match(form, /<OrderPriceCalculator/);
   assert.match(form, /pricing: buildOrderPricing\(pricingInput, pricingResult\)/);
   assert.match(form, /pricing: null/, "mode manual harus menghapus rincian lama");
-  assert.match(form, /initial\?\.id && !savedPricing \? "manual" : "kalkulator"/, "pesanan lama tetap manual");
+  assert.match(form, /initial\?\.id && !savedPricing && !needsPriceCheck\(initial as any\) \? "manual" : "kalkulator"/, "pesanan lama tetap manual, pesanan Rp 0 dibuka di kalkulator");
   assert.match(form, /pricingDefaults: pricingDefaultsFrom\(pricingInput\)/);
   assert.match(convert, /<OrderFormModal/);
   assert.doesNotMatch(convert, /hargaJastipMarkup: 0/, "pindah booking tidak boleh membuat pesanan Rp 0");
   assert.match(orders, /pricing: raw\.pricing \?\? null/);
   assert.match(invoice, /<PricingBreakdown pricing=\{item\.pricing\} \/>/);
+});
+
+test("pesanan tanpa harga ditandai cek harga", async () => {
+  assert.equal(mod.needsPriceCheck({ hargaJastipMarkup: 0, hargaOngkirMarkup: 0, totalPembayaran: 0 }), true);
+  assert.equal(mod.needsPriceCheck({}), true);
+  assert.equal(mod.needsPriceCheck({ hargaJastipMarkup: 0, hargaOngkirMarkup: 1000, totalPembayaran: 1000 }), false);
+  const page = await readFile(new URL("../src/pages/OrdersPage.tsx", import.meta.url), "utf8");
+  assert.match(page, /countOrdersNeedingPrice\(\)/);
+  assert.match(page, /<NeedsPriceBadge \/>/);
+});
+
+test("menu membuka pengaturan tarif dan kurs standar", async () => {
+  const menu = await readFile(new URL("../src/pages/MenuPage.tsx", import.meta.url), "utf8");
+  const modal = await readFile(new URL("../src/components/PricingSettingsModal.tsx", import.meta.url), "utf8");
+  assert.match(menu, /<PricingSettingsModal/);
+  assert.match(modal, /updateSettings\(\{ tarifJepangIndo, tarifIndoJepang, kursTetap \}\)/);
 });

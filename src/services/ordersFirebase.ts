@@ -18,6 +18,7 @@ import {
   runTransaction,
   increment,
   getDoc,
+  getCountFromServer,
   writeBatch,
   type Unsubscribe,
   type QueryConstraint,
@@ -421,6 +422,16 @@ function addOrderFilters(constraints: QueryConstraint[], filters: OrdersPageFilt
 
 function toOrderDoc(docSnap: { id: string; data: () => DocumentData }): OrderDoc {
   return { ...(docSnap.data() as OrderDoc), id: docSnap.id };
+}
+
+/**
+ * Menghitung pesanan yang belum punya harga (total tagihan 0), misalnya hasil
+ * pindah otomatis booking saat jadwal lewat. Memakai aggregate count, bukan
+ * membaca seluruh koleksi.
+ */
+export async function countOrdersNeedingPrice() {
+  const snap = await getCountFromServer(query(ORDERS, where("totalPembayaran", "==", 0)));
+  return snap.data().count;
 }
 
 /** Fetch one server-backed cursor page. A lookahead document determines hasMore. */
