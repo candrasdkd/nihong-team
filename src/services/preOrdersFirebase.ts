@@ -345,17 +345,40 @@ export async function convertPreOrderToOrder(
   return conversion.orderId;
 }
 
+/** Lama kunci proses tutup jadwal berlaku sebelum perangkat lain boleh mengambil alih. */
+export const EXPIRED_SCHEDULES_LOCK_MS = 5 * 60 * 1000;
+
+/**
+ * Menentukan apakah perangkat ini boleh menjalankan proses tutup jadwal sekarang.
+ * - Sudah selesai hari ini (lastCronRunDate = hari ini) → tidak.
+ * - Perangkat lain sedang memproses dan kuncinya belum kedaluwarsa → tidak.
+ * - Selain itu (termasuk proses kemarin/sebelumnya yang terputus) → ya.
+ */
+export function canRunExpiredSchedules(data: Record<string, any>, todayYmd: string, nowMs: number): boolean {
+  if (data.lastCronRunDate === todayYmd) return false;
+  const lockUntil = Number(data.cronLock?.until) || 0;
+  return lockUntil <= nowMs;
+}
+
 /**
  * Memeriksa dan memproses jadwal keberangkatan yang telah kadaluarsa.
  * Jadwal yang tanggal keberangkatannya < hari ini (lokal) akan ditutup,
  * dan pre-orders milik jadwal tersebut yang masih Pending akan dipindahkan ke Pesanan.
+ *
+ * Supaya tidak ada booking yang terlewat jika proses terputus (internet putus,
+ * tab ditutup), urutannya: pindahkan semua booking dulu, baru tutup jadwalnya.
+ * Tanda "sudah jalan hari ini" hanya disimpan setelah semuanya berhasil; selama
+ * berjalan dipakai kunci sementara yang kedaluwarsa sendiri, jadi proses yang
+ * terputus akan diulang saat aplikasi dibuka lagi. Pemindahan booking aman diulang
+ * karena convertPreOrderToOrder melewati booking yang sudah Selesai.
  */
 export async function checkAndProcessExpiredSchedules() {
   const d = new Date();
   const todayYmd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-  // 🔒 Distributed Lock: Pastikan hanya berjalan sekali sehari di seluruh perangkat admin
+  // 🔒 Kunci sementara: hanya satu perangkat admin yang memproses dalam satu waktu.
   const cronRef = doc(db, "settings", "global");
+  const lockId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   let shouldRun = false;
   let settingsData: Record<string, unknown> = {};
 
@@ -364,110 +387,146 @@ export async function checkAndProcessExpiredSchedules() {
     const data = cronSnap.exists() ? cronSnap.data() : {};
     settingsData = data;
 
-    if (data.lastCronRunDate !== todayYmd) {
+    if (canRunExpiredSchedules(data, todayYmd, Date.now())) {
       shouldRun = true;
       transaction.set(cronRef, {
-        lastCronRunDate: todayYmd,
+        cronLock: { id: lockId, until: Date.now() + EXPIRED_SCHEDULES_LOCK_MS },
         updatedAt: new Date().toISOString()
       }, { merge: true });
     }
   });
 
   if (!shouldRun) {
-    console.log("[Auto-Close] Proses kadaluarsa sudah dijalankan hari ini oleh admin lain.");
-    return { closed: 0, converted: 0 };
+    console.log("[Auto-Close] Proses kadaluarsa sudah selesai hari ini atau sedang dijalankan admin lain.");
+    return { closed: 0, converted: 0, failed: 0 };
   }
 
-  // 1. Ambil jadwal yang statusnya Open dan tanggalBerangkat < hari ini
-  const schedulesRef = collection(db, "departure_schedules");
-  const qSchedules = query(
-    schedulesRef,
-    where("status", "==", "Open"),
-    where("tanggalBerangkat", "<", todayYmd)
-  );
-
-  const schedulesSnap = await getDocs(qSchedules);
-  if (schedulesSnap.empty) return { closed: 0, converted: 0 };
+  /** Melepas kunci milik perangkat ini; tandai selesai hanya jika tidak ada yang gagal. */
+  const finish = async (completed: boolean) => {
+    try {
+      await runTransaction(db, async (transaction) => {
+        const snap = await transaction.get(cronRef);
+        const data = snap.exists() ? snap.data() : {};
+        // Jangan menimpa kunci perangkat lain yang mengambil alih setelah kunci kita kedaluwarsa.
+        if (data.cronLock?.id !== lockId) return;
+        transaction.set(cronRef, {
+          cronLock: null,
+          ...(completed ? { lastCronRunDate: todayYmd } : {}),
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      });
+    } catch (err) {
+      console.warn("[Auto-Close] Gagal melepas kunci proses:", err);
+    }
+  };
 
   let closedCount = 0;
   let convertedCount = 0;
-  const standards = readPricingStandards(settingsData);
-  // Kurs hanya diambil sekali, dan hanya jika ada booking yang perlu dihitung.
-  let ratePromise: Promise<number | null> | null = null;
-  const getRate = () => (ratePromise ??= getJpyIdrRate());
+  let failedCount = 0;
 
-  for (const schDoc of schedulesSnap.docs) {
-    const schId = schDoc.id;
-    const feeJastiperIdr = Number(schDoc.data().hargaFeeJastiper) || 0;
-
-    // Tutup jadwal
-    await updateDoc(doc(db, "departure_schedules", schId), {
-      status: "Closed",
-      updatedAt: serverTimestamp(),
-    });
-    closedCount++;
-
-    // 2. Cari pre-orders untuk jadwal ini yang masih Pending
-    const preOrdersRef = collection(db, "pre_orders");
-    const qPreOrders = query(
-      preOrdersRef,
-      where("idJadwal", "==", schId),
-      where("status", "==", "Pending")
+  try {
+    // 1. Ambil jadwal yang statusnya Open dan tanggalBerangkat < hari ini
+    const schedulesRef = collection(db, "departure_schedules");
+    const qSchedules = query(
+      schedulesRef,
+      where("status", "==", "Open"),
+      where("tanggalBerangkat", "<", todayYmd)
     );
-    const preOrdersSnap = await getDocs(qPreOrders);
 
-    for (const poDoc of preOrdersSnap.docs) {
-      const poId = poDoc.id;
-      const poData = poDoc.data() as PreOrder;
-      const namaBarang = poData.items.map((i) => i.namaBarang).join("\n");
+    const schedulesSnap = await getDocs(qSchedules);
 
-      // Hitung biaya bagasi dari tarif standar / kebiasaan pelanggan. Jika gagal,
-      // pesanan tetap Rp 0 dan muncul sebagai "Cek harga".
-      let auto: ReturnType<typeof autoBookingPricing> = null;
-      try {
-        let defaults: CustomerPricingDefaults | undefined;
-        if (poData.idPelanggan) {
-          const custSnap = await getDoc(doc(db, "customer", poData.idPelanggan));
-          defaults = custSnap.exists() ? (custSnap.data().pricingDefaults as CustomerPricingDefaults | undefined) : undefined;
+    const standards = readPricingStandards(settingsData);
+    // Kurs hanya diambil sekali, dan hanya jika ada booking yang perlu dihitung.
+    let ratePromise: Promise<number | null> | null = null;
+    const getRate = () => (ratePromise ??= getJpyIdrRate());
+
+    for (const schDoc of schedulesSnap.docs) {
+      const schId = schDoc.id;
+      const feeJastiperIdr = Number(schDoc.data().hargaFeeJastiper) || 0;
+      let scheduleFailed = false;
+
+      // 2. Pindahkan pre-orders jadwal ini yang masih Pending ke Pesanan
+      const preOrdersRef = collection(db, "pre_orders");
+      const qPreOrders = query(
+        preOrdersRef,
+        where("idJadwal", "==", schId),
+        where("status", "==", "Pending")
+      );
+      const preOrdersSnap = await getDocs(qPreOrders);
+
+      for (const poDoc of preOrdersSnap.docs) {
+        const poId = poDoc.id;
+        const poData = poDoc.data() as PreOrder;
+        const namaBarang = poData.items.map((i) => i.namaBarang).join("\n");
+
+        // Hitung biaya bagasi dari tarif standar / kebiasaan pelanggan. Jika gagal,
+        // pesanan tetap Rp 0 dan muncul sebagai "Cek harga".
+        let auto: ReturnType<typeof autoBookingPricing> = null;
+        try {
+          let defaults: CustomerPricingDefaults | undefined;
+          if (poData.idPelanggan) {
+            const custSnap = await getDoc(doc(db, "customer", poData.idPelanggan));
+            defaults = custSnap.exists() ? (custSnap.data().pricingDefaults as CustomerPricingDefaults | undefined) : undefined;
+          }
+          auto = autoBookingPricing({
+            rute: poData.rute,
+            totalKg: poData.totalKg,
+            itemNames: poData.items.map((i) => i.namaBarang).filter(Boolean),
+            defaults,
+            standards,
+            // Kurs hari ini juga dipakai sebagai kurs modal (untung kurs).
+            liveRate: await getRate(),
+            feeJastiperIdr,
+          });
+        } catch (err) {
+          console.warn("[Auto-Close] Gagal menghitung harga otomatis:", err);
         }
-        auto = autoBookingPricing({
-          rute: poData.rute,
-          totalKg: poData.totalKg,
-          itemNames: poData.items.map((i) => i.namaBarang).filter(Boolean),
-          defaults,
-          standards,
-          // Kurs hari ini juga dipakai sebagai kurs modal (untung kurs).
-          liveRate: await getRate(),
-          feeJastiperIdr,
-        });
-      } catch (err) {
-        console.warn("[Auto-Close] Gagal menghitung harga otomatis:", err);
+
+        try {
+          await convertPreOrderToOrder(poId, {
+            no: `PO-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            tanggal: todayYmd,
+            idPelanggan: poData.idPelanggan,
+            namaPelanggan: poData.namaPelanggan,
+            namaBarang,
+            kategori: "",
+            pengiriman: poData.rute,
+            jumlahKg: poData.totalKg,
+            kgCeil: Math.ceil(poData.totalKg),
+            hargaJastip: auto?.result.hargaJastip ?? 0,
+            hargaJastipMarkup: auto?.result.hargaJastipMarkup ?? 0,
+            hargaOngkir: auto?.result.hargaOngkir ?? 0,
+            hargaOngkirMarkup: auto?.result.hargaOngkirMarkup ?? 0,
+            totalPembayaran: auto?.result.total ?? 0,
+            totalKeuntungan: auto?.result.untung ?? 0,
+            tipeNominal: "IDR",
+            pricing: auto?.pricing ?? null,
+            status: "Belum Membayar",
+            catatan: poData.catatan || "",
+          });
+          convertedCount++;
+        } catch (err) {
+          // Lanjutkan booking lain; jadwal ini tidak ditutup supaya dicoba lagi nanti.
+          scheduleFailed = true;
+          failedCount++;
+          console.error(`[Auto-Close] Gagal memindahkan booking ${poId}:`, err);
+        }
       }
 
-      await convertPreOrderToOrder(poId, {
-        no: `PO-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        tanggal: todayYmd,
-        idPelanggan: poData.idPelanggan,
-        namaPelanggan: poData.namaPelanggan,
-        namaBarang,
-        kategori: "",
-        pengiriman: poData.rute,
-        jumlahKg: poData.totalKg,
-        kgCeil: Math.ceil(poData.totalKg),
-        hargaJastip: auto?.result.hargaJastip ?? 0,
-        hargaJastipMarkup: auto?.result.hargaJastipMarkup ?? 0,
-        hargaOngkir: auto?.result.hargaOngkir ?? 0,
-        hargaOngkirMarkup: auto?.result.hargaOngkirMarkup ?? 0,
-        totalPembayaran: auto?.result.total ?? 0,
-        totalKeuntungan: auto?.result.untung ?? 0,
-        tipeNominal: "IDR",
-        pricing: auto?.pricing ?? null,
-        status: "Belum Membayar",
-        catatan: poData.catatan || "",
-      });
-      convertedCount++;
+      // 3. Tutup jadwal hanya setelah semua bookingnya berhasil dipindah.
+      if (!scheduleFailed) {
+        await updateDoc(doc(db, "departure_schedules", schId), {
+          status: "Closed",
+          updatedAt: serverTimestamp(),
+        });
+        closedCount++;
+      }
     }
+  } catch (err) {
+    await finish(false);
+    throw err;
   }
 
-  return { closed: closedCount, converted: convertedCount };
+  await finish(failedCount === 0);
+  return { closed: closedCount, converted: convertedCount, failed: failedCount };
 }

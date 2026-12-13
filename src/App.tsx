@@ -161,6 +161,9 @@ function AppShell() {
         if (res && res.closed > 0) {
           console.log(`[Auto-Close] Berhasil menutup ${res.closed} jadwal kadaluarsa dan memindahkan ${res.converted} pre-order ke pesanan.`);
         }
+        if (res && res.failed > 0) {
+          console.warn(`[Auto-Close] ${res.failed} booking gagal dipindah; akan dicoba lagi saat aplikasi dibuka berikutnya.`);
+        }
       })
       .catch((err) => {
         console.error("[Auto-Close] Gagal menjalankan check kadaluarsa:", err);
