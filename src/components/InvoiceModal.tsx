@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import jsPDF from "jspdf";
-import { toPng } from "html-to-image";
+import { toJpeg } from "html-to-image";
 import { Customer, ExtendedOrder } from "../types";
 import { invoiceSelectionError, summarizeInvoice } from "../utils/orders";
 import { formatLedgerDate } from "../utils/ledger";
@@ -755,7 +755,11 @@ const InvoicePaper = React.forwardRef(
   },
 );
 
-// --- IMAGE-READY HELPER (fixes intermittent toPng "error" events) ---
+const INVOICE_JPEG_QUALITY = 0.85;
+const INVOICE_IMAGE_ALIAS = "invoice-page";
+const PAGE_OVERFLOW_TOLERANCE_MM = 1;
+
+// --- IMAGE-READY HELPER (fixes intermittent capture "error" events) ---
 async function waitForImages(container: HTMLElement, timeoutMs = 3000) {
   const imgs = Array.from(container.querySelectorAll("img"));
   await Promise.all(
@@ -841,12 +845,15 @@ export function InvoiceModal({
       await new Promise((r) => requestAnimationFrame(() => r(null)));
       await waitForImages(elementToCapture);
 
-      const imgData = await toPng(elementToCapture, {
+      // JPEG (bukan PNG) supaya PDF tetap kecil: PNG lossless 2x bisa belasan MB,
+      // JPEG kualitas 0.85 pada 2x tetap tajam untuk teks dengan ukuran ~200 KB.
+      const imgData = await toJpeg(elementToCapture, {
         backgroundColor: "#ffffff",
         pixelRatio: 2,
+        quality: INVOICE_JPEG_QUALITY,
         cacheBust: true,
       });
-      const pdf = new jsPDF("p", "mm", "a4");
+      const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true });
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
       const imgProps = pdf.getImageProperties(imgData);
@@ -855,13 +862,15 @@ export function InvoiceModal({
       let heightLeft = imgHeight;
       let position = 0;
 
-      pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight);
+      // Alias yang sama membuat jsPDF menyimpan gambar sekali saja walau dipakai di beberapa halaman.
+      pdf.addImage(imgData, "JPEG", 0, position, pdfWidth, imgHeight, INVOICE_IMAGE_ALIAS, "FAST");
       heightLeft -= pdfHeight;
 
-      while (heightLeft >= 0) {
+      // Toleransi 1 mm: sisa sepersekian milimeter karena pembulatan tidak boleh memicu halaman kosong.
+      while (heightLeft > PAGE_OVERFLOW_TOLERANCE_MM) {
         position = heightLeft - imgHeight;
         pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight);
+        pdf.addImage(imgData, "JPEG", 0, position, pdfWidth, imgHeight, INVOICE_IMAGE_ALIAS, "FAST");
         heightLeft -= pdfHeight;
       }
 
