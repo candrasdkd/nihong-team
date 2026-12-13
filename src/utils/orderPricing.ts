@@ -1,0 +1,212 @@
+// src/utils/orderPricing.ts
+/**
+ * Kalkulator harga pesanan.
+ *
+ * Tagihan ke pelanggan = (bagasi dalam yen + barang dalam yen) × kurs tagihan
+ *                        + barang yang harganya dalam rupiah.
+ * Modal dihitung dengan kurs modal (kurs hari ini saat pesanan disimpan),
+ * jadi selisih kurs tagihan dan kurs modal menjadi "untung kurs".
+ *
+ * Semua hasil dipetakan ke 4 kolom harga lama (hargaJastip, hargaJastipMarkup,
+ * hargaOngkir, hargaOngkirMarkup) dalam rupiah, sehingga laporan, ringkasan
+ * bulanan, dan pembayaran tetap bekerja seperti sebelumnya.
+ */
+
+export type PricingRoute = "JEPANG - INDO" | "INDO - JEPANG" | "Lainnya";
+export type PricingCurrency = "JPY" | "IDR";
+export type WeightRounding = 0 | 0.5 | 1;
+export type RateMode = "hariIni" | "tetap" | "custom";
+export type TariffMode = "standar" | "custom";
+
+export interface PricingItem {
+  nama: string;
+  harga: number;
+  mataUang: PricingCurrency;
+}
+
+export interface PricingStandards {
+  /** Tarif standar per kg Jepang → Indonesia (yen). */
+  tarifJepangIndo: number;
+  /** Tarif standar per kg Indonesia → Jepang (yen). */
+  tarifIndoJepang: number;
+  /** Kurs tetap yang sering dipakai untuk tagihan. */
+  kursTetap: number;
+}
+
+export const DEFAULT_PRICING_STANDARDS: PricingStandards = {
+  tarifJepangIndo: 1400,
+  tarifIndoJepang: 1200,
+  kursTetap: 115,
+};
+
+export interface PricingInput {
+  arah: PricingRoute;
+  tarifMode: TariffMode;
+  /** Dipakai jika tarifMode = custom, atau arah = Lainnya. */
+  tarifCustomYen: number;
+  beratTimbang: number;
+  pembulatan: WeightRounding;
+  barang: PricingItem[];
+  kursMode: RateMode;
+  /** Kurs yang dipakai untuk menagih pelanggan (sudah di-resolve dari kursMode). */
+  kursTagih: number;
+  /** Kurs untuk menghitung modal; biasanya kurs hari ini saat disimpan. */
+  kursModal: number;
+  /** Tarif yang dibayar ke jastiper per kg. */
+  tarifModal: number;
+  tarifModalMataUang: PricingCurrency;
+}
+
+/** Rincian yang disimpan di dokumen pesanan (field `pricing`). */
+export interface OrderPricing extends PricingInput {
+  versi: 1;
+  tarifJualYen: number;
+  beratDitagih: number;
+  totalYen: number;
+  totalRupiahBarang: number;
+}
+
+/** Kebiasaan harga per pelanggan, disimpan di dokumen customer. */
+export interface CustomerPricingDefaults {
+  pembulatan: WeightRounding;
+  kursMode: RateMode;
+  kursCustom?: number;
+  tarifMode: TariffMode;
+  tarifCustomYen?: number;
+  tarifModal?: number;
+  tarifModalMataUang?: PricingCurrency;
+}
+
+const finite = (v: unknown) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Membulatkan berat ke atas ke kelipatan 0,5 kg atau 1 kg; 0 = tidak dibulatkan. */
+export function roundWeight(kg: number, step: WeightRounding): number {
+  const w = Math.max(0, finite(kg));
+  if (!step) return Math.round(w * 100) / 100;
+  // Toleransi kecil supaya 6.5 tidak menjadi 7 karena galat floating point.
+  return Math.ceil(w / step - 1e-9) * step + 0; // + 0 mengubah -0 menjadi 0
+}
+
+export function standardTariff(arah: PricingRoute, s: PricingStandards): number | null {
+  if (arah === "JEPANG - INDO") return s.tarifJepangIndo;
+  if (arah === "INDO - JEPANG") return s.tarifIndoJepang;
+  return null;
+}
+
+/** Tarif jual per kg (yen) yang benar-benar dipakai. Rute "Lainnya" selalu memakai tarif custom. */
+export function resolveTariff(input: Pick<PricingInput, "arah" | "tarifMode" | "tarifCustomYen">, s: PricingStandards): number {
+  const std = standardTariff(input.arah, s);
+  if (input.tarifMode === "custom" || std === null) return Math.max(0, finite(input.tarifCustomYen));
+  return std;
+}
+
+export interface PricingResult {
+  tarifJualYen: number;
+  beratDitagih: number;
+  bagasiYen: number;
+  barangYen: number;
+  barangRupiah: number;
+  totalYen: number;
+  /** Total tagihan ke pelanggan (rupiah). */
+  total: number;
+  modal: number;
+  untung: number;
+  untungBagasi: number;
+  untungKurs: number;
+  /** Nilai untuk 4 kolom harga lama, dalam rupiah bulat. */
+  hargaJastip: number;
+  hargaJastipMarkup: number;
+  hargaOngkir: number;
+  hargaOngkirMarkup: number;
+}
+
+export function computePricing(input: PricingInput, s: PricingStandards): PricingResult {
+  const tarifJualYen = resolveTariff(input, s);
+  const beratDitagih = roundWeight(input.beratTimbang, input.pembulatan);
+  const kursTagih = Math.max(0, finite(input.kursTagih));
+  const kursModal = Math.max(0, finite(input.kursModal));
+
+  const barang = input.barang.filter((b) => finite(b.harga) > 0);
+  const barangYen = barang.filter((b) => b.mataUang === "JPY").reduce((a, b) => a + finite(b.harga), 0);
+  const barangRupiah = barang.filter((b) => b.mataUang === "IDR").reduce((a, b) => a + finite(b.harga), 0);
+  const bagasiYen = beratDitagih * tarifJualYen;
+  const totalYen = bagasiYen + barangYen;
+
+  const hargaJastipMarkup = Math.round(barangYen * kursTagih + barangRupiah);
+  const hargaJastip = Math.round(barangYen * kursModal + barangRupiah);
+  const hargaOngkirMarkup = Math.round(bagasiYen * kursTagih);
+  const tarifModal = Math.max(0, finite(input.tarifModal));
+  const hargaOngkir = Math.round(
+    beratDitagih * tarifModal * (input.tarifModalMataUang === "JPY" ? kursModal : 1),
+  );
+
+  const total = hargaJastipMarkup + hargaOngkirMarkup;
+  const modal = hargaJastip + hargaOngkir;
+  const untungKurs = Math.round(totalYen * (kursTagih - kursModal));
+  const untung = total - modal;
+
+  return {
+    tarifJualYen,
+    beratDitagih,
+    bagasiYen,
+    barangYen,
+    barangRupiah,
+    totalYen,
+    total,
+    modal,
+    untung,
+    untungKurs,
+    untungBagasi: untung - untungKurs,
+    hargaJastip,
+    hargaJastipMarkup,
+    hargaOngkir,
+    hargaOngkirMarkup,
+  };
+}
+
+export function buildOrderPricing(input: PricingInput, result: PricingResult): OrderPricing {
+  return {
+    ...input,
+    barang: input.barang
+      .map((b) => ({ nama: b.nama.trim(), harga: Math.max(0, finite(b.harga)), mataUang: b.mataUang }))
+      .filter((b) => b.nama),
+    versi: 1,
+    tarifJualYen: result.tarifJualYen,
+    beratDitagih: result.beratDitagih,
+    totalYen: result.totalYen,
+    totalRupiahBarang: result.barangRupiah,
+  };
+}
+
+export function pricingDefaultsFrom(input: PricingInput): CustomerPricingDefaults {
+  return {
+    pembulatan: input.pembulatan,
+    kursMode: input.kursMode,
+    ...(input.kursMode === "custom" ? { kursCustom: finite(input.kursTagih) } : {}),
+    tarifMode: input.arah === "Lainnya" ? "custom" : input.tarifMode,
+    ...(input.tarifMode === "custom" || input.arah === "Lainnya" ? { tarifCustomYen: finite(input.tarifCustomYen) } : {}),
+    tarifModal: finite(input.tarifModal),
+    tarifModalMataUang: input.tarifModalMataUang,
+  };
+}
+
+/** Membaca standar harga dari dokumen settings, dengan fallback nilai bawaan. */
+export function readPricingStandards(data: Record<string, unknown> | null | undefined): PricingStandards {
+  const pick = (key: keyof PricingStandards) => {
+    const v = Number(data?.[key]);
+    return Number.isFinite(v) && v > 0 ? v : DEFAULT_PRICING_STANDARDS[key];
+  };
+  return { tarifJepangIndo: pick("tarifJepangIndo"), tarifIndoJepang: pick("tarifIndoJepang"), kursTetap: pick("kursTetap") };
+}
+
+export function normalizeRoute(value: string | undefined | null): PricingRoute {
+  const v = String(value || "").toUpperCase().replace(/\s+/g, " ").trim();
+  if (v === "JEPANG - INDO" || v === "JEPANG-INDO") return "JEPANG - INDO";
+  if (v === "INDO - JEPANG" || v === "INDO-JEPANG") return "INDO - JEPANG";
+  if (v.startsWith("JEPANG") || v.startsWith("JAPAN") || v.startsWith("JP")) return "JEPANG - INDO";
+  if (v.startsWith("INDO") || v.startsWith("ID")) return "INDO - JEPANG";
+  return "Lainnya";
+}

@@ -1949,6 +1949,8 @@ export function PreOrderDetailPage({
           {convertTarget && (
             <ConvertPreOrderModal
               preOrder={convertTarget}
+              schedule={schedules.find((s) => s.id === convertTarget.idJadwal) || schedule}
+              customers={customers}
               onClose={() => { setConvertTarget(null); setFocusedInput(null); }}
               onConverted={() => {
                 setConvertTarget(null);

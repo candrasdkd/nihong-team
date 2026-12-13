@@ -22,7 +22,8 @@ const BANK_ACCOUNTS = [
 
 // --- HELPER FUNCTIONS ---
 function compute(o: ExtendedOrder, unitPrice: number) {
-  const kg = Math.ceil(Number(o.jumlahKg ?? 0) * 2) / 2;
+  // Pesanan dari kalkulator menampilkan berat yang benar-benar ditagih.
+  const kg = o.pricing ? o.pricing.beratDitagih : Math.ceil(Number(o.jumlahKg ?? 0) * 2) / 2;
   const baseJastip =
     typeof o.hargaJastip === "number" ? o.hargaJastip : kg * unitPrice;
   const jastipMarkup = Number(o.hargaJastipMarkup ?? 0);
@@ -78,6 +79,42 @@ function parseRoute(routeStr?: string) {
 // Strips control characters (e.g. vertical tab \u000b from pasted WhatsApp/Word text)
 // that are invalid in XML and break html-to-image's SVG serialization,
 // causing the exported <img> to silently fail to decode.
+const invYen = (n: number) => `¥${Math.round(n).toLocaleString("id-ID")}`;
+const invIdr = (n: number) => formatCurrency(Math.round(n), "IDR");
+
+/** Rincian hitungan harga dari kalkulator, ditampilkan di bawah nama barang. */
+function PricingBreakdown({ pricing }: { pricing: NonNullable<ExtendedOrder["pricing"]> }) {
+  const kgText = `${pricing.beratDitagih.toLocaleString("id-ID")} kg`;
+  const rows: [string, string][] = [];
+  if (pricing.beratDitagih > 0) {
+    rows.push([`Bagasi ${kgText} × ${invYen(pricing.tarifJualYen)}`, invYen(pricing.beratDitagih * pricing.tarifJualYen)]);
+  }
+  for (const b of pricing.barang) {
+    if (b.harga > 0) rows.push([b.nama, b.mataUang === "JPY" ? invYen(b.harga) : invIdr(b.harga)]);
+  }
+  if (pricing.totalYen > 0) {
+    rows.push([
+      `Total yen ${invYen(pricing.totalYen)} × kurs ${pricing.kursTagih.toLocaleString("id-ID", { maximumFractionDigits: 2 })}`,
+      invIdr(pricing.totalYen * pricing.kursTagih),
+    ]);
+  }
+  if (pricing.totalRupiahBarang > 0) rows.push(["Barang dalam rupiah", invIdr(pricing.totalRupiahBarang)]);
+  if (!rows.length) return null;
+  return (
+    <div style={{ marginTop: "2mm", paddingTop: "1.8mm", borderTop: "1px dashed #cbd5e1" }}>
+      <div style={{ fontSize: "2.4mm", color: GOLD, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.4px", marginBottom: "1mm" }}>
+        Rincian
+      </div>
+      {rows.map(([label, value], i) => (
+        <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "3mm", fontSize: "2.6mm", color: "#475569", lineHeight: 1.5 }}>
+          <span style={{ minWidth: 0, wordBreak: "break-word" }}>{sanitizeText(label)}</span>
+          <span style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function sanitizeText(value?: string | null): string {
   if (!value) return "";
   // eslint-disable-next-line no-control-regex
@@ -471,6 +508,7 @@ const InvoicePaper = React.forwardRef(
                           </div>
                         );
                       })()}
+                      {item.pricing && <PricingBreakdown pricing={item.pricing} />}
                       {item.catatan && (
                         <div style={{
                           display: "flex",

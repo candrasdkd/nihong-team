@@ -30,8 +30,69 @@ import {
   Plus,
 } from "lucide-react";
 import { compressImage } from "../utils/image";
-import { addCustomer } from "../services/customersFirebase";
+import { addCustomer, updateCustomer } from "../services/customersFirebase";
 import { CustomerFormModal } from "./CustomerFormModal";
+import { OrderPriceCalculator } from "./OrderPriceCalculator";
+import { useSettings } from "../context/settingsContext";
+import { useExchangeRate } from "../hooks/useExchangeRate";
+import {
+  buildOrderPricing,
+  computePricing,
+  normalizeRoute,
+  pricingDefaultsFrom,
+  resolveTariff,
+  type CustomerPricingDefaults,
+  type PricingInput,
+  type PricingItem,
+} from "../utils/orderPricing";
+
+/** Data awal saat form dibuka dari booking (pindah booking ke pesanan). */
+export interface OrderFormPrefill {
+  idPelanggan: string;
+  namaPelanggan: string;
+  namaBarang: string[];
+  jumlahKg: number;
+  pengiriman: string;
+  tanggal?: string;
+  catatan?: string;
+  /** Fee jastiper per kg dari jadwal (rupiah). */
+  tarifModalIdr?: number;
+}
+
+type PriceMode = "kalkulator" | "manual";
+type CalcState = Omit<PricingInput, "arah" | "beratTimbang" | "kursTagih" | "kursModal">;
+
+const DEFAULT_CALC: CalcState = {
+  tarifMode: "standar",
+  tarifCustomYen: 0,
+  pembulatan: 0.5,
+  barang: [{ nama: "", harga: 0, mataUang: "JPY" }],
+  kursMode: "hariIni",
+  tarifModal: 0,
+  tarifModalMataUang: "IDR",
+};
+
+function calcFromDefaults(base: CalcState, d?: CustomerPricingDefaults): CalcState {
+  if (!d) return base;
+  return {
+    ...base,
+    pembulatan: d.pembulatan ?? base.pembulatan,
+    kursMode: d.kursMode ?? base.kursMode,
+    tarifMode: d.tarifMode ?? base.tarifMode,
+    tarifCustomYen: d.tarifCustomYen ?? base.tarifCustomYen,
+    tarifModal: base.tarifModal || d.tarifModal || 0,
+    tarifModalMataUang: base.tarifModal ? base.tarifModalMataUang : d.tarifModalMataUang ?? base.tarifModalMataUang,
+  };
+}
+
+function describeDefaults(d: CustomerPricingDefaults): string {
+  const parts = [
+    d.tarifMode === "custom" && d.tarifCustomYen ? `tarif custom ¥${d.tarifCustomYen.toLocaleString("id-ID")}` : "tarif standar",
+    d.pembulatan === 0 ? "berat tidak dibulatkan" : d.pembulatan === 1 ? "dibulatkan ke 1 kg" : "dibulatkan ke ½ kg",
+    d.kursMode === "tetap" ? "kurs tetap" : d.kursMode === "custom" && d.kursCustom ? `kurs Rp ${d.kursCustom.toLocaleString("id-ID")}` : "kurs hari ini",
+  ];
+  return `Mengikuti pesanan terakhir pelanggan ini: ${parts.join(", ")}.`;
+}
 
 const toStr = (v: number) => (Number.isFinite(v) ? String(v) : "");
 const num = (v: any) => {
@@ -46,6 +107,9 @@ export function OrderFormModal({
   onSubmit,
   existing,
   unitPrice,
+  prefill,
+  title,
+  submitLabel,
 }: {
   customers: Customer[];
   initial?: Order;
@@ -53,7 +117,13 @@ export function OrderFormModal({
   onSubmit: (order: Order) => void | Promise<void>;
   existing: Order[];
   unitPrice: number;
+  prefill?: OrderFormPrefill;
+  title?: string;
+  submitLabel?: string;
 }) {
+  const { pricingStandards } = useSettings();
+  const { rate: liveRate, updatedAt: liveRateAt } = useExchangeRate();
+  const savedPricing = initial?.pricing || null;
   const [loading, setLoading] = useState(false);
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const [tempCustomerName, setTempCustomerName] = useState("");
@@ -85,12 +155,12 @@ export function OrderFormModal({
 
   // State Form Utama
   const [no] = useState(initial?.no || `ORD-${new Date().getTime()}`);
-  const [tanggal, setTanggal] = useState(initial?.tanggal || todayStr());
-  const [namaPelanggan, setNamaPelanggan] = useState(initial?.namaPelanggan || "");
-  const [idPelanggan, setIdPelanggan] = useState(() => initial?.idPelanggan || (initial ? resolveOrderCustomer(initial, customers)?.id : "") || "");
-  const [jumlahKg, setJumlahKg] = useState<number>(initial?.jumlahKg || 1);
+  const [tanggal, setTanggal] = useState(initial?.tanggal || prefill?.tanggal || todayStr());
+  const [namaPelanggan, setNamaPelanggan] = useState(initial?.namaPelanggan || prefill?.namaPelanggan || "");
+  const [idPelanggan, setIdPelanggan] = useState(() => initial?.idPelanggan || prefill?.idPelanggan || (initial ? resolveOrderCustomer(initial, customers)?.id : "") || "");
+  const [jumlahKg, setJumlahKg] = useState<number>(initial?.jumlahKg ?? prefill?.jumlahKg ?? 1);
   const [jumlahKgStr, setJumlahKgStr] = useState<string>(() =>
-    initial?.jumlahKg != null ? String(initial.jumlahKg) : "1"
+    initial?.jumlahKg != null ? String(initial.jumlahKg) : prefill ? String(prefill.jumlahKg) : "1"
   );
 
   const handleKgChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -131,17 +201,15 @@ export function OrderFormModal({
     }
   };
 
-  const [pengiriman, setPengiriman] = useState<string>(
-    (initial as any)?.pengiriman || "INDO - JEPANG"
-  );
-
-  const [routeOption, setRouteOption] = useState<"INDO - JEPANG" | "JEPANG - INDO" | "Lainnya">(() => {
-    const val = (initial as any)?.pengiriman || "INDO - JEPANG";
-    if (val === "INDO - JEPANG" || val === "JEPANG - INDO") {
-      return val;
-    }
-    return "Lainnya";
+  const [pengiriman, setPengiriman] = useState<string>(() => {
+    const raw = (initial as any)?.pengiriman || prefill?.pengiriman || "INDO - JEPANG";
+    const route = normalizeRoute(raw);
+    return route === "Lainnya" ? raw : route;
   });
+
+  const [routeOption, setRouteOption] = useState<"INDO - JEPANG" | "JEPANG - INDO" | "Lainnya">(() =>
+    normalizeRoute((initial as any)?.pengiriman || prefill?.pengiriman || "INDO - JEPANG")
+  );
 
   const handleRouteChange = (option: "INDO - JEPANG" | "JEPANG - INDO" | "Lainnya") => {
     setRouteOption(option);
@@ -154,7 +222,7 @@ export function OrderFormModal({
     }
   };
 
-  const [catatan, setCatatan] = useState<string>((initial as any)?.catatan || "");
+  const [catatan, setCatatan] = useState<string>((initial as any)?.catatan || prefill?.catatan || "");
   const [status, setStatus] = useState<string>(
     (initial?.status as any) || "Belum Membayar"
   );
@@ -187,8 +255,91 @@ export function OrderFormModal({
     if (initial?.namaBarang) {
       return initial.namaBarang.split(", ").map((s) => s.trim());
     }
+    if (prefill?.namaBarang.length) return [...prefill.namaBarang];
     return [""];
   });
+
+  // ===== Kalkulator harga =====
+  // Pesanan lama yang belum punya rincian tetap dibuka dalam mode manual agar angkanya tidak berubah.
+  const [priceMode, setPriceMode] = useState<PriceMode>(initial?.id && !savedPricing ? "manual" : "kalkulator");
+  const initialCustomer = customers.find((c) => c.id === idPelanggan);
+  const [calc, setCalc] = useState<CalcState>(() => {
+    if (savedPricing) {
+      return {
+        tarifMode: savedPricing.tarifMode,
+        tarifCustomYen: savedPricing.tarifCustomYen,
+        pembulatan: savedPricing.pembulatan,
+        barang: savedPricing.barang.length ? savedPricing.barang.map((b) => ({ ...b })) : [{ nama: "", harga: 0, mataUang: "JPY" }],
+        kursMode: savedPricing.kursMode,
+        tarifModal: savedPricing.tarifModal,
+        tarifModalMataUang: savedPricing.tarifModalMataUang,
+      };
+    }
+    const names = initial?.namaBarang
+      ? initial.namaBarang.split(", ").map((s) => s.trim()).filter(Boolean)
+      : prefill?.namaBarang.filter(Boolean) || [];
+    const base: CalcState = {
+      ...DEFAULT_CALC,
+      barang: names.length ? names.map((nama) => ({ nama, harga: 0, mataUang: "JPY" as const })) : DEFAULT_CALC.barang,
+      tarifModal: prefill?.tarifModalIdr || 0,
+      tarifModalMataUang: "IDR",
+    };
+    return calcFromDefaults(base, initial?.id ? undefined : initialCustomer?.pricingDefaults);
+  });
+  const [kursCustom, setKursCustom] = useState<number>(() =>
+    savedPricing?.kursMode === "custom" ? savedPricing.kursTagih : initialCustomer?.pricingDefaults?.kursCustom || 0
+  );
+  const [habitText, setHabitText] = useState<string | undefined>(() =>
+    !initial?.id && initialCustomer?.pricingDefaults ? describeDefaults(initialCustomer.pricingDefaults) : undefined
+  );
+
+  const hasLiveRate = liveRate !== null && liveRateAt !== null;
+  // Pesanan yang sudah tersimpan memakai kurs saat itu, supaya total tidak bergeser saat diedit.
+  const todayRate = savedPricing?.kursMode === "hariIni" ? savedPricing.kursTagih : hasLiveRate ? liveRate : null;
+  const kursTagih =
+    calc.kursMode === "hariIni" ? todayRate || 0 : calc.kursMode === "tetap" ? pricingStandards.kursTetap : kursCustom;
+  const kursModal = savedPricing?.kursModal || (hasLiveRate ? (liveRate as number) : kursTagih);
+
+  const pricingInput: PricingInput = useMemo(
+    () => ({ ...calc, arah: routeOption, beratTimbang: jumlahKg, kursTagih, kursModal }),
+    [calc, routeOption, jumlahKg, kursTagih, kursModal]
+  );
+  const pricingResult = useMemo(() => computePricing(pricingInput, pricingStandards), [pricingInput, pricingStandards]);
+
+  const patchCalc = (patch: Partial<PricingInput>) => {
+    const { arah, beratTimbang, kursTagih: _k, kursModal: _m, ...rest } = patch;
+    if (arah) handleRouteChange(arah);
+    if (beratTimbang !== undefined) {
+      setJumlahKg(beratTimbang);
+      setJumlahKgStr(String(beratTimbang));
+    }
+    if (Object.keys(rest).length) setCalc((prev) => ({ ...prev, ...rest }));
+  };
+
+  const switchPriceMode = (mode: PriceMode) => {
+    if (mode === priceMode) return;
+    if (mode === "manual") {
+      const names = calc.barang.map((b) => b.nama.trim()).filter(Boolean);
+      setNamaBarangList(names.length ? names : [""]);
+    } else {
+      const names = namaBarangList.map((n) => n.trim()).filter(Boolean);
+      setCalc((prev) => {
+        const kept = new Map(prev.barang.map((b) => [b.nama.trim(), b] as const));
+        const barang: PricingItem[] = names.map((nama) => kept.get(nama) || { nama, harga: 0, mataUang: "JPY" });
+        return { ...prev, barang: barang.length ? barang : DEFAULT_CALC.barang };
+      });
+    }
+    setPriceMode(mode);
+  };
+
+  const applyCustomerDefaults = (customer?: Customer) => {
+    if (savedPricing) return;
+    const d = customer?.pricingDefaults;
+    setHabitText(d ? describeDefaults(d) : undefined);
+    if (!d) return;
+    setCalc((prev) => calcFromDefaults(prev, d));
+    if (d.kursMode === "custom" && d.kursCustom) setKursCustom(d.kursCustom);
+  };
   const [autoFocusIndex, setAutoFocusIndex] = useState<number | null>(null);
 
   // Item name helper methods
@@ -232,10 +383,8 @@ export function OrderFormModal({
     [hargaJastipMarkup, hargaOngkirMarkup, hargaJastipManual, baseOngkir]
   );
 
-  const profitNegative = useMemo(
-    () => Number.isFinite(totalKeuntungan) && totalKeuntungan < 0,
-    [totalKeuntungan]
-  );
+  const effectiveProfit = priceMode === "kalkulator" ? pricingResult.untung : totalKeuntungan;
+  const profitNegative = Number.isFinite(effectiveProfit) && effectiveProfit < 0;
 
   const customerEmpty = useMemo(
     () => !String(namaPelanggan || "").trim(),
@@ -296,15 +445,54 @@ export function OrderFormModal({
       return;
     }
 
-    const filteredNames = namaBarangList.map((n) => n.trim()).filter((n) => n !== "");
+    const useCalc = priceMode === "kalkulator";
+    const filteredNames = (useCalc ? calc.barang.map((b) => b.nama) : namaBarangList)
+      .map((n) => n.trim())
+      .filter((n) => n !== "");
     if (filteredNames.length === 0) {
       alert("Nama Barang wajib diisi minimal satu.");
       return;
+    }
+    if (useCalc) {
+      if (jumlahKg > 0 && resolveTariff(pricingInput, pricingStandards) <= 0) {
+        alert("Isi tarif bagasi per kg terlebih dahulu.");
+        return;
+      }
+      if (pricingResult.totalYen > 0 && kursTagih <= 0) {
+        alert("Pilih kurs untuk tagihan terlebih dahulu.");
+        return;
+      }
+      if (routeOption === "Lainnya" && !pengiriman.trim()) {
+        alert("Isi nama rute untuk rute lain.");
+        return;
+      }
     }
 
     setLoading(true);
     try {
       const combinedNamaBarang = filteredNames.join(", ");
+
+      const priced = useCalc
+        ? {
+            hargaJastip: pricingResult.hargaJastip,
+            hargaJastipMarkup: pricingResult.hargaJastipMarkup,
+            hargaOngkir: pricingResult.hargaOngkir,
+            hargaOngkirMarkup: pricingResult.hargaOngkirMarkup,
+            totalPembayaran: pricingResult.total,
+            totalKeuntungan: pricingResult.untung,
+            tipeNominal: "IDR",
+            pricing: buildOrderPricing(pricingInput, pricingResult),
+          }
+        : {
+            hargaJastip: num(hargaJastipManual),
+            hargaJastipMarkup: num(hargaJastipMarkup),
+            hargaOngkir: num(baseOngkir),
+            hargaOngkirMarkup: num(hargaOngkirMarkup),
+            totalPembayaran,
+            totalKeuntungan,
+            tipeNominal: currency,
+            pricing: null,
+          };
 
       const payload: any = {
         id: initial?.id || crypto.randomUUID(),
@@ -319,14 +507,8 @@ export function OrderFormModal({
         status,
         pengiriman: pengiriman || "",
         catatan: catatan || "",
-        hargaJastip: num(hargaJastipManual),
-        hargaJastipMarkup: num(hargaJastipMarkup),
-        hargaOngkir: num(baseOngkir),
-        hargaOngkirMarkup: num(hargaOngkirMarkup),
-        totalKeuntungan,
-        totalPembayaran,
+        ...priced,
         kgCeil: ceilKg,
-        tipeNominal: currency,
         imageUrl: imageUrls,
         dpNominal: (initial as any)?.dpNominal ?? 0,
         dpTanggal: (initial as any)?.dpTanggal ?? "",
@@ -339,6 +521,12 @@ export function OrderFormModal({
         _computed: { unitPriceAtSave: unitPrice },
       };
       await Promise.resolve(onSubmit(payload as Order));
+      if (useCalc && idPelanggan) {
+        // Simpan kebiasaan harga pelanggan; gagal di sini tidak membatalkan pesanan.
+        updateCustomer(idPelanggan, { pricingDefaults: pricingDefaultsFrom(pricingInput) }).catch((err) =>
+          console.warn("Gagal menyimpan kebiasaan harga pelanggan:", err)
+        );
+      }
     } catch (err: any) {
       alert(`Gagal menyimpan: ${err?.message || err}`);
     } finally {
@@ -363,15 +551,22 @@ export function OrderFormModal({
   return (
     <Modal
       onClose={loading ? () => {} : onClose}
-      title={initial ? "Edit Pesanan" : "Tambah Pesanan"}
+      title={title || (initial ? "Edit Pesanan" : "Tambah Pesanan")}
       size="5xl"
       contentClassName="w-full bg-slate-50/30"
       footer={
         <div className="flex flex-col sm:flex-row justify-between items-center gap-3 w-full">
+          {priceMode === "kalkulator" ? (
+            <div className="flex w-full items-baseline justify-between gap-2 self-start sm:w-auto sm:justify-start sm:self-auto select-none">
+              <span className="text-xs font-semibold text-slate-500">Total tagihan</span>
+              <span className="text-base font-extrabold text-brand-navy">{formatCurrency(pricingResult.total, "IDR")}</span>
+            </div>
+          ) : (
           <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold self-start sm:self-auto select-none">
             <Info size={11} className="text-slate-400" />
             <span>Wajib mengisi semua kolom bertanda bintang (*)</span>
           </div>
+          )}
 
           <div className="flex justify-end gap-2.5 w-full sm:w-auto">
             <Button
@@ -399,7 +594,7 @@ export function OrderFormModal({
               ) : (
                 <>
                   <Sparkles size={15} />
-                  <span>{initial ? "Simpan Perubahan" : "Simpan Pesanan"}</span>
+                  <span>{submitLabel || (initial ? "Simpan Perubahan" : "Simpan Pesanan")}</span>
                 </>
               )}
             </Button>
@@ -426,6 +621,7 @@ export function OrderFormModal({
           </div>
         </div>
 
+        {priceMode === "manual" && (
         <div>
           <label className="block text-xs font-semibold text-slate-400 tracking-wider uppercase mb-1.5 text-left sm:text-right">
             Mata Uang Transaksi
@@ -455,6 +651,7 @@ export function OrderFormModal({
             </button>
           </div>
         </div>
+        )}
       </div>
 
       <form id="order-form" onSubmit={submit} className="space-y-4">
@@ -475,16 +672,24 @@ export function OrderFormModal({
                       <p className="text-[10px] text-slate-400">Input satu atau beberapa nama barang</p>
                     </div>
                   </div>
-                  <button
+                  {priceMode === "manual" && <button
                     type="button"
                     onClick={addNameField}
                     className="flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50/50 hover:bg-blue-50 border border-blue-200/50 px-2 py-1 rounded-lg transition-all"
                   >
                     <Plus size={11} strokeWidth="3" />
                     <span>Baris Baru</span>
-                  </button>
+                  </button>}
                 </div>
 
+                {priceMode === "kalkulator" ? (
+                  <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
+                    {calc.barang.filter((b) => b.nama.trim()).length
+                      ? calc.barang.filter((b) => b.nama.trim()).map((b) => b.nama.trim()).join(", ")
+                      : "Belum ada barang."}{" "}
+                    <span className="text-slate-400">Nama dan harga barang diisi di langkah 2 bagian Harga.</span>
+                  </p>
+                ) : (
                 <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
                   {namaBarangList.map((name, index) => (
                     <div key={index} className="flex items-center gap-2">
@@ -512,6 +717,7 @@ export function OrderFormModal({
                     </div>
                   ))}
                 </div>
+                )}
 
                 <div className="pt-2 border-t border-slate-100">
                   {renderLabel("Status Pesanan", status, true)}
@@ -570,6 +776,7 @@ export function OrderFormModal({
                         const customer = customers.find(item => item.id === id);
                         setIdPelanggan(id);
                         setNamaPelanggan(customer?.nama || "");
+                        applyCustomerDefaults(customer);
                       }}
                       options={customerOptions}
                       disabled={loading}
@@ -591,7 +798,7 @@ export function OrderFormModal({
                       />
                     </div>
 
-                    <div>
+                    {priceMode === "manual" && <div>
                       {renderLabel("Berat (Kg)", jumlahKg, true)}
                       <div className="relative">
                         <Input
@@ -609,10 +816,10 @@ export function OrderFormModal({
                           <Scale size={9} /> Dibulatkan: {ceilKg} kg
                         </div>
                       </div>
-                    </div>
+                    </div>}
                   </div>
 
-                  <div>
+                  {priceMode === "manual" && <div>
                     {renderLabel("Rute / Lokasi Pengiriman", pengiriman, false)}
                     <div className="flex p-1 bg-slate-150/70 dark:bg-slate-800 rounded-2xl border border-slate-200/50 w-full gap-1 mb-2">
                       <button
@@ -659,7 +866,7 @@ export function OrderFormModal({
                     />
                   </div>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
 
@@ -669,19 +876,53 @@ export function OrderFormModal({
             <div className="border rounded-2xl bg-white shadow-sm overflow-hidden transition-all border-slate-200/80">
               <div className="h-1.5 w-full bg-slate-800"></div>
 
-              <div className="p-4 sm:p-4 space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
-                    <Coins size={18} />
+              <div className="p-3 sm:p-4 space-y-4">
+                <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
+                      <Coins size={18} />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-800">Harga</h4>
+                      <p className="text-[10px] text-slate-400">
+                        {priceMode === "kalkulator"
+                          ? "Isi 3 langkah, total dihitung otomatis dalam rupiah"
+                          : `Isi harga modal dan harga jual secara manual (${currency})`}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-800">Rincian Keuangan & Markup Harga</h4>
-                    <p className="text-[10px] text-slate-400">
-                      Kelola harga modal jastip/ongkir dan harga markup yang ditagih ke pelanggan ({currency})
-                    </p>
+                  <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Cara isi harga">
+                    {(["kalkulator", "manual"] as PriceMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => switchPriceMode(m)}
+                        aria-pressed={priceMode === m}
+                        className={`min-h-[40px] flex-1 rounded-lg px-4 text-xs font-bold transition-all ${
+                          priceMode === m ? "bg-white text-brand-navy shadow-sm" : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        {m === "kalkulator" ? "Kalkulator" : "Manual"}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
+                {priceMode === "kalkulator" ? (
+                  <OrderPriceCalculator
+                    value={pricingInput}
+                    onChange={patchCalc}
+                    result={pricingResult}
+                    standards={pricingStandards}
+                    todayRate={todayRate}
+                    kursCustom={kursCustom}
+                    onKursCustomChange={setKursCustom}
+                    customRouteText={pengiriman}
+                    onCustomRouteTextChange={setPengiriman}
+                    habitText={habitText}
+                  />
+                ) : (
+                <>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {/* JASTIP BOX */}
                   <div className="p-4 rounded-2xl border bg-slate-50/50 border-slate-150 space-y-4">
@@ -772,6 +1013,8 @@ export function OrderFormModal({
                     </span>
                   </div>
                 </div>
+                </>
+                )}
 
                 {profitNegative && (
                   <div className="flex items-start gap-3 bg-red-50 border border-red-200/60 text-red-800 p-4 rounded-2xl text-xs leading-relaxed shadow-sm">
@@ -779,7 +1022,9 @@ export function OrderFormModal({
                     <div>
                       <p className="font-bold text-red-900 mb-0.5">Keuntungan Bernilai Negatif (Rugi)</p>
                       <p>
-                        Total harga jualan (Nihong) lebih kecil dibandingkan harga modal asli Anda. Pesanan tidak dapat disimpan sebelum margin keuntungan disesuaikan menjadi bernilai positif atau Rp 0.
+                        {priceMode === "kalkulator"
+                          ? "Total tagihan lebih kecil dari modal. Periksa tarif, kurs, atau tarif jastiper sebelum menyimpan."
+                          : "Total harga jualan (Nihong) lebih kecil dibandingkan harga modal asli Anda. Pesanan tidak dapat disimpan sebelum margin keuntungan disesuaikan menjadi bernilai positif atau Rp 0."}
                       </p>
                     </div>
                   </div>

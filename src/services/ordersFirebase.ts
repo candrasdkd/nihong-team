@@ -80,6 +80,8 @@ function prepareForWrite(
     pelunasanTanggal: raw.pelunasanTanggal ?? "",
     pelunasanMetode: raw.pelunasanMetode ?? "",
     pelunasanCatatan: raw.pelunasanCatatan ?? "",
+    // Rincian kalkulator harga; null berarti harga diisi manual.
+    pricing: raw.pricing ?? null,
     updatedAt: serverTimestamp(), // Menggunakan timestamp server untuk audit log
     // createdAt di-set saat create pertama kali
   };
@@ -537,6 +539,7 @@ export function fromExtended(ui: ExtendedOrder): OrderDoc {
     pelunasanTanggal: ui.pelunasanTanggal,
     pelunasanMetode: ui.pelunasanMetode,
     pelunasanCatatan: ui.pelunasanCatatan,
+    pricing: ui.pricing ?? null,
   };
 }
 

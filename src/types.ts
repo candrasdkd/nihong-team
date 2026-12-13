@@ -1,3 +1,5 @@
+import type { CustomerPricingDefaults, OrderPricing } from "./utils/orderPricing";
+
 export type OrderStatus =
   | "Belum Membayar"
   | "DP Terbayar"
@@ -37,6 +39,8 @@ export interface Order {
   pelunasanTanggal?: string;
   pelunasanMetode?: string;
   pelunasanCatatan?: string;
+  /** Rincian kalkulator harga; null/absen untuk pesanan yang diisi manual. */
+  pricing?: OrderPricing | null;
   createdAt?: any;
   updatedAt?: any;
 }
@@ -48,6 +52,8 @@ export type Customer = {
   telpon?: string;
   alamatPengirimanIndonesia?: IndonesiaDeliveryAddress;
   alamatPengirimanJepang?: JapanDeliveryAddress;
+  /** Kebiasaan harga terakhir pelanggan, dipakai sebagai isian awal kalkulator. */
+  pricingDefaults?: CustomerPricingDefaults;
   createdAt?: any;
   updatedAt?: any;
 };
@@ -122,6 +128,7 @@ export type OrderDoc = {
   pelunasanTanggal?: string;
   pelunasanMetode?: string;
   pelunasanCatatan?: string;
+  pricing?: OrderPricing | null;
   createdAt?: any;
   updatedAt?: any;
 };
@@ -143,6 +150,10 @@ export type Option = { label: string; value: string };
 export interface AppSettings {
   jastipYenPerKg?: number;
   unitPriceIdr?: number; // legacy fallbacks / future global master unit price
+  /** Tarif bagasi standar per kg (yen) dan kurs tetap untuk kalkulator harga pesanan. */
+  tarifJepangIndo?: number;
+  tarifIndoJepang?: number;
+  kursTetap?: number;
   updatedAt?: string;
 }
 

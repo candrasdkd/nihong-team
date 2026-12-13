@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import ts from "typescript";
+
+const source = await readFile(new URL("../src/utils/orderPricing.ts", import.meta.url), "utf8");
+const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const mod = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+const S = mod.DEFAULT_PRICING_STANDARDS;
+
+const base = {
+  arah: "JEPANG - INDO",
+  tarifMode: "standar",
+  tarifCustomYen: 0,
+  beratTimbang: 6.3,
+  pembulatan: 0.5,
+  barang: [],
+  kursMode: "tetap",
+  kursTagih: 115,
+  kursModal: 114,
+  tarifModal: 0,
+  tarifModalMataUang: "IDR",
+};
+
+test("pembulatan berat: asli, per setengah kg, per satu kg", () => {
+  assert.equal(mod.roundWeight(6.3, 0), 6.3);
+  assert.equal(mod.roundWeight(6.3, 0.5), 6.5);
+  assert.equal(mod.roundWeight(6.5, 0.5), 6.5);
+  assert.equal(mod.roundWeight(6.3, 1), 7);
+  assert.equal(mod.roundWeight(7, 1), 7);
+  assert.equal(mod.roundWeight(-2, 1), 0);
+});
+
+test("tarif standar mengikuti arah, custom menimpa, rute lain wajib custom", () => {
+  assert.equal(mod.resolveTariff({ arah: "JEPANG - INDO", tarifMode: "standar", tarifCustomYen: 999 }, S), 1400);
+  assert.equal(mod.resolveTariff({ arah: "INDO - JEPANG", tarifMode: "standar", tarifCustomYen: 999 }, S), 1200);
+  assert.equal(mod.resolveTariff({ arah: "JEPANG - INDO", tarifMode: "custom", tarifCustomYen: 1300 }, S), 1300);
+  assert.equal(mod.resolveTariff({ arah: "Lainnya", tarifMode: "standar", tarifCustomYen: 1100 }, S), 1100);
+});
+
+test("titip bagasi saja: berat ditagih × tarif yen × kurs tagihan", () => {
+  const r = mod.computePricing(base, S);
+  assert.equal(r.beratDitagih, 6.5);
+  assert.equal(r.bagasiYen, 9100);
+  assert.equal(r.hargaOngkirMarkup, 1046500);
+  assert.equal(r.total, 1046500);
+  assert.equal(r.hargaJastipMarkup, 0);
+});
+
+test("barang yen dan rupiah digabung; modal pakai kurs modal; untung dipisah", () => {
+  const r = mod.computePricing({
+    ...base,
+    barang: [
+      { nama: "Sepatu", harga: 3000, mataUang: "JPY" },
+      { nama: "Vitamin", harga: 250000, mataUang: "IDR" },
+      { nama: "Tanpa harga", harga: 0, mataUang: "JPY" },
+    ],
+    tarifModal: 1000,
+    tarifModalMataUang: "JPY",
+  }, S);
+  assert.equal(r.barangYen, 3000);
+  assert.equal(r.barangRupiah, 250000);
+  assert.equal(r.totalYen, 12100);
+  assert.equal(r.hargaJastipMarkup, 3000 * 115 + 250000);
+  assert.equal(r.hargaJastip, 3000 * 114 + 250000);
+  assert.equal(r.hargaOngkir, 6.5 * 1000 * 114);
+  assert.equal(r.total, r.hargaJastipMarkup + r.hargaOngkirMarkup);
+  assert.equal(r.untung, r.total - r.modal);
+  assert.equal(r.untungKurs, 12100);
+  assert.equal(r.untungBagasi + r.untungKurs, r.untung);
+});
+
+test("tarif modal rupiah tidak dikali kurs", () => {
+  const r = mod.computePricing({ ...base, tarifModal: 95000, tarifModalMataUang: "IDR" }, S);
+  assert.equal(r.hargaOngkir, 6.5 * 95000);
+});
+
+test("rincian tersimpan dan kebiasaan pelanggan", () => {
+  const input = { ...base, tarifMode: "custom", tarifCustomYen: 1300, kursMode: "custom", kursTagih: 113, barang: [{ nama: "  ", harga: 5, mataUang: "JPY" }, { nama: " Tas ", harga: 100, mataUang: "JPY" }] };
+  const r = mod.computePricing(input, S);
+  const p = mod.buildOrderPricing(input, r);
+  assert.equal(p.versi, 1);
+  assert.equal(p.tarifJualYen, 1300);
+  assert.equal(p.beratDitagih, 6.5);
+  assert.deepEqual(p.barang, [{ nama: "Tas", harga: 100, mataUang: "JPY" }]);
+  assert.deepEqual(mod.pricingDefaultsFrom(input), {
+    pembulatan: 0.5, kursMode: "custom", kursCustom: 113, tarifMode: "custom", tarifCustomYen: 1300, tarifModal: 0, tarifModalMataUang: "IDR",
+  });
+});
+
+test("standar harga dari settings memakai fallback yang aman", () => {
+  assert.deepEqual(mod.readPricingStandards(null), S);
+  assert.deepEqual(mod.readPricingStandards({ tarifJepangIndo: 1500, kursTetap: "x" }), { ...S, tarifJepangIndo: 1500 });
+});
+
+test("rute dinormalisasi dari teks jadwal", () => {
+  assert.equal(mod.normalizeRoute("JEPANG - INDO"), "JEPANG - INDO");
+  assert.equal(mod.normalizeRoute("Jepang - Indonesia"), "JEPANG - INDO");
+  assert.equal(mod.normalizeRoute("indonesia - jepang"), "INDO - JEPANG");
+  assert.equal(mod.normalizeRoute("SINGAPURA - INDO"), "Lainnya");
+});
+
+test("form pesanan, pindah booking, penyimpanan, dan invoice memakai rincian kalkulator", async () => {
+  const read = (p) => readFile(new URL(p, import.meta.url), "utf8");
+  const [form, convert, orders, invoice] = await Promise.all([
+    read("../src/components/OrderFormModal.tsx"),
+    read("../src/components/PreOrder/ConvertPreOrderModal.tsx"),
+    read("../src/services/ordersFirebase.ts"),
+    read("../src/components/InvoiceModal.tsx"),
+  ]);
+  assert.match(form, /<OrderPriceCalculator/);
+  assert.match(form, /pricing: buildOrderPricing\(pricingInput, pricingResult\)/);
+  assert.match(form, /pricing: null/, "mode manual harus menghapus rincian lama");
+  assert.match(form, /initial\?\.id && !savedPricing \? "manual" : "kalkulator"/, "pesanan lama tetap manual");
+  assert.match(form, /pricingDefaults: pricingDefaultsFrom\(pricingInput\)/);
+  assert.match(convert, /<OrderFormModal/);
+  assert.doesNotMatch(convert, /hargaJastipMarkup: 0/, "pindah booking tidak boleh membuat pesanan Rp 0");
+  assert.match(orders, /pricing: raw\.pricing \?\? null/);
+  assert.match(invoice, /<PricingBreakdown pricing=\{item\.pricing\} \/>/);
+});
