@@ -30,7 +30,7 @@ import {
   DollarSign, TrendingUp, Wallet, ClipboardList, HelpCircle,
   ArrowUpDown, Package, CreditCard
 } from "lucide-react";
-import { exportOrdersToExcel } from "../utils/exportExcel";
+import { exportOrdersToExcel } from "../utils/exportExcelLazy";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { PaymentTrackerModal } from "../components/PaymentTrackerModal";
 import { OrderPaymentSummary } from "../components/OrderPaymentSummary";

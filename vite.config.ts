@@ -45,4 +45,28 @@ export default defineConfig({
     }),
     sites(),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        /**
+         * Library besar yang jarang berubah dipisah ke file sendiri. Saat aplikasi
+         * di-update, HP cukup mengunduh ulang kode aplikasi yang berubah; file
+         * library tetap dipakai dari cache. Firebase Messaging sengaja tidak
+         * dimasukkan supaya tetap dimuat hanya saat dibutuhkan.
+         */
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (/node_modules\/(@firebase\/(app|auth|firestore|util|component|logger|webchannel-wrapper)|firebase|re2js|idb)\//.test(id)) {
+            return "vendor-firebase";
+          }
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser)\//.test(id)) {
+            return "vendor-react";
+          }
+          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) {
+            return "vendor-motion";
+          }
+        },
+      },
+    },
+  },
 });

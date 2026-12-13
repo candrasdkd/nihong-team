@@ -4,7 +4,7 @@ import { subscribePublicLedgerReport, type LedgerReport } from "../services/ledg
 import { formatIDR } from "../utils/format";
 import { formatLedgerDate } from "../utils/ledger";
 import { Button } from "../components/ui/Button";
-import { exportLedgerToExcel } from "../utils/exportExcel";
+import { exportLedgerToExcel } from "../utils/exportExcelLazy";
 
 /** Public reports read exactly one scoped snapshot, never the private ledger or summary. */
 export function SharedLedgerPage({ token }: { token: string }) {

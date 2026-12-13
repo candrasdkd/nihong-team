@@ -1,6 +1,4 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
-import jsPDF from "jspdf";
-import { toJpeg } from "html-to-image";
 import { Customer, ExtendedOrder } from "../types";
 import { invoiceSelectionError, summarizeInvoice } from "../utils/orders";
 import { formatLedgerDate } from "../utils/ledger";
@@ -885,6 +883,8 @@ export function InvoiceModal({
 
       // JPEG (bukan PNG) supaya PDF tetap kecil: PNG lossless 2x bisa belasan MB,
       // JPEG kualitas 0.85 pada 2x tetap tajam untuk teks dengan ukuran ~200 KB.
+      // Library PDF (~700 KB) baru dimuat saat invoice diunduh, bukan saat halaman dibuka.
+      const [{ default: jsPDF }, { toJpeg }] = await Promise.all([import("jspdf"), import("html-to-image")]);
       const imgData = await toJpeg(elementToCapture, {
         backgroundColor: "#ffffff",
         pixelRatio: 2,

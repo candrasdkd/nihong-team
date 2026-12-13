@@ -1,6 +1,5 @@
 // src/services/fcmService.ts
-import { messaging, db } from "../lib/firebase";
-import { getToken, onMessage } from "firebase/messaging";
+import { getMessagingInstance, db } from "../lib/firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 /**
@@ -16,9 +15,11 @@ export const fcmService = {
      */
     async registerToken(userId: string, vapidKey: string) {
         // Jika inisialisasi FCM Messaging gagal/tidak didukung oleh browser, hentikan proses
+        const messaging = await getMessagingInstance();
         if (!messaging) {
             return;
         }
+        const { getToken } = await import("firebase/messaging");
 
         try {
             // PWA Push Notification mensyaratkan berjalannya Service Worker di browser
@@ -55,8 +56,10 @@ export const fcmService = {
      * 
      * @param callback - Fungsi yang menangani data payload dari pesan FCM yang masuk.
      */
-    onForegroundMessage(callback: (payload: any) => void) {
+    async onForegroundMessage(callback: (payload: any) => void) {
+        const messaging = await getMessagingInstance();
         if (!messaging) return;
+        const { onMessage } = await import("firebase/messaging");
         return onMessage(messaging, (payload) => {
             console.log("[FCM] Pesan diterima saat aplikasi aktif (Foreground):", payload);
             callback(payload);

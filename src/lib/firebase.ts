@@ -9,7 +9,6 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
-import { getMessaging } from "firebase/messaging";
 
 // ---- helpers ENV ----
 function must(key: string): string {
@@ -36,16 +35,21 @@ const firebaseConfig = {
 // Reuse app jika sudah ada (hindari duplikasi init di HMR)
 const app: FirebaseApp = getApps()[0] ?? initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const messaging = (typeof window !== "undefined" && window.isSecureContext)
-  ? (() => {
-      try {
-        return getMessaging(app);
-      } catch (e) {
-        console.warn("Firebase messaging not supported:", e);
-        return null;
-      }
-    })()
-  : null;
+/**
+ * Firebase Messaging (push notifikasi) dimuat hanya saat dibutuhkan,
+ * supaya library-nya tidak memperberat pembukaan pertama aplikasi.
+ */
+let messagingPromise: Promise<import("firebase/messaging").Messaging | null> | null = null;
+export function getMessagingInstance() {
+  if (typeof window === "undefined" || !window.isSecureContext) return Promise.resolve(null);
+  messagingPromise ??= import("firebase/messaging")
+    .then(({ getMessaging }) => getMessaging(app))
+    .catch((e) => {
+      console.warn("Firebase messaging not supported:", e);
+      return null;
+    });
+  return messagingPromise;
+}
 // Log detail untuk debug network/rules
 // setLogLevel('debug');
 

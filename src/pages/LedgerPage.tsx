@@ -28,7 +28,7 @@ import {
   X, FileText, Download, Check, Coins, CreditCard, Landmark, CircleDollarSign,
   Activity, BarChart3, Eye, EyeOff, RotateCw, Share2, History
 } from "lucide-react";
-import { exportLedgerToExcel } from "../utils/exportExcel";
+import { exportLedgerToExcel } from "../utils/exportExcelLazy";
 import {
   ResponsiveContainer,
   CartesianGrid,
@@ -381,7 +381,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
   const handleShareReport = () => setShowShare(true);
   const handleExport = async () => {
     try {
-      exportLedgerToExcel(await fetchAllFilteredLedger(), "Laporan_Kas.xlsx");
+      await exportLedgerToExcel(await fetchAllFilteredLedger(), "Laporan_Kas.xlsx");
     } catch (error) {
       console.error("Gagal menyiapkan ekspor kas:", error);
       alert("Gagal menyiapkan ekspor kas. Periksa koneksi, lalu coba lagi.");
