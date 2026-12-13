@@ -24,15 +24,12 @@ import {
   Wallet,
   Activity,
   ArrowRight,
-  Bell,
-  BellOff,
   PackageCheck,
   CircleDollarSign,
   Clock,
   ChevronRight,
   RotateCw,
 } from "lucide-react";
-import { notificationService } from "../services/notificationService";
 import { YenWatchCard } from "../components/YenWatchCard";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
@@ -501,70 +498,6 @@ function DashboardView({
         </motion.div>
       </div>
     </div>
-  );
-}
-
-function NotificationCard({ user, registerFCM }: { user: any; registerFCM: () => void }) {
-  const [permission, setPermission] = useState<NotificationPermission>(
-    "Notification" in window ? Notification.permission : "denied",
-  );
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleRequest = async () => {
-    setIsLoading(true);
-    try {
-      const res = await notificationService.requestPermission();
-      setPermission(res);
-      if (res === "granted") {
-        notificationService.showLocalNotification("Notifikasi Aktif!", { body: "Sistem siap mengirimkan notifikasi." });
-        registerFCM();
-      }
-    } catch (err) { console.error(err); }
-    finally { setIsLoading(false); }
-  };
-
-  const isSupported = "Notification" in window;
-
-  return (
-    <Card hover className="flex flex-col">
-      <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${permission === "granted" ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"}`}>
-        {permission === "granted" ? <Bell size={22} /> : <BellOff size={22} />}
-      </div>
-      <h3 className="text-base font-bold text-slate-800 mb-1">Notifikasi Push</h3>
-      <p className="text-sm text-slate-500 mb-4">
-        {!isSupported ? "Browser tidak mendukung notifikasi."
-          : permission === "granted" ? "Notifikasi sudah aktif."
-            : permission === "denied" ? "Akses diblokir. Aktifkan manual di browser."
-              : "Aktifkan agar tidak ketinggalan pesanan baru."}
-      </p>
-      {permission === "default" && isSupported && (
-        <button
-          onClick={handleRequest}
-          disabled={isLoading}
-          className="mt-auto py-2.5 px-4 bg-brand-navy text-white rounded-input text-sm font-bold hover:bg-brand-navyLight transition-colors disabled:opacity-50 min-h-[44px]"
-        >
-          {isLoading ? "Memproses..." : "Aktifkan Notifikasi"}
-        </button>
-      )}
-      {permission === "granted" && (
-        <div className="mt-auto flex flex-col gap-2">
-          <button
-            onClick={() => notificationService.showLocalNotification("Tes", { body: "Notifikasi berhasil!" })}
-            className="py-2 px-4 bg-slate-100 text-slate-700 rounded-input text-sm font-bold hover:bg-slate-200 transition-colors min-h-[44px]"
-          >
-            Kirim Notifikasi Tes
-          </button>
-          <button onClick={registerFCM} className="py-1 text-xs text-brand-navy font-medium hover:underline">
-            Refresh Token FCM
-          </button>
-        </div>
-      )}
-      {permission === "denied" && isSupported && (
-        <div className="mt-auto p-2 bg-red-50 text-red-600 rounded-lg text-[10px] font-medium text-center">
-          Reset permission di browser lalu refresh halaman.
-        </div>
-      )}
-    </Card>
   );
 }
 
