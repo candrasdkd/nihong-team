@@ -5,7 +5,7 @@ import { formatLedgerDate } from "../utils/ledger";
 import { formatCurrency } from "../utils/format";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Mail, MapPin, Phone, Plane, User } from "lucide-react";
 import { FlagID, FlagJP, FlagSG, FlagMY } from "./ui/Flags";
 
 // --- ASSETS ---
@@ -162,39 +162,27 @@ const InvoicePaper = React.forwardRef(
           minHeight: "297mm",
           boxSizing: "border-box",
           fontFamily: "'Segoe UI', system-ui, sans-serif",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
         {/* ===== HEADER AREA (NAVY) ===== */}
         <div
           style={{
-            background: `linear-gradient(135deg, ${NAVY} 0%, #1a3f6f 60%, #0c2a4a 100%)`,
-            padding: "8mm 15mm 6mm 15mm",
-            position: "relative",
-            overflow: "hidden",
+            background: "linear-gradient(135deg, #071B33 0%, #0B2545 55%, #123660 100%)",
+            padding: "8.5mm 15mm 7.5mm 15mm",
+            borderBottom: `0.9mm solid ${GOLD}`,
           }}
         >
-          {/* Decorative circles */}
-          <div style={{
-            position: "absolute", top: "-30mm", right: "-20mm",
-            width: "70mm", height: "70mm",
-            borderRadius: "50%",
-            background: "rgba(245,158,11,0.08)",
-          }} />
-          <div style={{
-            position: "absolute", bottom: "-20mm", left: "30mm",
-            width: "45mm", height: "45mm",
-            borderRadius: "50%",
-            background: "rgba(255,255,255,0.04)",
-          }} />
-
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", position: "relative" }}>
-            {/* Left: Logo + Brand */}
-            <div style={{ display: "flex", alignItems: "center", gap: "6mm" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "8mm" }}>
+            {/* Left: Logo + Brand + Contact */}
+            <div style={{ display: "flex", alignItems: "center", gap: "4.5mm", minWidth: 0 }}>
               <div style={{
-                width: "14mm", height: "14mm",
-                borderRadius: "3mm",
+                width: "13.5mm", height: "13.5mm",
+                borderRadius: "2.8mm",
                 overflow: "hidden",
-                background: "rgba(255,255,255,0.1)",
+                background: "rgba(255,255,255,0.08)",
+                border: "1px solid rgba(255,255,255,0.16)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 flexShrink: 0,
               }}>
@@ -205,190 +193,154 @@ const InvoicePaper = React.forwardRef(
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               </div>
-              <div>
-                <div style={{ fontSize: "5.5mm", fontWeight: 900, color: "#fff", letterSpacing: "1px", lineHeight: 1 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: "5.4mm", fontWeight: 800, color: "#fff", letterSpacing: "-0.2px", lineHeight: 1.1 }}>
                   Nihong Jastip
                 </div>
-                <div style={{ fontSize: "2.6mm", color: "rgba(255,255,255,0.6)", marginTop: "1mm", letterSpacing: "0.5px" }}>
+                <div style={{ fontSize: "2.5mm", color: "rgba(255,255,255,0.68)", marginTop: "1mm", letterSpacing: "0.2px" }}>
                   Pengiriman Internasional Indonesia — Jepang
                 </div>
-                <div style={{ display: "flex", gap: "3mm", marginTop: "2mm", flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "3.5mm", marginTop: "2.5mm", flexWrap: "wrap" }}>
                   {[
-                    { icon: "📱", text: "08157162517" },
-                    { icon: "✉️", text: "jastipnihong@gmail.com" },
-                    { icon: "📍", text: "Depok, Jawa Barat" },
-                  ].map((item, i) => (
-                    <span key={i} style={{ fontSize: "2.4mm", color: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", gap: "1.5mm" }}>
-                      <span>{item.icon}</span>{item.text}
+                    { Icon: Phone, text: "08157162517" },
+                    { Icon: Mail, text: "jastipnihong@gmail.com" },
+                    { Icon: MapPin, text: "Depok, Jawa Barat" },
+                  ].map(({ Icon, text }, i) => (
+                    <span key={i} style={{ fontSize: "2.35mm", color: "rgba(255,255,255,0.82)", display: "inline-flex", alignItems: "center", gap: "1.2mm" }}>
+                      <Icon style={{ width: "2.7mm", height: "2.7mm", color: GOLD, flexShrink: 0 }} strokeWidth={2.2} />
+                      <span>{text}</span>
                     </span>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* Right: Invoice Title + Meta */}
-            <div style={{ textAlign: "right" }}>
+            {/* Right: Invoice Title + Clean Meta */}
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
               <div style={{
-                fontSize: "7.5mm", fontWeight: 900, color: GOLD,
-                letterSpacing: "3px", lineHeight: 1, textTransform: "uppercase",
+                fontSize: "6.4mm", fontWeight: 900, color: "#fff",
+                letterSpacing: "2px", lineHeight: 1, textTransform: "uppercase",
               }}>
                 INVOICE
               </div>
               <div style={{
-                display: "inline-block",
-                background: "rgba(245,158,11,0.15)",
-                border: `1px solid ${GOLD}40`,
-                borderRadius: "1.5mm",
-                padding: "1mm 2.5mm",
-                marginTop: "1.5mm",
+                marginTop: "2.2mm",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-end",
+                gap: "0.8mm",
+                fontSize: "2.45mm",
+                fontVariantNumeric: "tabular-nums",
               }}>
-                <span style={{ fontSize: "2.6mm", color: GOLD, fontWeight: 700, fontFamily: "monospace", letterSpacing: "0.5px" }}>
-                  {invoiceNo}
-                </span>
-              </div>
-              <div style={{ marginTop: "1.5mm", fontSize: "2.6mm", color: "rgba(255,255,255,0.6)" }}>
-                Tanggal: <span style={{ color: "#fff", fontWeight: 600 }}>{invoiceDate}</span>
+                <div style={{ color: "rgba(255,255,255,0.62)" }}>
+                  No. <span style={{ color: GOLD, fontWeight: 700, letterSpacing: "0.2px" }}>{invoiceNo}</span>
+                </div>
+                <div style={{ color: "rgba(255,255,255,0.62)" }}>
+                  Tanggal <span style={{ color: "#fff", fontWeight: 600 }}>{invoiceDate}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ===== GOLD ACCENT LINE ===== */}
-        <div style={{ height: "1mm", background: `linear-gradient(90deg, ${GOLD}, #f97316, ${GOLD})` }} />
-
         {/* ===== BODY ===== */}
-        <div style={{ padding: "6mm 15mm" }}>
+        <div style={{ padding: "6mm 15mm 12mm 15mm", flex: 1, display: "flex", flexDirection: "column" }}>
 
           {/* Bill To & Shipment Row */}
           <div style={{ marginBottom: "6mm" }}>
             <div style={{
               background: "#f8fafc",
               border: "1px solid #e2e8f0",
-              borderLeft: `4px solid ${NAVY}`,
-              borderRadius: "0 2mm 2mm 0",
-              padding: "4mm 5mm",
+              borderRadius: "2.5mm",
+              padding: "4.5mm 5.5mm",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "stretch",
+              gap: "5mm",
             }}>
               {/* Left Column: Customer Info */}
-              <div style={{ flex: 1, paddingRight: "5mm" }}>
-                <div style={{ fontSize: "2.4mm", fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "1.5mm" }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: "2.2mm", fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "1.5mm" }}>
                   Ditagihkan Kepada
                 </div>
-                <div style={{ fontSize: "4.5mm", fontWeight: 800, color: NAVY, lineHeight: 1.2 }}>
+                <div style={{ fontSize: "4.2mm", fontWeight: 800, color: NAVY, lineHeight: 1.2 }}>
                   {sanitizeText(order.namaPelanggan)}
                 </div>
                 {customer?.alamat && (
-                  <div style={{ fontSize: "2.8mm", color: "#64748b", marginTop: "1mm", lineHeight: 1.3 }}>
+                  <div style={{ fontSize: "2.65mm", color: "#64748b", marginTop: "1.2mm", lineHeight: 1.35 }}>
                     {sanitizeText(customer.alamat)}
                   </div>
                 )}
                 {customer?.telpon && (
-                  <div style={{ fontSize: "2.8mm", color: "#64748b", marginTop: "0.8mm" }}>
-                    📱 {sanitizeText(customer.telpon)}
+                  <div style={{ fontSize: "2.65mm", color: "#475569", marginTop: "1.2mm", display: "inline-flex", alignItems: "center", gap: "1.5mm", fontVariantNumeric: "tabular-nums" }}>
+                    <Phone style={{ width: "2.8mm", height: "2.8mm", color: GOLD, flexShrink: 0 }} strokeWidth={2.2} />
+                    <span>{sanitizeText(customer.telpon)}</span>
                   </div>
                 )}
               </div>
 
               {/* Vertical Divider */}
-              <div style={{ borderLeft: "1px dashed #cbd5e1", margin: "0 2mm" }} />
+              <div style={{ width: "1px", background: "#e2e8f0", flexShrink: 0 }} />
 
               {/* Right Column: Shipment Details */}
-              <div style={{ width: "75mm", paddingLeft: "5mm", display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                <div style={{ fontSize: "2.4mm", fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "1.5mm" }}>
+              <div style={{ width: "74mm", flexShrink: 0, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                <div style={{ fontSize: "2.2mm", fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "1.8mm" }}>
                   Rute & Pengiriman
                 </div>
                 {(() => {
                   const parsedRoute = parseRoute((order as any).pengiriman);
                   return parsedRoute ? (
-                    <div style={{
-                      background: "#ffffff",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "2.2mm",
-                      padding: "2.2mm 3mm",
-                      boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
-                    }}>
-                      {parsedRoute.isSplit ? (
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative" }}>
-                          {/* From Country */}
-                          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", width: "22mm" }}>
-                            <span style={{ fontSize: "1.8mm", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.5px" }}>DARI</span>
-                            <span style={{ display: "flex", alignItems: "center", gap: "1.2mm", fontSize: "3mm", fontWeight: 800, color: NAVY, marginTop: "0.5mm", whiteSpace: "nowrap" }}>
-                              {getFlagComponent(parsedRoute.from?.flag, "4.2mm")}
-                              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{parsedRoute.from?.label}</span>
-                            </span>
-                            <span style={{ fontSize: "2mm", color: "#64748b", fontWeight: 600, fontFamily: "monospace", marginTop: "0.2mm" }}>
-                              {parsedRoute.from?.code}
-                            </span>
-                          </div>
-
-                          {/* Flight path line with airplane */}
-                          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 1.5mm", position: "relative" }}>
-                            <div style={{
-                              width: "100%",
-                              height: "0.4mm",
-                              background: `linear-gradient(90deg, ${GOLD} 0%, ${NAVY} 50%, ${GOLD} 100%)`,
-                              position: "relative",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center"
-                            }}>
-                              <span style={{
-                                position: "absolute",
-                                fontSize: "3mm",
-                                color: GOLD,
-                                background: "#fff",
-                                padding: "0 0.8mm",
-                                transform: "translateY(-0.2mm)",
-                                lineHeight: 1
-                              }}>
-                                ✈
-                              </span>
-                            </div>
-                            <span style={{ fontSize: "1.6mm", color: "#94a3b8", fontWeight: 700, marginTop: "1.2mm", letterSpacing: "0.5px" }}>KARGO UDARA</span>
-                          </div>
-
-                          {/* To Country */}
-                          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", width: "22mm", textAlign: "right" }}>
-                            <span style={{ fontSize: "1.8mm", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.5px" }}>KE</span>
-                            <span style={{ display: "flex", alignItems: "center", gap: "1.2mm", fontSize: "3mm", fontWeight: 800, color: NAVY, marginTop: "0.5mm", whiteSpace: "nowrap", justifyContent: "flex-end", width: "100%" }}>
-                              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{parsedRoute.to?.label}</span>
-                              {getFlagComponent(parsedRoute.to?.flag, "4.2mm")}
-                            </span>
-                            <span style={{ fontSize: "2mm", color: "#64748b", fontWeight: 600, fontFamily: "monospace", marginTop: "0.2mm" }}>
-                              {parsedRoute.to?.code}
-                            </span>
+                    parsedRoute.isSplit ? (
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "2.5mm" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "1.8mm", minWidth: 0 }}>
+                          {getFlagComponent(parsedRoute.from?.flag, "4.2mm")}
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: "3mm", fontWeight: 800, color: NAVY, lineHeight: 1.15 }}>{parsedRoute.from?.label}</div>
+                            <div style={{ fontSize: "1.9mm", color: "#94a3b8", fontWeight: 700, letterSpacing: "0.4px" }}>{parsedRoute.from?.code}</div>
                           </div>
                         </div>
-                      ) : (
-                        <div style={{ display: "flex", alignItems: "center", gap: "2mm" }}>
-                          {getFlagComponent(parsedRoute.single?.flag, "4.5mm")}
-                          <div style={{ display: "flex", flexDirection: "column" }}>
-                            <span style={{ fontSize: "1.8mm", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>Rute</span>
-                            <span style={{ fontSize: "3mm", fontWeight: 800, color: NAVY, marginTop: "0.2mm" }}>
-                              {parsedRoute.single?.label}
-                            </span>
+
+                        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "0.8mm" }}>
+                          <div style={{ width: "100%", display: "flex", alignItems: "center", gap: "1mm" }}>
+                            <div style={{ flex: 1, height: "1px", background: "#cbd5e1" }} />
+                            <Plane style={{ width: "3mm", height: "3mm", color: GOLD, flexShrink: 0 }} strokeWidth={2.2} />
+                            <div style={{ flex: 1, height: "1px", background: "#cbd5e1" }} />
                           </div>
+                          <span style={{ fontSize: "1.7mm", color: "#94a3b8", fontWeight: 700, letterSpacing: "0.5px" }}>KARGO UDARA</span>
                         </div>
-                      )}
-                    </div>
+
+                        <div style={{ display: "flex", alignItems: "center", gap: "1.8mm", minWidth: 0, textAlign: "right" }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: "3mm", fontWeight: 800, color: NAVY, lineHeight: 1.15 }}>{parsedRoute.to?.label}</div>
+                            <div style={{ fontSize: "1.9mm", color: "#94a3b8", fontWeight: 700, letterSpacing: "0.4px" }}>{parsedRoute.to?.code}</div>
+                          </div>
+                          {getFlagComponent(parsedRoute.to?.flag, "4.2mm")}
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", alignItems: "center", gap: "2mm" }}>
+                        {getFlagComponent(parsedRoute.single?.flag, "4.2mm")}
+                        <span style={{ fontSize: "3mm", fontWeight: 800, color: NAVY }}>
+                          {parsedRoute.single?.label}
+                        </span>
+                      </div>
+                    )
                   ) : (
-                    <div style={{ fontSize: "2.8mm", color: "#94a3b8", fontStyle: "italic" }}>
+                    <div style={{ fontSize: "2.65mm", color: "#94a3b8", fontStyle: "italic" }}>
                       Tidak ada informasi rute
                     </div>
                   );
                 })()}
                 {order.namaJastiper && (
                   <div style={{
-                    display: "flex",
+                    display: "inline-flex",
                     alignItems: "center",
                     gap: "1.5mm",
-                    marginTop: "2mm",
-                    fontSize: "2.6mm",
+                    marginTop: "2.2mm",
+                    fontSize: "2.5mm",
                     color: "#64748b",
                   }}>
-                    <span style={{ color: GOLD }}>👤</span>
+                    <User style={{ width: "2.7mm", height: "2.7mm", color: GOLD, flexShrink: 0 }} strokeWidth={2.2} />
                     <span>Jastiper: <strong style={{ color: NAVY, fontWeight: 700 }}>{sanitizeText(order.namaJastiper)}</strong></span>
                   </div>
                 )}
@@ -409,7 +361,7 @@ const InvoicePaper = React.forwardRef(
               <div style={{ flex: "1", fontSize: "2.6mm", fontWeight: 700, color: "#fff", textTransform: "uppercase", letterSpacing: "0.8px" }}>
                 Deskripsi Barang
               </div>
-              <div style={{ width: "20mm", fontSize: "2.6mm", fontWeight: 700, color: "#fff", textAlign: "right", textTransform: "uppercase", letterSpacing: "0.8px" }}>
+              <div style={{ width: "25mm", fontSize: "2.6mm", fontWeight: 700, color: "#fff", textAlign: "right", textTransform: "uppercase", letterSpacing: "0.8px", whiteSpace: "nowrap" }}>
                 Berat (Kg)
               </div>
               <div style={{ width: "35mm", fontSize: "2.6mm", fontWeight: 700, color: GOLD, textAlign: "right", textTransform: "uppercase", letterSpacing: "0.8px" }}>
@@ -533,7 +485,7 @@ const InvoicePaper = React.forwardRef(
                       )}
                     </div>
                     <div style={{
-                      width: "20mm",
+                      width: "25mm",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "flex-end",
@@ -570,7 +522,7 @@ const InvoicePaper = React.forwardRef(
           </div>
 
           {/* ===== FOOTER SECTION ===== */}
-          <div style={{ display: "flex", gap: "10mm", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", gap: "10mm", alignItems: "flex-start", marginTop: "auto", paddingTop: "4mm" }}>
 
             {/* Left: Bank Info */}
             <div style={{ flex: "1" }}>
@@ -591,10 +543,9 @@ const InvoicePaper = React.forwardRef(
                   <div
                     key={idx}
                     style={{
-                      background: "#fff",
+                      background: "#f8fafc",
                       border: "1px solid #e2e8f0",
-                      borderLeft: `3px solid ${GOLD}`,
-                      borderRadius: "0 2mm 2mm 0",
+                      borderRadius: "2.2mm",
                       padding: "3mm 4mm",
                       display: "flex",
                       justifyContent: "space-between",
@@ -602,10 +553,10 @@ const InvoicePaper = React.forwardRef(
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: "3mm", fontWeight: 800, color: NAVY }}>{acc.bank}</div>
-                      <div style={{ fontSize: "2.4mm", color: "#94a3b8", marginTop: "0.5mm" }}>a/n {acc.name}</div>
+                      <div style={{ display: "inline-block", fontSize: "2.6mm", fontWeight: 800, color: NAVY, letterSpacing: "0.4px" }}>{acc.bank}</div>
+                      <div style={{ fontSize: "2.3mm", color: "#64748b", marginTop: "0.4mm" }}>a/n {acc.name}</div>
                     </div>
-                    <div style={{ fontSize: "3mm", fontWeight: 700, color: "#334155", fontFamily: "monospace", letterSpacing: "0.5px" }}>
+                    <div style={{ fontSize: "3.1mm", fontWeight: 700, color: NAVY, fontVariantNumeric: "tabular-nums", letterSpacing: "0.5px" }}>
                       {acc.number}
                     </div>
                   </div>
@@ -699,7 +650,7 @@ const InvoicePaper = React.forwardRef(
               </div>
 
               {/* Signature + Stamp Area */}
-              <div style={{ marginTop: "12mm", textAlign: "center", position: "relative" }}>
+              <div style={{ marginTop: "20mm", textAlign: "center", position: "relative" }}>
                 {/* Cap Nihong */}
                 <div style={{
                   position: "absolute",
@@ -762,8 +713,6 @@ const InvoicePaper = React.forwardRef(
 
         {/* ===== FOOTER BAR ===== */}
         <div style={{
-          position: "absolute",
-          bottom: 0, left: 0, right: 0,
           background: `linear-gradient(135deg, ${NAVY}, #1a3f6f)`,
           padding: "4mm 15mm",
           display: "flex",
@@ -778,9 +727,6 @@ const InvoicePaper = React.forwardRef(
             <div style={{ fontSize: "2.4mm", color: "rgba(255,255,255,0.5)" }}>nihongjastip.com</div>
           </div>
         </div>
-
-        {/* Bottom Padding for footer */}
-        <div style={{ height: "18mm" }} />
       </div>
     );
   },
