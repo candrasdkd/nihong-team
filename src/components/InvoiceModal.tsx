@@ -77,26 +77,24 @@ function parseRoute(routeStr?: string) {
 // Strips control characters (e.g. vertical tab \u000b from pasted WhatsApp/Word text)
 // that are invalid in XML and break html-to-image's SVG serialization,
 // causing the exported <img> to silently fail to decode.
-const invYen = (n: number) => `¥${Math.round(n).toLocaleString("id-ID")}`;
 const invIdr = (n: number) => formatCurrency(Math.round(n), "IDR");
 
-/** Rincian hitungan harga dari kalkulator, ditampilkan di bawah nama barang. */
+/** Rincian hitungan harga dari kalkulator, ditampilkan di bawah nama barang (tanpa kurs). */
 function PricingBreakdown({ pricing }: { pricing: NonNullable<ExtendedOrder["pricing"]> }) {
   const kgText = `${pricing.beratDitagih.toLocaleString("id-ID")} kg`;
   const rows: [string, string][] = [];
   if (pricing.beratDitagih > 0) {
-    rows.push([`Bagasi ${kgText} × ${invYen(pricing.tarifJualYen)}`, invYen(pricing.beratDitagih * pricing.tarifJualYen)]);
-  }
-  for (const b of pricing.barang) {
-    if (b.harga > 0) rows.push([b.nama, b.mataUang === "JPY" ? invYen(b.harga) : invIdr(b.harga)]);
-  }
-  if (pricing.totalYen > 0) {
     rows.push([
-      `Total yen ${invYen(pricing.totalYen)} × kurs ${pricing.kursTagih.toLocaleString("id-ID", { maximumFractionDigits: 2 })}`,
-      invIdr(pricing.totalYen * pricing.kursTagih),
+      `Bagasi ${kgText}`,
+      invIdr(pricing.beratDitagih * pricing.tarifJualYen * pricing.kursTagih),
     ]);
   }
-  if (pricing.totalRupiahBarang > 0) rows.push(["Barang dalam rupiah", invIdr(pricing.totalRupiahBarang)]);
+  for (const b of pricing.barang) {
+    if (b.harga > 0) {
+      const priceIdr = b.mataUang === "JPY" ? b.harga * pricing.kursTagih : b.harga;
+      rows.push([b.nama, invIdr(priceIdr)]);
+    }
+  }
   if (!rows.length) return null;
   return (
     <div style={{ marginTop: "2mm", paddingTop: "1.8mm", borderTop: "1px dashed #cbd5e1" }}>
@@ -209,7 +207,7 @@ const InvoicePaper = React.forwardRef(
                 </div>
                 <div style={{ display: "flex", gap: "3mm", marginTop: "2mm", flexWrap: "wrap" }}>
                   {[
-                    { icon: "📱", text: "0851-5677-5933" },
+                    { icon: "📱", text: "08157162517" },
                     { icon: "✉️", text: "jastipnihong@gmail.com" },
                     { icon: "📍", text: "Depok, Jawa Barat" },
                   ].map((item, i) => (

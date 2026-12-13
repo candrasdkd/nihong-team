@@ -18,3 +18,11 @@ test("invoice centers weight and total alongside the complete item description",
   assert.match(invoice, /fontVariantNumeric: "tabular-nums"/);
   assert.match(invoice, /borderTop: "1px dashed #cbd5e1"/);
 });
+
+test("invoice pricing breakdown hides exchange rate and shows only prices", () => {
+  const breakdownMatch = invoice.match(/function PricingBreakdown[\s\S]*?\n\}/);
+  assert.ok(breakdownMatch, "PricingBreakdown should exist in InvoiceModal.tsx");
+  assert.doesNotMatch(breakdownMatch[0], /× kurs/i);
+  assert.doesNotMatch(breakdownMatch[0], /Total yen/i);
+  assert.match(breakdownMatch[0], /invIdr\(/);
+});
