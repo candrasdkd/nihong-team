@@ -714,7 +714,15 @@ export function OrdersPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100/70">
-                {displayedOrders.length === 0 ? (
+                {loading && displayedOrders.length === 0 ? (
+                  Array.from({ length: 4 }).map((_, i) => (
+                    <tr key={i} className="animate-pulse">
+                      <td colSpan={8} className="px-4 py-4">
+                        <div className="h-5 rounded-lg bg-slate-100" />
+                      </td>
+                    </tr>
+                  ))
+                ) : displayedOrders.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="px-4 py-10 text-center">
                       <div className="flex flex-col items-center justify-center text-slate-400">
@@ -801,7 +809,22 @@ export function OrdersPage({
             </div>
           )}
 
-          {displayedOrders.length === 0 ? (
+          {loading && displayedOrders.length === 0 ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="animate-pulse rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+                  <div className="flex justify-between">
+                    <div className="h-3.5 w-24 rounded bg-slate-100" />
+                    <div className="h-5 w-20 rounded-full bg-slate-100" />
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <div className="h-4 w-36 rounded bg-slate-100" />
+                    <div className="h-4 w-24 rounded bg-slate-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : displayedOrders.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white py-8 text-center shadow-xs">
               <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
                 <Box size={22} />

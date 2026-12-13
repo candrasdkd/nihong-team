@@ -26,7 +26,6 @@ import {
   ArrowRight,
   PackageCheck,
   CircleDollarSign,
-  Clock,
   ChevronRight,
   RotateCw,
 } from "lucide-react";
@@ -83,57 +82,57 @@ const STATUS_CONFIG: Record<string, { label: string; variant: "warning" | "succe
 };
 
 function StatusPills({ counts, totalCount }: { counts: Record<OrderStatus, number>; totalCount: number }) {
-  const completedCount = counts["Selesai"];
+  const completedCount = counts["Selesai"] || 0;
   const total = totalCount;
-
   const completedPct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
 
   return (
-    <Card className="!p-4 sm:!p-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="min-w-[180px]">
-          <p className="eyebrow text-slate-400">Alur pesanan</p>
-          <h3 className="mt-1 text-sm font-extrabold text-brand-navyDark">Status pesanan · Periode terpilih</h3>
+    <Card className="!p-4">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-extrabold text-brand-navyDark">Status Pesanan</h3>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 tabular-nums">
+            {total} total
+          </span>
         </div>
+        <span className="text-xs font-extrabold text-brand-navy tabular-nums">
+          {completedPct}% selesai
+        </span>
+      </div>
 
-        <div className="flex-1">
-          <div className="mb-2 flex items-center justify-between text-[10px] font-bold text-slate-400">
-            <span>Progress penyelesaian</span>
-            <span>{completedPct}% selesai</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${completedPct}%` }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="h-full rounded-full bg-brand-navy"
-            />
-          </div>
-        </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 mb-3">
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: `${completedPct}%` }}
+          transition={{ duration: 0.6, delay: 0.15 }}
+          className="h-full rounded-full bg-gradient-to-r from-brand-navy to-emerald-500"
+        />
+      </div>
 
-        <div className="grid grid-cols-1 min-[400px]:grid-cols-3 gap-2 lg:min-w-[420px]">
-          {Object.entries(STATUS_CONFIG).map(([status, cfg]) => {
-            const count = counts[status as OrderStatus] || 0;
-            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-            const warning = cfg.variant === "warning";
-            return (
-              <div
-                key={status}
-                className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2"
-              >
-                <div className={`hidden sm:grid h-7 w-7 shrink-0 place-items-center rounded-[8px] bg-slate-50 ${warning ? "text-brand-orange" : "text-brand-navy"}`}>
-                  {warning ? <Clock size={16} /> : <PackageCheck size={16} />}
-                </div>
-                <div>
-                  <div className="text-lg font-black leading-none text-brand-navyDark">{count}</div>
-                  <div className="mt-1 text-[9px] font-extrabold uppercase tracking-wider text-slate-500">
-                    {cfg.label} · {pct}%
-                  </div>
-                </div>
+      <div className="grid grid-cols-3 gap-2">
+        {Object.entries(STATUS_CONFIG).map(([status, cfg]) => {
+          const count = counts[status as OrderStatus] || 0;
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          const isSuccess = cfg.variant === "success";
+          const isWarning = status === "Belum Membayar";
+          return (
+            <div
+              key={status}
+              className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/60 px-3 py-2.5"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className={`h-2 w-2 rounded-full ${isSuccess ? "bg-emerald-500" : isWarning ? "bg-brand-orange" : "bg-amber-400"}`} />
+                <span className="text-[10px] font-bold text-slate-400 tabular-nums">{pct}%</span>
               </div>
-            );
-          })}
-        </div>
+              <div className="mt-1.5 text-lg sm:text-xl font-black leading-none text-brand-navyDark tabular-nums">
+                {count}
+              </div>
+              <div className="mt-1 text-[10px] font-bold text-slate-500 truncate">
+                {cfg.label}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </Card>
   );
@@ -192,7 +191,7 @@ function DashboardView({
       label: "Total Omset",
       ...(reportReady ? dashboardMoney(kpi.profIdr, kpi.profJpy, kpi.hasIdr, kpi.hasJpy) : { value: "—", sub: reportPlaceholder }),
       icon: CircleDollarSign,
-      tone: "navy" as const,
+      tone: "emerald" as const,
       badge: "Laba Kotor",
       fallbackSub: "Sebelum biaya operasional",
     },
@@ -201,7 +200,7 @@ function DashboardView({
       value: reportReady ? kpi.activeOrders : "—",
       sub: reportReady ? "Periode terpilih" : reportPlaceholder,
       icon: Activity,
-      tone: "navy" as const,
+      tone: "orange" as const,
       badge: "Perlu Tindakan",
       live: reportReady && kpi.activeOrders > 0,
       fallbackSub: "Belum lunas & DP",
@@ -211,93 +210,91 @@ function DashboardView({
       value: data.customers.loading || data.customers.error ? "—" : data.customers.rows.length,
       sub: data.customers.loading ? "Memuat pelanggan..." : data.customers.error ? "Data pelanggan belum tersedia" : reportReady ? `${kpi.totalOrders} total transaksi · periode terpilih` : reportPlaceholder,
       icon: Users,
-      tone: "navy" as const,
+      tone: "violet" as const,
       badge: "Database",
       fallbackSub: "Pelanggan terdaftar",
     },
   ];
 
   return (
-    <div className="page-container space-y-3 sm:space-y-4">
+    <div className="page-container space-y-3.5 sm:space-y-4 pb-24 sm:pb-8">
 
-      {/* Compact Header */}
+      {/* Clean Editorial Header */}
       <motion.div
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        className="relative overflow-hidden rounded-card border border-white/10 bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-navyLight px-3.5 py-3 shadow-[0_8px_24px_rgba(7,27,51,0.16)] sm:px-4"
+        transition={{ duration: 0.2 }}
+        className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
       >
-        <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-brand-orange/20 blur-3xl" />
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-orange">
+            {formatDate()}
+          </p>
+          <h2 className="mt-0.5 truncate text-xl font-black tracking-tight text-brand-navyDark sm:text-2xl">
+            {getGreeting()}, {userName}
+          </h2>
+          <p className="mt-0.5 text-xs font-medium text-slate-500">
+            Ringkasan <span className="font-bold text-slate-700">{dashboardRangeLabel(data.range)}</span> · Semua pelanggan
+          </p>
+        </div>
 
-        <div className="relative flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[9px] font-extrabold uppercase tracking-[0.16em] text-brand-orangeLight">
-              {formatDate()}
-            </p>
-            <h2 className="mt-0.5 truncate text-lg font-extrabold tracking-tight text-white sm:text-xl">
-              {getGreeting()}, <span className="text-brand-orangeLight">{userName}</span>
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { label: "Pesanan", icon: ShoppingBag, feature: "orders" },
-              { label: "Booking", icon: PackageCheck, feature: "preorders" },
-              { label: "Kas", icon: Wallet, feature: "cash" },
-            ].map((action) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-xl border border-surface-border bg-white p-1 shadow-xs">
+            {PERIOD_OPTIONS.map((p) => (
               <button
-                key={action.feature}
-                onClick={() => onOpenFeature(action.feature)}
-                className="group flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-white/10 bg-white/[0.07] px-2.5 text-[11px] font-bold text-slate-200 transition-colors hover:bg-white/15 hover:text-white"
+                key={p.value}
+                onClick={() => setPeriod(p.value as PeriodType)}
+                aria-pressed={period === p.value}
+                className={`min-h-[34px] rounded-lg px-2.5 sm:px-3 text-xs font-bold transition-all ${period === p.value
+                    ? "bg-brand-navy text-white shadow-xs"
+                    : "text-slate-500 hover:text-brand-navy"
+                  }`}
               >
-                <action.icon size={13} className="text-brand-orangeLight" />
-                {action.label}
-                <ArrowRight size={11} className="hidden transition-transform group-hover:translate-x-0.5 sm:block" />
+                {p.label}
               </button>
             ))}
-
-            <span className="mx-0.5 hidden h-6 w-px bg-white/15 sm:block" />
-
-            <div className="flex items-center rounded-[10px] border border-white/10 bg-white/10 p-0.5">
-              {PERIOD_OPTIONS.map((p) => (
-                <button
-                  key={p.value}
-                  onClick={() => setPeriod(p.value as PeriodType)}
-                  aria-pressed={period === p.value}
-                  className={`min-h-[36px] rounded-[8px] px-2.5 text-[11px] font-extrabold transition-all ${period === p.value
-                      ? "bg-white text-brand-navyDark shadow-sm"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white"
-                    }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={handleSync}
-              disabled={syncing}
-              aria-label="Sinkronisasi ringkasan laporan"
-              className="flex min-h-[36px] items-center gap-1.5 rounded-[9px] border border-white/10 bg-white/10 px-2.5 text-[11px] font-bold text-slate-200 transition-all hover:bg-white/15 hover:text-white disabled:opacity-50"
-              title="Sinkronisasi ringkasan laporan"
-            >
-              <RotateCw size={13} className={syncing ? "animate-spin text-brand-orangeLight" : ""} />
-              <span>Sinkronkan</span>
-            </button>
           </div>
+
+          <button
+            onClick={handleSync}
+            disabled={syncing}
+            aria-label="Sinkronisasi ringkasan laporan"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-surface-border bg-white px-3 text-xs font-bold text-slate-600 shadow-xs transition-all hover:border-brand-navy/30 hover:text-brand-navy disabled:opacity-50"
+            title="Sinkronisasi ringkasan laporan"
+          >
+            <RotateCw size={14} className={syncing ? "animate-spin text-brand-orange" : ""} />
+            <span className="hidden sm:inline">Sinkronkan</span>
+          </button>
         </div>
       </motion.div>
 
-      <YenWatchCard />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <p className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-orange shrink-0" />
-          <span>
-            Ringkasan dan status: <span className="font-bold text-slate-700">{dashboardRangeLabel(data.range)}</span>. Jumlah pelanggan mencakup semua pelanggan.
-          </span>
-        </p>
+      {/* Quick Navigation Pills */}
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          { label: "Pesanan", sub: "Kelola order", icon: ShoppingBag, feature: "orders" },
+          { label: "Booking", sub: "Titipan masuk", icon: PackageCheck, feature: "preorders" },
+          { label: "Kas", sub: "Buku kas", icon: Wallet, feature: "cash" },
+        ].map((action) => (
+          <button
+            key={action.feature}
+            onClick={() => onOpenFeature(action.feature)}
+            className="group flex items-center justify-between gap-2 rounded-xl border border-surface-border bg-white px-3 py-2.5 text-left shadow-xs transition-all hover:border-brand-navy/30 hover:shadow-sm active:scale-[0.99]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-navy/5 text-brand-navy group-hover:bg-brand-navy group-hover:text-white transition-colors">
+                <action.icon size={15} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-brand-navyDark truncate">{action.label}</div>
+                <div className="hidden sm:block text-[10px] font-medium text-slate-400 truncate">{action.sub}</div>
+              </div>
+            </div>
+            <ArrowRight size={13} className="hidden sm:block shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-navy" />
+          </button>
+        ))}
       </div>
+
+      <YenWatchCard />
 
       {/* Loading/error states never render a failed read as an empty database. */}
       {(data.orders.error || data.customers.error || data.recent.error) && (

@@ -79,7 +79,7 @@ export function YenWatchCard() {
         </div>
 
         {/* Gauge */}
-        <div className="min-w-0">
+        <div className="min-w-0 pt-5">
           <div className="relative h-2.5 rounded-full bg-slate-200">
             <div
               className="absolute inset-y-0 left-0 rounded-l-full bg-emerald-400/70"
@@ -94,10 +94,22 @@ export function YenWatchCard() {
                 initial={{ left: `${thresholdPct}%` }}
                 animate={{ left: `${ratePct}%` }}
                 transition={{ duration: 0.6 }}
-                className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow ${
-                  cheap ? "bg-emerald-600" : "bg-brand-orange"
-                }`}
-              />
+                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
+              >
+                <span
+                  className={`mb-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-xs ${
+                    cheap ? "bg-emerald-600" : "bg-brand-orange"
+                  }`}
+                >
+                  Sekarang
+                </span>
+                <div
+                  className={`h-3.5 w-3.5 rounded-full border-[2.5px] border-white shadow ${
+                    cheap ? "bg-emerald-600" : "bg-brand-orange"
+                  }`}
+                />
+                <span className="h-4" aria-hidden="true" />
+              </motion.div>
             )}
           </div>
           <div className="relative mt-1.5 h-3.5 text-[10px] font-bold text-slate-400">
