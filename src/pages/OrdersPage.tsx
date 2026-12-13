@@ -28,11 +28,10 @@ import {
   Plus, FileText, ChevronDown, Search, Box, Trash2, Pencil,
   AlertCircle, CheckCircle2, Download, Scale, ShoppingBag, 
   DollarSign, TrendingUp, Wallet, ClipboardList, HelpCircle,
-  ArrowUpDown, Package, CreditCard
+  ArrowUpDown, Package, CreditCard, SlidersHorizontal
 } from "lucide-react";
 import { exportOrdersToExcel } from "../utils/exportExcelLazy";
 import { ConfirmModal } from "../components/ConfirmModal";
-import { PaymentTrackerModal } from "../components/PaymentTrackerModal";
 import { OrderPaymentSummary } from "../components/OrderPaymentSummary";
 import { OrderWhatsAppModal } from "../components/OrderWhatsAppModal";
 import { getPaymentSummary } from "../utils/payment";
@@ -388,9 +387,10 @@ export function OrdersPage({
   };
 
   const navigate = useNavigate();
-  const [paymentModalOrder, setPaymentModalOrder] = useState<ExtendedOrder | null>(null);
   const [whatsAppModalOrder, setWhatsAppModalOrder] = useState<ExtendedOrder | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const hasSecondaryFilter = Boolean(dateFrom || dateTo || sortBy !== "tanggal" || sortOrder !== "desc");
 
   // Auto-open create form when triggered by SpeedDialFAB
   useEffect(() => {
@@ -493,37 +493,50 @@ export function OrdersPage({
           />
         </div>
         {!loading && hasMore && !q.trim() && (
-          <p className="-mt-3 text-xs font-medium text-slate-500">
+          <p className="hidden sm:block -mt-3 text-xs font-medium text-slate-500">
             Ringkasan menghitung {orders.length} pesanan yang sudah dimuat. Muat halaman berikutnya untuk memperbaruinya.
           </p>
         )}
 
         {/* ── Toolbar & Filters ── */}
-        <div       className="bg-surface-card/80 backdrop-blur-md p-4 rounded-card border border-surface-border shadow-card space-y-4">
+        <div className="bg-surface-card/80 backdrop-blur-md p-3 sm:p-4 rounded-card border border-surface-border shadow-card space-y-2.5 sm:space-y-4">
           
           {/* Main Search & Status Filters */}
-          <div className="flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
-            {/* Search Bar */}
-            <div className="relative flex-1 min-w-0">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4.5 h-4.5 stroke-[2.5]" />
-              <Input
-                placeholder="Cari pelanggan, nomor order, barang..."
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                className="pl-10 pr-4 py-2.5 w-full border-0 bg-slate-50 focus:bg-white ring-1 ring-surface-border focus:ring-2 focus:ring-brand-navy/20 focus:shadow-md rounded-input transition-all font-semibold text-xs sm:text-sm text-slate-800 placeholder-slate-400"
-              />
-              {q.trim() && (
-                <p className="mt-1 text-[11px] font-medium text-slate-500">
-                  Pencarian mencocokkan semua pesanan dalam filter aktif; hasil ditampilkan 15 per halaman.
-                </p>
-              )}
+          <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-3 justify-between items-stretch lg:items-center">
+            {/* Search Bar + Mobile Filter Toggle */}
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 stroke-[2.5]" />
+                <Input
+                  placeholder="Cari pelanggan, nomor order, barang..."
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  className="pl-9 sm:pl-10 pr-4 py-2 sm:py-2.5 w-full border-0 bg-slate-50 focus:bg-white ring-1 ring-surface-border focus:ring-2 focus:ring-brand-navy/20 focus:shadow-md rounded-input transition-all font-semibold text-xs sm:text-sm text-slate-800 placeholder-slate-400"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters((v) => !v)}
+                aria-expanded={showMobileFilters}
+                aria-label="Filter tanggal dan urutan"
+                className={`sm:hidden relative inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-input border transition-colors ${
+                  showMobileFilters || hasSecondaryFilter
+                    ? "border-brand-navy/30 bg-brand-navy/5 text-brand-navy"
+                    : "border-surface-border bg-slate-50 text-slate-500"
+                }`}
+              >
+                <SlidersHorizontal size={16} />
+                {hasSecondaryFilter && (
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-brand-orange" />
+                )}
+              </button>
             </div>
 
             {/* Filter Status */}
             <div className="flex bg-slate-100 p-0.5 rounded-input border border-surface-border max-w-full overflow-x-auto shrink-0">
               <button
                 onClick={() => setStatusFilter("")}
-                className={`flex-1 sm:flex-none text-center px-4 py-2 rounded-input text-xs font-bold whitespace-nowrap transition-all duration-200 min-h-[36px] ${statusFilter === "" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                className={`flex-1 sm:flex-none text-center px-3 sm:px-4 py-1.5 sm:py-2 rounded-input text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all duration-200 min-h-[32px] sm:min-h-[36px] ${statusFilter === "" ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
               >
                 Semua
               </button>
@@ -538,7 +551,7 @@ export function OrdersPage({
                   <button
                     key={s}
                     onClick={() => setStatusFilter(s)}
-                    className={`flex-1 sm:flex-none text-center px-4 py-2 rounded-input text-xs font-bold whitespace-nowrap transition-all duration-200 min-h-[36px] ${statusFilter === s ? "bg-white text-brand-navy shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                    className={`flex-1 sm:flex-none text-center px-3 sm:px-4 py-1.5 sm:py-2 rounded-input text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all duration-200 min-h-[32px] sm:min-h-[36px] ${statusFilter === s ? "bg-white text-brand-navy shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
                   >
                     {label}
                   </button>
@@ -547,8 +560,14 @@ export function OrdersPage({
             </div>
           </div>
 
-          {/* Date and Sort row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-surface-border">
+          {q.trim() && (
+            <p className="text-[11px] font-medium text-slate-500">
+              Pencarian mencocokkan semua pesanan dalam filter aktif; hasil ditampilkan 15 per halaman.
+            </p>
+          )}
+
+          {/* Date and Sort row (always visible on desktop, collapsible on mobile) */}
+          <div className={`${showMobileFilters ? "grid" : "hidden"} sm:grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-2 border-t border-surface-border`}>
             {/* Filter Tanggal */}
             <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200/40">
               <input
@@ -600,10 +619,10 @@ export function OrdersPage({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               role="status"
-              className="flex items-center justify-between gap-3 rounded-card border border-amber-200 bg-amber-50 px-3.5 py-2.5"
+              className="flex items-center justify-between gap-2.5 rounded-card border border-amber-200 bg-amber-50 px-3 sm:px-3.5 py-1.5 sm:py-2.5"
             >
-              <div className="flex min-w-0 items-center gap-2 text-sm text-amber-900">
-                <AlertCircle size={16} className="shrink-0 text-amber-600" />
+              <div className="flex min-w-0 items-center gap-2 text-xs sm:text-sm text-amber-900">
+                <AlertCircle size={15} className="shrink-0 text-amber-600" />
                 <span>
                   <strong>{needsPriceCount} pesanan</strong> belum ada harganya.
                 </span>
@@ -611,7 +630,7 @@ export function OrdersPage({
               <button
                 type="button"
                 onClick={showNeedsPrice}
-                className="min-h-[44px] shrink-0 rounded-input px-3 text-sm font-bold text-amber-800 hover:bg-amber-100"
+                className="min-h-[36px] sm:min-h-[44px] shrink-0 rounded-input px-2.5 sm:px-3 text-xs sm:text-sm font-bold text-amber-800 hover:bg-amber-100"
               >
                 Tampilkan
               </button>
@@ -748,7 +767,6 @@ export function OrdersPage({
                         openPreview(src, cust?.telpon, o.namaPelanggan);
                       }}
                       onShowDetail={() => setSelectedOrderDetail(o)}
-                      onPayment={() => setPaymentModalOrder(o)}
                     />
                   ))
                 )}
@@ -824,7 +842,6 @@ export function OrdersPage({
                   openPreview(src, cust?.telpon, o.namaPelanggan);
                 }}
                 onShowDetail={() => setSelectedOrderDetail(o)}
-                onPayment={() => setPaymentModalOrder(o)}
                 onWhatsApp={() => setWhatsAppModalOrder(o)}
               />
             ))
@@ -919,9 +936,6 @@ export function OrdersPage({
             const cust = resolveOrderCustomer(selectedOrderDetail, customers);
             openPreview(src, cust?.telpon, selectedOrderDetail.namaPelanggan);
           }}
-          onPayment={() => {
-            setPaymentModalOrder(selectedOrderDetail);
-          }}
         />
       )}
 
@@ -1004,19 +1018,6 @@ export function OrdersPage({
         )}
       </AnimatePresence>
 
-      {/* Split Payment Tracker Modal */}
-      {paymentModalOrder && (
-        <PaymentTrackerModal
-          isOpen={Boolean(paymentModalOrder)}
-          onClose={() => setPaymentModalOrder(null)}
-          order={paymentModalOrder}
-          unitPrice={unitPrice}
-          customerPhone={resolveOrderCustomer(paymentModalOrder, customers)?.telpon}
-          onPaymentUpdated={retry}
-          showToast={showToast}
-        />
-      )}
-
       {/* Order WhatsApp Template Modal */}
       {whatsAppModalOrder && (
         <OrderWhatsAppModal
@@ -1047,7 +1048,6 @@ interface MobileOrderCardProps {
   onInvoice: () => void;
   onPreview: (src: string | string[]) => void;
   onShowDetail: () => void;
-  onPayment: () => void;
   onWhatsApp: () => void;
 }
 
@@ -1062,7 +1062,6 @@ function MobileOrderCard({
   onInvoice,
   onPreview,
   onShowDetail,
-  onPayment,
   onWhatsApp,
 }: MobileOrderCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -1107,7 +1106,7 @@ function MobileOrderCard({
             </span>
           </div>
 
-          <StatusPill size="sm" status={String(order.status)} onClick={onPayment} />
+          <StatusPill size="sm" status={String(order.status)} />
         </div>
 
         {/* Baris 2: Nama Pelanggan (+ Berat) & Total Tagihan (+ Profit) */}
@@ -1146,15 +1145,6 @@ function MobileOrderCard({
 
         {/* Baris 3: Button Actions (Langsung di Kartu Sesuai Permintaan) */}
         <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
-          <button
-            type="button"
-            onClick={onPayment}
-            className="flex-1 flex h-[32px] items-center justify-center gap-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 px-2 text-[11px] font-bold transition-all active:scale-98"
-          >
-            <CreditCard size={12} className="stroke-[2.2]" />
-            <span>Bayar</span>
-          </button>
-
           <button
             type="button"
             onClick={onInvoice}
@@ -1321,7 +1311,6 @@ function ExpandableRow({
   onInvoice,
   onPreview,
   onShowDetail,
-  onPayment,
 }: any) {
   const d = compute(order, unitPrice);
   const [expandedItems, setExpandedItems] = useState(false);
@@ -1443,7 +1432,7 @@ function ExpandableRow({
         
         {/* Status */}
         <td className="min-w-[132px] px-4 py-4 align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-          <StatusPill status={String(order.status)} onClick={onPayment} />
+          <StatusPill status={String(order.status)} />
         </td>
         
         {/* Tagihan */}
@@ -1497,14 +1486,6 @@ function ExpandableRow({
         {/* Aksi */}
         <td className="min-w-[172px] px-4 py-4 text-center align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-center gap-1 transition-all duration-200">
-            <button
-              onClick={onPayment}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-600"
-              title="Catat Pembayaran (DP & Pelunasan)"
-              aria-label={`Catat pembayaran ${order.namaPelanggan}`}
-            >
-              <CreditCard size={14} className="stroke-[2.5]" />
-            </button>
             <button
               onClick={onInvoice}
               className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
@@ -1636,7 +1617,6 @@ interface OrderDetailModalProps {
   onDelete: () => void;
   onInvoice: () => void;
   onPreview: (src: string | string[]) => void;
-  onPayment: () => void;
 }
 
 function OrderDetailModal({
@@ -1648,7 +1628,6 @@ function OrderDetailModal({
   onDelete,
   onInvoice,
   onPreview,
-  onPayment,
 }: OrderDetailModalProps) {
   const d = compute(order, unitPrice);
   const cust = resolveOrderCustomer(order, customers);
@@ -1872,9 +1851,6 @@ function OrderDetailModal({
                   <h4 className="flex items-center gap-2 text-sm font-bold text-slate-800">
                     <CreditCard size={17} className="text-brand-navy" />Pembayaran
                   </h4>
-                  <Button variant="outline" size="sm" onClick={onPayment}>
-                    Kelola pembayaran<ChevronRight size={15} />
-                  </Button>
                 </div>
                 <OrderPaymentSummary order={order} total={d.totalPembayaran} currency={d.currency} />
               </div>
@@ -1975,14 +1951,6 @@ function OrderDetailModal({
                 </button>
               )}
               
-              <button
-                onClick={onPayment}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md shadow-amber-500/15 active:scale-95"
-              >
-                <CreditCard size={14} />
-                <span>Pembayaran</span>
-              </button>
-
               <button
                 onClick={onInvoice}
                 className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
