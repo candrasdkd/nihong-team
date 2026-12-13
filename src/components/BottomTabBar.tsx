@@ -22,7 +22,7 @@ const RIGHT_TABS: { id: TabId; label: string; Icon: ElementType }[] = [
   { id: "cash", label: "Kas", Icon: Wallet },
 ];
 
-const MENU_CHILD_TABS = new Set(["inbox", "customers", "jastipers", "jastiper-search", "schedules", "preorders", "shopping-notes", "whatsapp-templates"]);
+const MENU_CHILD_TABS = new Set(["inbox", "customers", "jastipers", "schedules", "preorders", "shopping-notes", "whatsapp-templates"]);
 
 interface BottomTabBarProps {
   onAddOrder?: () => void;
@@ -52,14 +52,14 @@ function TabButton({
       onClick={() => setTab(id)}
       aria-current={active ? "page" : undefined}
       aria-label={label}
-      className={`relative flex min-h-[54px] flex-1 flex-col items-center justify-center gap-1 rounded-[18px] transition-all active:scale-95 ${
+      className={`relative flex min-h-[46px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[14px] transition-all active:scale-95 ${
         active ? "text-brand-navyDark" : "text-slate-400"
       }`}
     >
       {active && (
         <motion.span
           layoutId="mobile-active-tab"
-          className="absolute inset-1.5 rounded-2xl bg-brand-mist"
+          className="absolute inset-1 rounded-xl bg-brand-mist"
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
         />
       )}
@@ -166,8 +166,8 @@ export function BottomTabBar({
         )}
       </AnimatePresence>
 
-      <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden">
-        <nav className="pointer-events-auto relative mx-auto flex h-[68px] max-w-md items-center rounded-[24px] border border-white/80 bg-white/95 px-2 shadow-[0_18px_55px_rgba(7,27,51,0.2)] backdrop-blur-xl">
+      <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(8px,env(safe-area-inset-bottom))] md:hidden">
+        <nav className="pointer-events-auto relative mx-auto flex h-[56px] max-w-md items-center rounded-[18px] border border-white/80 bg-white/95 px-2 shadow-[0_18px_55px_rgba(7,27,51,0.2)] backdrop-blur-xl">
           <div className="flex h-full w-[41%] items-center">
             {LEFT_TABS.map((tab) => (
               <TabButton key={tab.id} {...tab} current={current} setTab={setTab} />
@@ -185,13 +185,13 @@ export function BottomTabBar({
           <div ref={fabRef} className="absolute left-1/2 top-0 -translate-x-1/2">
             <AnimatePresence>
               {fabOpen && (
-                <div className="absolute bottom-[76px] left-1/2 -translate-x-1/2">
+                <div className="absolute bottom-[64px] left-1/2 -translate-x-1/2">
                   <motion.div
                     initial={{ opacity: 0, y: 12, scale: 0.94 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 12, scale: 0.94 }}
                     transition={{ duration: 0.18 }}
-                    className="grid w-[220px] grid-cols-2 gap-2 rounded-[22px] border border-white/70 bg-white/95 p-2.5 shadow-[0_24px_60px_rgba(7,27,51,0.25)] backdrop-blur-xl"
+                    className="grid w-[220px] grid-cols-2 gap-2 rounded-2xl border border-white/70 bg-white/95 p-2.5 shadow-[0_24px_60px_rgba(7,27,51,0.25)] backdrop-blur-xl"
                   >
                     {actions.map((action) => (
                       <button
@@ -218,7 +218,7 @@ export function BottomTabBar({
               aria-expanded={fabOpen}
               onClick={() => setFabOpen((open) => !open)}
               whileTap={{ scale: 0.9 }}
-              className="grid h-[58px] w-[58px] -translate-y-[18px] place-items-center rounded-[20px] border-[5px] border-surface-base bg-brand-orange text-white shadow-[0_14px_28px_rgba(242,101,34,0.36)]"
+              className="grid h-[52px] w-[52px] -translate-y-[16px] place-items-center rounded-[16px] border-[4px] border-surface-base bg-brand-orange text-white shadow-[0_14px_28px_rgba(242,101,34,0.36)]"
             >
               <motion.span
                 animate={{ rotate: fabOpen ? 45 : 0 }}

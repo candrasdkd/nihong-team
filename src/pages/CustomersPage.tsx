@@ -71,7 +71,7 @@ const TableSkeleton = () => (
   <>
     {[1, 2, 3, 4, 5].map((i) => (
       <tr key={i} className="animate-pulse border-b border-slate-100">
-        <td className="px-5 py-4 align-middle">
+        <td className="px-4 py-4 align-middle">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 shrink-0 rounded-2xl bg-slate-200/85" />
             <div className="space-y-2">
@@ -80,16 +80,16 @@ const TableSkeleton = () => (
             </div>
           </div>
         </td>
-        <td className="px-5 py-4 align-middle">
+        <td className="px-4 py-4 align-middle">
           <div className="h-7 w-32 rounded-lg bg-slate-200/70" />
         </td>
-        <td className="px-5 py-4 align-middle">
+        <td className="px-4 py-4 align-middle">
           <div className="h-4 w-56 rounded bg-slate-200/60" />
         </td>
-        <td className="px-5 py-4 align-middle">
+        <td className="px-4 py-4 align-middle">
           <div className="h-7 w-28 rounded-full bg-slate-200/70" />
         </td>
-        <td className="px-5 py-4 text-right align-middle">
+        <td className="px-4 py-4 text-right align-middle">
           <div className="flex items-center justify-end gap-1.5">
             <div className="h-9 w-9 rounded-xl bg-slate-200/75" />
             <div className="h-9 w-9 rounded-xl bg-slate-200/75" />
@@ -285,7 +285,7 @@ export function CustomersPage() {
 
   return (
     <div className="min-h-screen bg-surface-base pb-24 font-sans text-slate-800">
-      <div className="page-container space-y-5 sm:space-y-6">
+      <div className="page-container space-y-3 sm:space-y-4">
         <HeroPageHeader
           badgeIcon={UsersRound}
           badgeLabel="Database Kontak"
@@ -304,14 +304,14 @@ export function CustomersPage() {
 
         {/* CRM Metric Cards */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-          <Card className="relative col-span-2 overflow-hidden !p-4 sm:!p-5 lg:col-span-1">
+          <Card className="relative col-span-2 overflow-hidden !p-4 sm:!p-4 lg:col-span-1">
             <div className="absolute inset-y-0 right-0 w-28 bg-gradient-to-l from-brand-mist/70 to-transparent" />
             <div className="relative flex items-center justify-between gap-4">
               <div>
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400 sm:text-xs">
                   Total Pelanggan
                 </p>
-                <p className="mt-1.5 text-3xl font-black tracking-tight text-brand-navyDark sm:text-4xl">
+                <p className="mt-1 text-2xl font-black tracking-tight text-brand-navyDark">
                   {metricsLoading ? <span className="inline-block h-9 w-16 animate-pulse rounded-lg bg-slate-200" /> : metricsError ? "—" : metrics.total}
                 </p>
                 <p className="mt-1 text-[11px] font-medium text-slate-500">Kontak tersimpan di database</p>
@@ -322,7 +322,7 @@ export function CustomersPage() {
             </div>
           </Card>
 
-          <Card className="relative overflow-hidden !p-4 sm:!p-5">
+          <Card className="relative overflow-hidden !p-4 sm:!p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 sm:h-10 sm:w-10">
                 <IconWhatsApp className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
@@ -331,13 +331,13 @@ export function CustomersPage() {
                 Siap chat
               </span>
             </div>
-            <p className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+            <p className="mt-1.5 text-xl font-black tracking-tight text-slate-900">
               {metricsLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded-lg bg-slate-200" /> : metricsError ? "—" : metrics.wa}
             </p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:text-[11px]">Punya WhatsApp</p>
           </Card>
 
-          <Card className="relative overflow-hidden !p-4 sm:!p-5">
+          <Card className="relative overflow-hidden !p-4 sm:!p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 sm:h-10 sm:w-10">
                 <CheckCircle2 className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
@@ -346,7 +346,7 @@ export function CustomersPage() {
                 Lengkap
               </span>
             </div>
-            <p className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+            <p className="mt-1.5 text-xl font-black tracking-tight text-slate-900">
               {metricsLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded-lg bg-slate-200" /> : metricsError ? "—" : metrics.complete}
             </p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:text-[11px]">Profil Lengkap</p>
@@ -440,11 +440,11 @@ export function CustomersPage() {
             <table className="min-w-[960px] w-full text-sm">
               <thead className="border-b border-surface-border bg-slate-50">
                 <tr className="text-slate-500 text-left">
-                  <th className="px-5 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">Pelanggan</th>
-                  <th className="px-5 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">WhatsApp</th>
-                  <th className="px-5 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">Alamat</th>
-                  <th className="px-5 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">Kelengkapan</th>
-                  <th className="px-5 py-3.5 text-right text-[10px] font-extrabold uppercase tracking-[0.12em]">Aksi</th>
+                  <th className="px-4 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">Pelanggan</th>
+                  <th className="px-4 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">WhatsApp</th>
+                  <th className="px-4 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">Alamat</th>
+                  <th className="px-4 py-3.5 text-[10px] font-extrabold uppercase tracking-[0.12em]">Kelengkapan</th>
+                  <th className="px-4 py-3.5 text-right text-[10px] font-extrabold uppercase tracking-[0.12em]">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
@@ -452,7 +452,7 @@ export function CustomersPage() {
 
                 {!loading && !loadError && customers.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-6 py-16 text-center">
+                    <td colSpan={5} className="px-4 py-10 text-center">
                       <div className="flex flex-col items-center justify-center text-slate-400">
                         <Frown className="w-12 h-12 mb-3 text-slate-300" />
                         <p className="text-base font-bold text-slate-700">Tidak ada pelanggan ditemukan</p>
@@ -465,7 +465,7 @@ export function CustomersPage() {
                 {!loading &&
                   customers.map((c) => (
                     <tr key={c.id} className="group transition-colors duration-200 hover:bg-slate-50/70">
-                      <td className="px-5 py-4 align-middle">
+                      <td className="px-4 py-4 align-middle">
                         <div className="flex items-center gap-3">
                           <Avatar name={c.nama} />
                           <div className="min-w-0">
@@ -476,7 +476,7 @@ export function CustomersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-4 align-middle">
+                      <td className="px-4 py-4 align-middle">
                         {c.telpon ? (
                           <div className="inline-flex min-w-[190px] items-center justify-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2 font-mono text-xs font-bold text-emerald-800">
                             <Phone className="h-3.5 w-3.5 text-emerald-600" />
@@ -488,7 +488,7 @@ export function CustomersPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-4 align-middle">
+                      <td className="px-4 py-4 align-middle">
                         <div className="flex max-w-[300px] items-start gap-2 text-xs font-medium leading-relaxed text-slate-600" title={c.alamat}>
                           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                           <span className="line-clamp-2">
@@ -496,7 +496,7 @@ export function CustomersPage() {
                           </span>
                         </div>
                       </td>
-                      <td className="px-5 py-4 align-middle">
+                      <td className="px-4 py-4 align-middle">
                         {c.telpon?.trim() && c.alamat?.trim() ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
                             <CheckCircle2 className="h-3.5 w-3.5" /> Lengkap
@@ -507,7 +507,7 @@ export function CustomersPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-4 text-right align-middle">
+                      <td className="px-4 py-4 text-right align-middle">
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             size="icon"
@@ -581,7 +581,7 @@ export function CustomersPage() {
           {loading && <MobileListSkeleton />}
 
           {!loading && !loadError && customers.length === 0 && (
-            <div className="py-16 flex flex-col items-center justify-center text-slate-400 px-4 text-center bg-surface-card rounded-card border border-surface-border shadow-card">
+            <div className="py-10 flex flex-col items-center justify-center text-slate-400 px-4 text-center bg-surface-card rounded-card border border-surface-border shadow-card">
               <Frown className="w-12 h-12 mb-3 text-slate-300" />
               <p className="text-slate-700 font-bold text-sm">Tidak ada pelanggan ditemukan</p>
               <p className="text-xs text-slate-400 mt-1">Ubah pencarian atau pilih filter pelanggan lain.</p>

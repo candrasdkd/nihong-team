@@ -102,7 +102,7 @@ export function LoginPage() {
   );
 
   return (
-    <div className="relative flex min-h-screen select-none items-center justify-center overflow-hidden bg-surface-base px-4 py-8">
+    <div className="relative flex min-h-screen select-none items-center justify-center overflow-hidden bg-surface-base px-4 py-5">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_10%,rgba(242,101,34,0.10),transparent_30%),radial-gradient(circle_at_90%_90%,rgba(21,69,116,0.10),transparent_34%)]" />
 
       <FloatingOrb
@@ -136,7 +136,7 @@ export function LoginPage() {
         }}
       />
 
-      <div className="relative z-10 grid w-full max-w-[1080px] overflow-hidden rounded-[30px] border border-white bg-white shadow-[0_38px_110px_rgba(7,27,51,0.18)] md:min-h-[650px] md:grid-cols-[1.12fr_0.88fr]">
+      <div className="relative z-10 grid w-full max-w-[1080px] overflow-hidden rounded-2xl border border-white bg-white shadow-[0_38px_110px_rgba(7,27,51,0.18)] md:min-h-[650px] md:grid-cols-[1.12fr_0.88fr]">
         <motion.div
           initial={{ opacity: 0, x: -40 }}
           animate={{ opacity: 1, x: 0 }}
@@ -181,7 +181,7 @@ export function LoginPage() {
             ))}
           </div>
 
-          <div className="relative mt-8 flex items-center gap-3">
+          <div className="relative mt-5 flex items-center gap-3">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             <span className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-slate-400">Sistem aktif dan tersinkronisasi</span>
           </div>
@@ -191,9 +191,9 @@ export function LoginPage() {
           initial={{ opacity: 0, x: 40 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col justify-center bg-white p-7 sm:p-10 md:p-12"
+          className="flex flex-col justify-center bg-white p-5 sm:p-6 md:p-12"
         >
-          <div className="flex md:hidden items-center gap-3 mb-8">
+          <div className="flex md:hidden items-center gap-3 mb-5">
             <img src={logo} alt="Nihong Jastip" className="h-10 w-10 rounded-[14px] object-cover shadow-sm" />
             <div>
               <h2 className="text-base font-extrabold leading-none text-brand-navyDark">Nihong</h2>
@@ -201,7 +201,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="mb-8">
+          <div className="mb-5">
             <p className="eyebrow mb-3 text-brand-orange">Akses admin</p>
             <h2 className="mb-2 text-3xl font-extrabold tracking-tight text-brand-navyDark">Selamat datang</h2>
             <p className="text-sm leading-relaxed text-slate-500">Masuk untuk melanjutkan pekerjaan Anda di Nihong.</p>
@@ -329,7 +329,7 @@ export function LoginPage() {
             </motion.button>
           </form>
 
-          <p className="mt-8 text-center text-[10px] font-semibold tracking-wide text-slate-400">
+          <p className="mt-5 text-center text-[10px] font-semibold tracking-wide text-slate-400">
             &copy; {new Date().getFullYear()} Nihong Jastip · Akses terbatas untuk tim
           </p>
         </motion.div>

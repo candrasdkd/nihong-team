@@ -44,11 +44,11 @@ export function Modal({
         aria-hidden
       />
       <div
-        className={`relative mx-auto w-full ${sizeMap[size]} max-h-[92vh] sm:max-h-[95vh] flex flex-col rounded-t-3xl sm:rounded-card bg-surface-card shadow-modal border border-surface-border`}
+        className={`relative mx-auto w-full ${sizeMap[size]} max-h-[92vh] sm:max-h-[95vh] flex flex-col rounded-t-2xl sm:rounded-card bg-surface-card shadow-modal border border-surface-border`}
       >
         {title && (
-          <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-surface-border flex-shrink-0">
-            <h3 className="text-base sm:text-lg font-bold text-slate-800">{title}</h3>
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-surface-border flex-shrink-0">
+            <h3 className="text-[15px] font-bold text-slate-800">{title}</h3>
             <button
               onClick={onClose}
               className="rounded-input p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
@@ -59,12 +59,12 @@ export function Modal({
           </div>
         )}
         <div
-          className={`px-5 sm:px-6 py-5 flex-1 overflow-y-auto overscroll-contain ${contentClassName}`}
+          className={`px-4 py-3.5 flex-1 overflow-y-auto overscroll-contain ${contentClassName}`}
         >
           {children}
         </div>
         {footer && (
-          <div className="px-5 sm:px-6 py-4 border-t border-surface-border bg-slate-50 flex-shrink-0 rounded-b-3xl sm:rounded-b-card">
+          <div className="px-4 py-2.5 border-t border-surface-border bg-slate-50 flex-shrink-0 rounded-b-2xl sm:rounded-b-card">
             {footer}
           </div>
         )}

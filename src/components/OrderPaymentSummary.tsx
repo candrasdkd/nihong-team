@@ -54,7 +54,7 @@ export function OrderPaymentSummary({ order, total, currency, compact = false, c
 
   return (
     <section aria-label="Ringkasan pembayaran" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="space-y-5 bg-brand-navy p-5 text-white">
+      <div className="space-y-3 bg-brand-navy p-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm font-medium text-slate-300">Ringkasan pembayaran</span>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${complete ? "bg-emerald-400/15 text-emerald-200" : payment.paid > 0 || order.status === "DP Terbayar" ? "bg-indigo-400/20 text-indigo-100" : "bg-amber-400/15 text-amber-200"}`}>
@@ -64,7 +64,7 @@ export function OrderPaymentSummary({ order, total, currency, compact = false, c
         </div>
         <div>
           <p className="text-sm text-slate-300">{incompleteRecord ? "Total tagihan" : "Sisa tagihan"}</p>
-          <p className="mt-1 break-words text-3xl font-bold tracking-tight tabular-nums">
+          <p className="mt-1 break-words text-2xl font-bold tracking-tight tabular-nums">
             {formatCurrency(incompleteRecord ? total : payment.remaining, currency)}
           </p>
         </div>
@@ -82,7 +82,7 @@ export function OrderPaymentSummary({ order, total, currency, compact = false, c
           </div>
         </div>
       </div>
-      <div className="divide-y divide-slate-100 px-5">
+      <div className="divide-y divide-slate-100 px-4">
         {records.map((record) => (
           <div key={record.label} className="py-4">
             <div className="flex items-start gap-3">

@@ -105,13 +105,13 @@ export function NihongStoreOrderDetailModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 30 }}
         transition={{ duration: 0.2 }}
-        className="relative w-full max-w-3xl bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden z-10 max-h-[94vh] sm:max-h-[90vh] flex flex-col"
+        className="relative w-full max-w-3xl bg-white rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-10 max-h-[94vh] sm:max-h-[90vh] flex flex-col"
       >
         {/* Mobile Drag Indicator */}
         <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto mt-2.5 -mb-1 sm:hidden shrink-0" />
 
         {/* ── 1. Header ── */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-orange-50/30 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-4 py-3.5 sm:py-4 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-orange-50/30 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-brand-navyDark text-white flex items-center justify-center font-black text-sm shadow-md shrink-0">
               <Package size={18} />
@@ -163,7 +163,7 @@ export function NihongStoreOrderDetailModal({
         </div>
 
         {/* ── 2. Scrollable Body ── */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 overscroll-contain">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-4 space-y-3 overscroll-contain">
           {/* Customer & Address Card */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
@@ -406,7 +406,7 @@ export function NihongStoreOrderDetailModal({
         </div>
 
         {/* ── 5. Sticky Action Footer ── */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))] sm:pb-4">
+        <div className="px-4 sm:px-4 py-3.5 sm:py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))] sm:pb-4">
           <Button
             type="button"
             variant="outline"

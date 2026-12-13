@@ -37,12 +37,12 @@ export default function UpdatePrompt() {
 
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4 animate-in fade-in">
-            <div className="w-full max-w-sm bg-white p-6 rounded-3xl shadow-2xl flex flex-col items-center text-center animate-in zoom-in-95 duration-200 border border-slate-100 dark:bg-neutral-900 dark:border-neutral-800">
+            <div className="w-full max-w-sm bg-white p-4 rounded-2xl shadow-2xl flex flex-col items-center text-center animate-in zoom-in-95 duration-200 border border-slate-100 dark:bg-neutral-900 dark:border-neutral-800">
                 <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center rounded-2xl mb-5 shadow-inner">
                     <RefreshCw size={28} className="text-indigo-600 dark:text-indigo-400 animate-spin" />
                 </div>
                 <h3 className="font-extrabold text-xl text-slate-800 dark:text-neutral-100 mb-2">Memperbarui Aplikasi... 🚀</h3>
-                <p className="text-slate-500 dark:text-neutral-400 text-sm mb-6 leading-relaxed">
+                <p className="text-slate-500 dark:text-neutral-400 text-sm mb-4 leading-relaxed">
                     Sedang menerapkan versi terbaru agar aplikasi selalu sinkron.
                 </p>
                 <button

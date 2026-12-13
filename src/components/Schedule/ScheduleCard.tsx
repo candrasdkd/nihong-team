@@ -41,12 +41,12 @@ export function ScheduleCard({ schedule, onEdit, onDelete }: ScheduleCardProps) 
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       whileHover={{ y: -4, transition: { duration: 0.2 } }}
-      className="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-blue-200/80 transition-all duration-300 overflow-hidden flex flex-col justify-between"
+      className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-blue-200/80 transition-all duration-300 overflow-hidden flex flex-col justify-between"
     >
       {/* Top Accent Line */}
       <div className="h-1 w-full bg-gradient-to-r from-blue-500 to-indigo-600" />
 
-      <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+      <div className="p-4 flex-1 flex flex-col justify-between space-y-4">
         {/* Header: Route Visual & Status Badge */}
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">

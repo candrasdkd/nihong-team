@@ -658,7 +658,7 @@ function CustomerPickerModal({
         {/* Grid customer list (2 columns to fit horizontal viewport) */}
         <div className="flex-1 overflow-y-auto p-3 grid grid-cols-2 gap-2 content-start pb-20">
           {filtered.length === 0 ? (
-            <div className="col-span-2 py-8 text-center text-xs text-slate-400 font-semibold">
+            <div className="col-span-2 py-5 text-center text-xs text-slate-400 font-semibold">
               Tidak ditemukan
             </div>
           ) : (
@@ -925,13 +925,13 @@ function ItemsEditModal({
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        className={`relative bg-white rounded-3xl shadow-2xl border border-slate-100 flex flex-col transition-all overflow-hidden z-10 ${isRotated
+        className={`relative bg-white rounded-2xl shadow-2xl border border-slate-100 flex flex-col transition-all overflow-hidden z-10 ${isRotated
           ? "max-w-2xl w-[95%] max-h-[48vh]"
           : "max-w-md w-full max-h-[90vh]"
           }`}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div>
             <h3 className="font-extrabold text-slate-800 text-sm">Daftar Titipan Barang</h3>
             <p className="text-[10px] text-slate-400 font-semibold mt-0.5">
@@ -945,7 +945,7 @@ function ItemsEditModal({
         </div>
 
         {/* Info row */}
-        <div className="px-5 pt-3 pb-1">
+        <div className="px-4 pt-3 pb-1">
           <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 text-[10px]">
             <div>
               <span className="text-[9px] text-slate-400 uppercase tracking-wider block">PIC / Jastiper</span>
@@ -961,7 +961,7 @@ function ItemsEditModal({
         {canShare && <BookingProductShare bookingId={po.id} />}
 
         {/* Items list */}
-        <div className="px-5 py-3 flex-1 overflow-y-auto">
+        <div className="px-4 py-3 flex-1 overflow-y-auto">
           <div className="flex items-center justify-between mb-2">
             <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
               Checklist Barang
@@ -978,7 +978,7 @@ function ItemsEditModal({
           </div>
 
           {localItems.length === 0 && (
-            <div className="py-6 text-center text-[11px] text-slate-400 font-semibold bg-slate-50/50 rounded-2xl border border-slate-100">
+            <div className="py-4 text-center text-[11px] text-slate-400 font-semibold bg-slate-50/50 rounded-2xl border border-slate-100">
               Belum ada barang. Klik "+ Tambah Barang" untuk mulai.
             </div>
           )}
@@ -1025,7 +1025,7 @@ function ItemsEditModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
+        <div className="px-4 py-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
           <span className="text-[10px] text-slate-400 font-semibold">
             {checkedCount}/{localItems.length} selesai
           </span>
@@ -1375,7 +1375,7 @@ export function PreOrderDetailPage({
 
   return (
     <div className="min-h-screen bg-transparent pb-28 font-sans text-slate-900">
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-8 py-4 space-y-4">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-5 py-4 space-y-4">
 
         {/* ── Top Bar ── */}
         {!isRotated && (

@@ -75,26 +75,26 @@ const LedgerTableSkeleton = () => (
   <>
     {[1, 2, 3, 4, 5].map((i) => (
       <tr key={i} className="animate-pulse border-b border-slate-100">
-        <td className="px-6 py-4 w-10 align-middle">
+        <td className="px-4 py-4 w-10 align-middle">
           <div className="w-4 h-4 bg-slate-200/75 rounded" />
         </td>
-        <td className="px-6 py-4 whitespace-nowrap align-middle">
+        <td className="px-4 py-4 whitespace-nowrap align-middle">
           <div className="w-16 h-4 bg-slate-200/70 rounded" />
         </td>
-        <td className="px-6 py-4 align-middle">
+        <td className="px-4 py-4 align-middle">
           <div className="w-48 h-4 bg-slate-200/85 rounded mb-2" />
           <div className="w-20 h-3 bg-slate-200/60 rounded" />
         </td>
-        <td className="px-6 py-4 whitespace-nowrap align-middle">
+        <td className="px-4 py-4 whitespace-nowrap align-middle">
           <div className="w-16 h-5 bg-slate-200/70 rounded-lg" />
         </td>
-        <td className="px-6 py-4 whitespace-nowrap align-middle">
+        <td className="px-4 py-4 whitespace-nowrap align-middle">
           <div className="w-14 h-5 bg-slate-200/70 rounded-full" />
         </td>
-        <td className="px-6 py-4 whitespace-nowrap text-right align-middle">
+        <td className="px-4 py-4 whitespace-nowrap text-right align-middle">
           <div className="w-24 h-4 bg-slate-200/85 rounded ml-auto" />
         </td>
-        <td className="px-6 py-4 whitespace-nowrap text-right align-middle">
+        <td className="px-4 py-4 whitespace-nowrap text-right align-middle">
           <div className="w-12 h-4 bg-slate-200/70 rounded ml-auto" />
         </td>
       </tr>
@@ -133,7 +133,7 @@ function StatCard({
 }) {
   if (type === "balance") {
     return (
-      <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-navyDark p-5 text-white shadow-lg border border-brand-navyDark/80 flex flex-col justify-between h-[130px] hover:shadow-xl transition-all duration-300 group">
+      <div className="relative overflow-hidden rounded-card bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-navyDark p-4 text-white shadow-lg border border-brand-navyDark/80 flex flex-col justify-between h-[130px] hover:shadow-xl transition-all duration-300 group">
         {/* Grid Decor */}
         <div 
           className="absolute inset-0 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity pointer-events-none"
@@ -189,7 +189,7 @@ function StatCard({
 
   return (
     <div
-      className="relative overflow-hidden p-5 rounded-2xl bg-white border border-slate-100 shadow-sm flex flex-col justify-between h-[130px] transition-all hover:shadow-md duration-300 group"
+      className="relative overflow-hidden p-4 rounded-2xl bg-white border border-slate-100 shadow-sm flex flex-col justify-between h-[130px] transition-all hover:shadow-md duration-300 group"
     >
       <div className={`absolute top-0 left-0 w-full h-[3px] bg-transparent group-hover:${config.accent} transition-colors duration-300`} />
       <div className="flex items-center gap-3">
@@ -258,7 +258,7 @@ function CategorySummaryCard({ data }: { data: { kategori: string; total: number
   }, [filteredData]);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex flex-col justify-between h-full">
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col justify-between h-full">
       <div>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-slate-800">Alokasi Kategori</h3>
@@ -280,7 +280,7 @@ function CategorySummaryCard({ data }: { data: { kategori: string; total: number
 
         <div className="space-y-3">
           {filteredData.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400">Belum ada data kategori</div>
+            <div className="py-8 text-center text-xs text-slate-400">Belum ada data kategori</div>
           ) : (
             filteredData.slice(0, 5).map((d, i) => {
               const pct = (d.total / maxTotal) * 100;
@@ -453,7 +453,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-4 lg:px-5 py-4 space-y-4">
         {(error || capitalError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 space-y-2"><p>{error || capitalError}</p>{error && <Button variant="outline" onClick={retry}>Coba lagi</Button>}</div>}
         {/* Capital Advance Tracker Panel */}
         <CapitalAdvanceTracker
@@ -579,9 +579,9 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
               transition={{ duration: 0.3 }}
               className="overflow-hidden hidden sm:block"
             >
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
                 {/* Chart Card */}
-                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h3 className="text-sm font-bold text-slate-800">Aliran Arus Kas</h3>
@@ -646,7 +646,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             <table className="min-w-full divide-y divide-slate-100">
               <thead className="bg-slate-50/50">
                 <tr>
-                  <th scope="col" className="px-6 py-3.5 text-left w-10">
+                  <th scope="col" className="px-4 py-3.5 text-left w-10">
                     <input
                       type="checkbox"
                       className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
@@ -655,12 +655,12 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                       disabled={loading}
                     />
                   </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Tanggal</th>
-                  <th className="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Keterangan</th>
-                  <th className="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Kategori</th>
-                  <th className="px-6 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Status</th>
-                  <th className="px-6 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-400">Nominal</th>
-                  <th className="px-6 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-400">Aksi</th>
+                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Tanggal</th>
+                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Keterangan</th>
+                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Kategori</th>
+                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Status</th>
+                  <th className="px-4 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-400">Nominal</th>
+                  <th className="px-4 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-400">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100/60 bg-white">
@@ -668,7 +668,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                   <LedgerTableSkeleton />
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-16 text-center">
+                    <td colSpan={7} className="px-4 py-10 text-center">
                       <div className="flex flex-col items-center justify-center text-slate-400">
                         <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
                           <FileText className="w-8 h-8 text-slate-300" />
@@ -683,7 +683,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                     <React.Fragment key={date}>
                       {/* Group Header Row */}
                       <tr className="bg-slate-50/30">
-                        <td colSpan={7} className="px-6 py-2.5 text-xs font-bold text-slate-400 tracking-wide select-none">
+                        <td colSpan={7} className="px-4 py-2.5 text-xs font-bold text-slate-400 tracking-wide select-none">
                           {formatGroupDate(date)}
                         </td>
                       </tr>
@@ -695,7 +695,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                             key={r.id}
                             className={`group hover:bg-slate-50/40 transition-colors ${isSelected ? "bg-indigo-50/30 hover:bg-indigo-50/40" : ""}`}
                           >
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               <input
                                 type="checkbox"
                                 className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
@@ -703,10 +703,10 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                                 onChange={() => toggleSelect(r.id)}
                               />
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">
+                            <td className="px-4 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">
                               {formatAndAddYear(r.tanggal).split(" ").slice(0, 2).join(" ")}
                             </td>
-                            <td className="px-6 py-4">
+                            <td className="px-4 py-4">
                               <div className="text-sm font-semibold text-slate-800 line-clamp-1">
                                 {r.keterangan || "Tanpa keterangan"}
                               </div>
@@ -717,7 +717,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                                 </div>
                               )}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
+                            <td className="px-4 py-4 whitespace-nowrap">
                               {r.kategori ? (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200/50">
                                   {r.kategori}
@@ -726,16 +726,16 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                                 <span className="text-slate-300 text-xs font-semibold">-</span>
                               )}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
+                            <td className="px-4 py-4 whitespace-nowrap">
                               <TypeBadge type={r.tipe} />
                             </td>
                             <td
-                              className={`px-6 py-4 whitespace-nowrap text-sm font-black text-right font-mono ${r.tipe === "Masuk" ? "text-emerald-600" : "text-rose-600"}`}
+                              className={`px-4 py-4 whitespace-nowrap text-sm font-black text-right font-mono ${r.tipe === "Masuk" ? "text-emerald-600" : "text-rose-600"}`}
                             >
                               {r.tipe === "Masuk" ? "+" : "-"}
                               {formatIDR(Number(r.jumlah || 0))}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
                               <div className="flex justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                                 <button
                                   onClick={() =>
@@ -881,7 +881,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                   if (q.trim()) setRenderLimit(previous => previous + LEDGER_PAGE_SIZE);
                   else void loadMore();
                 }}
-                className="w-full sm:w-auto h-10 px-6 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto h-10 px-4 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
               >
                 {loading || loadingMore ? "Memuat..." : "Muat Lebih Banyak"}
               </Button>
@@ -963,7 +963,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
       <button
         onClick={() => setShowForm({ open: true, editing: null })}
         aria-label="Tambah Transaksi"
-        className={`sm:hidden fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-2xl flex items-center justify-center active:scale-90 transition-all z-35 ${FAB_COLOR_CLASS}`}
+        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-35 ${FAB_COLOR_CLASS}`}
       >
         <Plus className="w-6 h-6" />
       </button>
@@ -979,7 +979,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
               transition={{ type: "spring", stiffness: 350, damping: 25 }}
               className="pointer-events-auto w-full sm:w-auto min-w-[320px] max-w-2xl"
             >
-              <div className="bg-slate-900/95 backdrop-blur-lg text-white rounded-2xl shadow-2xl border border-slate-800/80 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div className="bg-slate-900/95 backdrop-blur-lg text-white rounded-2xl shadow-2xl border border-slate-800/80 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="flex items-center gap-3">
                   <div className="bg-indigo-500 text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
                     {selectedCount}
@@ -1056,7 +1056,7 @@ function FilterModal({ initial, defaults, onApply, onReset, onClose }: any) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-4 sm:p-4">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -1070,7 +1070,7 @@ function FilterModal({ initial, defaults, onApply, onReset, onClose }: any) {
         exit={{ opacity: 0, y: 50, scale: 0.95 }}
         className="relative w-full sm:w-[400px] bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]"
       >
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="font-bold text-slate-800">Filter Transaksi</h3>
           <button
             onClick={onClose}
@@ -1080,7 +1080,7 @@ function FilterModal({ initial, defaults, onApply, onReset, onClose }: any) {
           </button>
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto">
+        <div className="p-4 space-y-4 overflow-y-auto">
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Tipe Transaksi
@@ -1144,7 +1144,7 @@ function FilterModal({ initial, defaults, onApply, onReset, onClose }: any) {
           </div>
         </div>
 
-        <div className="p-5 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl flex gap-3">
+        <div className="p-4 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl flex gap-3">
           <Button variant="ghost" onClick={onReset} className="flex-1 text-slate-500 hover:bg-slate-100">
             Reset
           </Button>

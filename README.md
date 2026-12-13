@@ -41,15 +41,10 @@ Aplikasi menyediakan portal mandiri yang dapat diakses langsung oleh pelanggan v
   - Salinan laporan dengan cakupan tetap, token acak 48 karakter, kedaluwarsa, dan pencabutan akses.
   - Perlu aktivasi setelah aturan akses Firestore dipasang; lihat [panduan Buku Kas](firestore/LEDGER_SETUP.md). Link publik lama tidak lagi berlaku.
 
-### 5. 🔍 Radar Jastip & Titipan Threads (`/jastiper-search`)
-- **Pusat Komunitas Utama**: Akses langsung ke topik emas Threads (`#JASTIP-JEPANG-TRUSTED`, `#bagasiindojepang`, `#jastipjepang`, Osaka, Tokyo, dll.) dengan parameter urutan terbaru (`&filter=recent`).
-- **💡 Catatan Pengguna Ponsel**: Pada aplikasi native Threads di iOS/Android, deep link akan selalu mendarat di tab default *"Top"*. Pengguna disarankan menekan tab *"Recent / Terbaru"* di bagian atas aplikasi Threads agar mendapatkan informasi penerbangan dan sisa slot bagasi yang paling terkini.
-- **Smart DM Studio**: Generator draf pesan otomatis untuk menyapa jastiper (tanya rate bagasi per kg, sisa slot koper kosong, titip belanja toko offline, konfirmasi ETA kepulangan).
-
-### 6. 📥 NihongStore Inbox
+### 5. 📥 NihongStore Inbox
 - Sinkronisasi dan penugasan pesanan katalog NihongStore langsung ke jadwal handcarry yang sedang aktif.
 
-### 7. 💰 Pembukuan Kas (Ledger)
+### 6. 💰 Pembukuan Kas (Ledger)
 - Pencatatan arus kas operasional (pemasukan & pengeluaran).
 - Saldo kas keseluruhan dan ekspor lengkap sesuai filter.
 - Modal belanja dengan pengembalian sebagian serta sinkronisasi transaksi asal.
@@ -79,7 +74,6 @@ Aplikasi menyediakan portal mandiri yang dapat diakses langsung oleh pelanggan v
 │  │  ├─ OrdersPage.tsx
 │  │  ├─ PreOrdersPage.tsx
 │  │  ├─ SchedulesPage.tsx
-│  │  ├─ JastiperSearchPage.tsx
 │  │  ├─ SharedBookingProductsPage.tsx   # Portal publik produk booking
 │  │  ├─ SharedDeliveryAddressPage.tsx   # Portal publik alamat pengiriman
 │  │  └─ SharedPreOrderPage.tsx

@@ -116,7 +116,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
           transition={{ type: "spring", stiffness: 340, damping: 28 }}
           className="relative w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden border-t-4 border-t-blue-500 z-10 max-h-[92vh] flex flex-col"
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+          <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100 shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-blue-100 flex items-center justify-center">
                 <Calendar size={18} className="text-blue-600" />
@@ -130,7 +130,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
+          <form onSubmit={handleSubmit} className="p-4 space-y-4 overflow-y-auto flex-1 custom-scrollbar">
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-600">
                 {error}
@@ -334,7 +334,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
             </div>
           </form>
 
-          <div className="px-6 py-4 border-t border-slate-100 shrink-0 flex gap-3">
+          <div className="px-4 py-4 border-t border-slate-100 shrink-0 flex gap-3">
             <Button type="button" variant="outline" onClick={onClose} className="flex-1">
               Batal
             </Button>

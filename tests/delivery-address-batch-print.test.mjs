@@ -24,7 +24,7 @@ test("uses one batch print action instead of a print button on every booking row
 });
 
 test("keeps the mobile batch print button above the bottom navigation and safe area", () => {
-  assert.match(bottomTabBar, /h-\[68px\]/);
+  assert.match(bottomTabBar, /h-\[56px\]/);
   assert.match(bottomTabBar, /env\(safe-area-inset-bottom\)/);
   assert.match(
     detailPage,

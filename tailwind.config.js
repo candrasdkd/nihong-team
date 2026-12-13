@@ -21,15 +21,15 @@ export default {
         },
       },
       borderRadius: {
-        card: '24px',
-        input: '14px',
+        card: '16px',
+        input: '10px',
       },
       fontFamily: {
         sans: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
       },
       boxShadow: {
-        'card': '0 1px 2px rgba(7,27,51,0.04), 0 10px 30px rgba(7,27,51,0.035)',
-        'card-hover': '0 16px 38px rgba(7,27,51,0.09), 0 2px 6px rgba(7,27,51,0.05)',
+        'card': '0 1px 2px rgba(7,27,51,0.04), 0 4px 14px rgba(7,27,51,0.03)',
+        'card-hover': '0 8px 22px rgba(7,27,51,0.08), 0 1px 4px rgba(7,27,51,0.05)',
         'sidebar': '8px 0 40px rgba(7,27,51,0.12)',
       },
     },

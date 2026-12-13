@@ -12,6 +12,11 @@ interface HeroPageHeaderProps {
   variant?: "navy" | "gradient";
 }
 
+/**
+ * Compact page header: icon + eyebrow + title on the left, actions on the right.
+ * Kept the same props as the former large hero banner so every page picks up
+ * the denser layout without changes.
+ */
 export function HeroPageHeader({
   badgeIcon: Icon,
   badgeLabel,
@@ -24,49 +29,42 @@ export function HeroPageHeader({
   const isGradient = variant === "gradient";
 
   return (
-    <>
-      <div className="block sm:hidden">
-        <p className="eyebrow mb-2 text-brand-orange">{badgeLabel}</p>
-        <h2 className="text-xl font-extrabold text-brand-navyDark tracking-tight">{title}</h2>
-        <p className="text-xs text-slate-500 mt-1.5 font-medium leading-relaxed">{mobileSubtitle ?? description}</p>
+    <motion.div
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div
+          className={`hidden h-9 w-9 shrink-0 place-items-center rounded-[10px] text-white shadow-sm sm:grid ${
+            isGradient
+              ? "bg-gradient-to-br from-brand-navyDark to-brand-navyLight"
+              : "bg-brand-navy"
+          }`}
+        >
+          <Icon size={17} className="text-brand-orangeLight" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-[10px] font-extrabold uppercase leading-none tracking-[0.16em] text-brand-orange">
+            {badgeLabel}
+          </p>
+          <h2 className="mt-1 truncate text-lg font-extrabold leading-tight tracking-tight text-brand-navyDark sm:text-xl">
+            {title}
+          </h2>
+          <p className="mt-0.5 truncate text-xs font-medium text-slate-500 sm:hidden">
+            {mobileSubtitle ?? description}
+          </p>
+          <p className="mt-0.5 hidden truncate text-xs font-medium text-slate-500 sm:block" title={description}>
+            {description}
+          </p>
+        </div>
       </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className={`hidden sm:block relative overflow-hidden rounded-card px-7 py-8 shadow-[0_16px_45px_rgba(7,27,51,0.14)] ${
-          isGradient
-            ? "bg-gradient-to-br from-brand-navyDark via-brand-navy to-brand-navyLight border border-white/10"
-            : "bg-brand-navy border border-brand-navyLight/40"
-        }`}
-      >
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-brand-orange/15 blur-3xl" />
-          <div className="absolute -bottom-16 -left-16 w-52 h-52 rounded-full bg-white/10 blur-3xl" />
+      {action && (
+        <div className="hidden shrink-0 flex-wrap items-center gap-2 sm:flex">
+          {action}
         </div>
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-3 ${
-              isGradient
-                ? "bg-white/10 border border-white/20 text-white/70"
-                : "bg-white/10 border border-white/10 text-brand-orange"
-            }`}>
-              <Icon size={12} />
-              <span>{badgeLabel}</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">{title}</h2>
-            <p className={`mt-2 text-sm max-w-lg leading-relaxed ${
-              isGradient ? "text-slate-400" : "text-slate-300"
-            }`}>{description}</p>
-          </div>
-          {action && (
-            <div className="flex flex-wrap items-center gap-3 self-start md:self-auto shrink-0">
-              {action}
-            </div>
-          )}
-        </div>
-      </motion.div>
-    </>
+      )}
+    </motion.div>
   );
 }

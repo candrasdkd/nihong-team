@@ -6,7 +6,7 @@ export function Select({ label, error, children, className = "", ...props }: Pro
   return (
     <label className="block">
       {label && (
-        <span className="block mb-1.5 text-sm font-semibold text-slate-700">
+        <span className="block mb-1 text-xs font-semibold text-slate-600">
           {label}
         </span>
       )}
@@ -15,7 +15,7 @@ export function Select({ label, error, children, className = "", ...props }: Pro
         <select
           {...props}
           className={[
-            "block w-full rounded-input pl-3.5 pr-10 py-2.5 text-sm",
+            "block w-full rounded-input pl-3 pr-9 py-2.5 sm:py-2 text-sm",
             "border border-surface-border",
             "bg-surface-card text-slate-800",
             "appearance-none [-webkit-appearance:none] [-moz-appearance:none] shadow-none bg-clip-padding",

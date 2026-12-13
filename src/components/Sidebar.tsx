@@ -14,7 +14,6 @@ import {
   ShoppingBag,
   PackageSearch,
   Inbox,
-  Search,
   MessageCircle,
   ShoppingBasket,
 } from "lucide-react";
@@ -37,7 +36,6 @@ const SUB_MENU_ITEMS = [
   { id: "inbox",      label: "Inbox Pesanan", icon: Inbox },
   { id: "customers",  label: "Pelanggan",     icon: Users },
   { id: "jastipers",  label: "Jastiper",      icon: UserRound },
-  { id: "jastiper-search", label: "Cari Jastiper", icon: Search },
   { id: "schedules",  label: "Jadwal",        icon: Calendar },
   { id: "preorders",  label: "Booking",       icon: ShoppingBag },
   { id: "shopping-notes", label: "Catatan Belanja", icon: ShoppingBasket },
@@ -63,8 +61,8 @@ function NavItem({
       to={to}
       title={isCollapsed ? item.label : undefined}
       className={`
-        w-full flex items-center gap-3 rounded-input transition-all duration-200 outline-none relative group min-h-[46px]
-        ${isCollapsed ? "justify-center px-0 py-3" : "px-3.5 py-2.5"}
+        w-full flex items-center gap-3 rounded-input transition-all duration-200 outline-none relative group min-h-[38px]
+        ${isCollapsed ? "justify-center px-0 py-2" : "px-3 py-2"}
         ${isActive
           ? "text-brand-navyDark bg-white font-bold shadow-[0_10px_28px_rgba(0,0,0,0.14)]"
           : "text-slate-400 hover:text-white hover:bg-white/[0.07]"
@@ -89,7 +87,7 @@ function NavItem({
             transition={{ duration: 0.15 }}
             className="flex-1 flex items-center justify-between min-w-0"
           >
-            <span className="truncate relative z-10 text-sm">
+            <span className="truncate relative z-10 text-[13px]">
               {item.label}
             </span>
             {badge && badge > 0 ? (
@@ -129,7 +127,7 @@ export function Sidebar({
 
   return (
     <motion.aside
-      animate={{ width: isCollapsed ? 80 : 272 }}
+      animate={{ width: isCollapsed ? 68 : 228 }}
       transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
       className="hidden md:flex flex-col h-screen shrink-0 z-40 relative overflow-hidden app-grid shadow-sidebar"
       style={{ background: "linear-gradient(165deg, #071B33 0%, #0B2545 58%, #123A63 100%)" }}
@@ -145,12 +143,12 @@ export function Sidebar({
         style={{ background: "radial-gradient(circle, rgba(255,255,255,0.07) 0%, transparent 68%)" }}
       />
 
-      <div className="h-20 flex items-center justify-between px-4 shrink-0 relative border-b border-white/[0.07]">
+      <div className="h-14 flex items-center justify-between px-3 shrink-0 relative border-b border-white/[0.07]">
         <Link
           to="/"
           className={`flex items-center gap-3 focus:outline-none overflow-hidden ${isCollapsed ? "justify-center w-full" : ""}`}
         >
-          <div className="h-10 w-10 shrink-0 rounded-[15px] overflow-hidden shadow-lg ring-1 ring-white/15">
+          <div className="h-8 w-8 shrink-0 rounded-[10px] overflow-hidden shadow-lg ring-1 ring-white/15">
             <img src={logo} alt="Nihong Jastip" className="h-full w-full object-cover" />
           </div>
 
@@ -189,15 +187,15 @@ export function Sidebar({
         <button
           onClick={onToggleCollapse}
           aria-label="Perluas navigasi"
-          className="absolute right-3 top-[88px] bg-white/10 border border-white/10 rounded-xl p-1.5 text-slate-400 hover:text-white hover:bg-white/15 shadow-lg z-50 transition-colors"
+          className="absolute right-2 top-[60px] bg-white/10 border border-white/10 rounded-xl p-1.5 text-slate-400 hover:text-white hover:bg-white/15 shadow-lg z-50 transition-colors"
         >
           <ChevronRight size={13} />
         </button>
       )}
 
-      <nav className="flex-1 overflow-y-auto py-6 px-3 space-y-1.5 custom-scrollbar relative">
+      <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-0.5 custom-scrollbar relative">
         {!isCollapsed && (
-          <p className="text-[9px] font-extrabold text-slate-500 uppercase tracking-[0.2em] px-3 pb-2">Utama</p>
+          <p className="text-[9px] font-extrabold text-slate-500 uppercase tracking-[0.2em] px-3 pb-1.5">Utama</p>
         )}
         {MENU_ITEMS.map((item) => {
           const isActive = currentTab === item.id;
@@ -212,7 +210,7 @@ export function Sidebar({
         })}
 
         {!isCollapsed && (
-          <div className="pt-5 pb-1">
+          <div className="pt-3 pb-1">
             <p className="text-[9px] font-extrabold text-slate-500 uppercase tracking-[0.2em] px-3">Operasional</p>
           </div>
         )}
@@ -232,9 +230,9 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="shrink-0 p-3 border-t border-white/[0.07] relative">
-        <div className={`flex items-center gap-3 rounded-2xl bg-white/[0.06] border border-white/[0.07] p-2.5 ${isCollapsed ? "justify-center" : ""}`}>
-          <div className="h-10 w-10 shrink-0 rounded-[14px] bg-brand-orange grid place-items-center text-white text-sm font-extrabold shadow-lg shadow-orange-950/20">
+      <div className="shrink-0 p-2.5 border-t border-white/[0.07] relative">
+        <div className={`flex items-center gap-3 rounded-xl bg-white/[0.06] border border-white/[0.07] p-2 ${isCollapsed ? "justify-center" : ""}`}>
+          <div className="h-8 w-8 shrink-0 rounded-[10px] bg-brand-orange grid place-items-center text-white text-sm font-extrabold shadow-lg shadow-orange-950/20">
             {user.email?.[0].toUpperCase() || "A"}
           </div>
 
@@ -277,7 +275,7 @@ export function Sidebar({
             onClick={onLogout}
             title="Keluar"
             aria-label="Keluar dari akun"
-            className="mt-3 w-full flex justify-center p-2 rounded-xl text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+            className="mt-2 w-full flex justify-center p-2 rounded-xl text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
           >
             <LogOut size={17} />
           </button>

@@ -138,7 +138,7 @@ export function InboxPage() {
 
   return (
     <div className="min-h-screen bg-surface-base pb-32 font-sans text-slate-800">
-      <div className="page-container space-y-5">
+      <div className="page-container space-y-3">
         {/* Top Header */}
         <HeroPageHeader
           variant="gradient"
@@ -364,12 +364,12 @@ export function InboxPage() {
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="animate-pulse bg-white rounded-3xl p-5 border border-slate-100 shadow-sm h-48"
+                className="animate-pulse bg-white rounded-2xl p-4 border border-slate-100 shadow-sm h-48"
               />
             ))}
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-white/60 rounded-3xl border border-dashed border-slate-200 p-8">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-white/60 rounded-2xl border border-dashed border-slate-200 p-5">
             <div className="w-16 h-16 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center mb-4 text-brand-orange">
               <ShoppingBag size={28} />
             </div>
@@ -425,7 +425,7 @@ export function InboxPage() {
             <button
               type="button"
               onClick={loadMore}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all active:scale-95"
             >
               <ChevronDown size={15} className="text-slate-400" />
               <span>Muat 50 Pesanan Lebih Lama</span>
@@ -444,7 +444,7 @@ export function InboxPage() {
             initial={{ opacity: 0, y: 30, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.95 }}
-            className="fixed bottom-[76px] sm:bottom-6 inset-x-3 sm:inset-x-4 max-w-xl mx-auto z-40 bg-brand-navyDark text-white px-3.5 sm:px-5 py-2.5 sm:py-3.5 rounded-2xl shadow-2xl border border-white/10 flex items-center justify-between gap-3 backdrop-blur-xl"
+            className="fixed bottom-[76px] sm:bottom-6 inset-x-3 sm:inset-x-4 max-w-xl mx-auto z-40 bg-brand-navyDark text-white px-3.5 sm:px-4 py-2.5 sm:py-3.5 rounded-2xl shadow-2xl border border-white/10 flex items-center justify-between gap-3 backdrop-blur-xl"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="w-6 h-6 rounded-full bg-brand-orange flex items-center justify-center text-xs font-black text-white shrink-0">

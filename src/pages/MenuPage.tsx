@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import {
   UserRound, Calendar, ShoppingBag, Users, Plane,
-  ArrowRight, Inbox, Search, MessageCircle, ShoppingBasket,
+  ArrowRight, Inbox, MessageCircle, ShoppingBasket,
 } from "lucide-react";
 import { TabId } from "../types";
 
@@ -11,16 +11,6 @@ interface MenuPageProps {
 }
 
 const MENU_ITEMS = [
-  {
-    id: "jastiper-search" as TabId,
-    label: "Cari Jastiper",
-    description: "Cari penawaran jastip Osaka di Threads yang diunggah hari ini",
-    icon: Search,
-    gradient: "from-brand-navy to-brand-navyLight",
-    bg: "bg-brand-mist",
-    iconColor: "text-brand-navy",
-    accent: "ring-brand-navy/10",
-  },
   {
     id: "inbox" as TabId,
     label: "Inbox NihongStore",
@@ -96,7 +86,7 @@ const MENU_ITEMS = [
 export function MenuPage({ onTabChange }: MenuPageProps) {
   return (
     <div className="min-h-screen bg-transparent pb-28 font-sans">
-      <div className="mx-auto max-w-[960px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-[960px] space-y-4 px-4 py-4 sm:px-4 sm:py-5">
 
         <HeroPageHeader
           variant="gradient"
@@ -107,41 +97,41 @@ export function MenuPage({ onTabChange }: MenuPageProps) {
         />
 
         {/* Menu Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
           {MENU_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             return (
               <motion.button
                 key={item.id}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: idx * 0.07 }}
+                transition={{ duration: 0.25, delay: idx * 0.04 }}
                 onClick={() => onTabChange(item.id)}
-                className={`group relative overflow-hidden rounded-card border border-white bg-surface-card p-5 text-left shadow-card ring-1 ${item.accent} transition-all duration-300 hover:-translate-y-1 hover:shadow-card-hover active:translate-y-0 active:scale-[0.99]`}
+                className={`group relative overflow-hidden rounded-card border border-white bg-surface-card px-3 py-2.5 text-left shadow-card ring-1 ${item.accent} transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card-hover active:translate-y-0 active:scale-[0.99]`}
               >
                 {/* Background glow on hover */}
-                <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.gradient}`} />
+                <div className={`absolute inset-y-0 left-0 w-[3px] bg-gradient-to-r ${item.gradient}`} />
                 <div className={`absolute inset-0 bg-gradient-to-br ${item.gradient} opacity-0 transition-opacity duration-300 group-hover:opacity-[0.035]`} />
 
-                <div className="relative flex items-start gap-4">
+                <div className="relative flex items-center gap-3">
                   {/* Icon */}
-                  <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] ${item.bg} ring-1 ${item.accent} transition-transform duration-300 group-hover:scale-105`}>
-                    <Icon size={26} className={item.iconColor} strokeWidth={2} />
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${item.bg} ring-1 ${item.accent} transition-transform duration-300 group-hover:scale-105`}>
+                    <Icon size={19} className={item.iconColor} strokeWidth={2} />
                   </div>
 
                   {/* Text */}
-                  <div className="flex-1 min-w-0 pt-0.5">
-                    <h3 className="mb-1 text-sm font-extrabold tracking-tight text-brand-navyDark transition-colors">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-sm font-extrabold tracking-tight text-brand-navyDark transition-colors">
                       {item.label}
                     </h3>
-                    <p className="text-[12px] text-slate-500 leading-relaxed line-clamp-2">
+                    <p className="mt-0.5 truncate text-[11.5px] text-slate-500">
                       {item.description}
                     </p>
                   </div>
 
                   {/* Arrow */}
-                  <div className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${item.bg} ring-1 ${item.accent} opacity-60 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100`}>
-                    <ArrowRight size={14} className={item.iconColor} />
+                  <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.bg} ring-1 ${item.accent} opacity-60 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100`}>
+                    <ArrowRight size={13} className={item.iconColor} />
                   </div>
                 </div>
               </motion.button>
@@ -154,7 +144,7 @@ export function MenuPage({ onTabChange }: MenuPageProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="text-center py-4"
+          className="text-center py-2"
         >
           <p className="text-xs text-slate-400 font-semibold">
             Nihong Jastip · Semua data tersinkronisasi secara real-time

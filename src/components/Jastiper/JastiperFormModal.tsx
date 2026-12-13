@@ -92,7 +92,7 @@ export function JastiperFormModal({ initial, onClose, onSubmit }: JastiperFormMo
           transition={{ type: "spring", stiffness: 340, damping: 28 }}
           className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border-t-4 border-t-violet-500 bg-white shadow-2xl sm:max-w-md sm:rounded-2xl z-10 custom-scrollbar"
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-violet-100 flex items-center justify-center">
                 <UserRound size={18} className="text-violet-600" />
@@ -106,7 +106,7 @@ export function JastiperFormModal({ initial, onClose, onSubmit }: JastiperFormMo
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <form onSubmit={handleSubmit} className="p-4 space-y-4">
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-600">
                 {error}

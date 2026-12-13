@@ -26,7 +26,7 @@ export function LogoutModal({ isOpen, onClose, onConfirm }: LogoutModalProps) {
         initial={{ scale: 0.95, opacity: 0, y: 10 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 10 }}
-        className="relative w-full max-w-sm bg-white dark:bg-neutral-900 rounded-2xl p-6 shadow-2xl border border-neutral-200 dark:border-neutral-800"
+        className="relative w-full max-w-sm bg-white dark:bg-neutral-900 rounded-2xl p-4 shadow-2xl border border-neutral-200 dark:border-neutral-800"
       >
         <div className="flex flex-col items-center text-center">
           <div className="h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 grid place-items-center mb-4">
@@ -40,7 +40,7 @@ export function LogoutModal({ isOpen, onClose, onConfirm }: LogoutModalProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mt-6">
+        <div className="grid grid-cols-2 gap-3 mt-4">
           <button
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-600 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700 transition-colors"

@@ -103,7 +103,7 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
   return (
     <div className="min-h-screen bg-surface-base pb-28 font-sans text-slate-800">
 
-      <div className="page-container space-y-6">
+      <div className="page-container space-y-4">
         <HeroPageHeader
           badgeIcon={Calendar}
           badgeLabel="Manajemen Jadwal"
@@ -188,8 +188,8 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
             </div>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center bg-white rounded-3xl border border-slate-100 shadow-sm">
-            <div className="w-20 h-20 rounded-3xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-5 shadow-inner">
+          <div className="flex flex-col items-center justify-center py-24 text-center bg-white rounded-2xl border border-slate-100 shadow-sm">
+            <div className="w-20 h-20 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-5 shadow-inner">
               <Calendar size={32} className="text-blue-300" />
             </div>
             <h3 className="font-extrabold text-slate-700 text-lg mb-1">
@@ -200,7 +200,7 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div className="bg-white shadow-xl shadow-slate-200/20 border border-slate-200/60 rounded-2xl overflow-hidden">
               <div className="overflow-x-auto custom-scrollbar">
                 <table className="min-w-full text-xs sm:text-sm">
@@ -345,7 +345,7 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                 <Button
                   onClick={loadMore}
                   variant="outline"
-                  className="px-6 py-2 rounded-xl text-xs font-bold border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-800 shadow-sm hover:shadow active:scale-95 transition-all"
+                  className="px-4 py-2 rounded-xl text-xs font-bold border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-800 shadow-sm hover:shadow active:scale-95 transition-all"
                   disabled={loadingMore}
                 >
                   {loadingMore ? "Memuat..." : "Muat 15 Lagi ▾"}
@@ -362,7 +362,7 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
           setEditing(null);
           setShowForm(true);
         }}
-        className={`sm:hidden fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-2xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
+        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
       >
         <Plus className="w-6 h-6 stroke-[3]" />
       </button>

@@ -9,7 +9,6 @@ export type TabId =
   | "customers"
   | "cash"
   | "jastipers"
-  | "jastiper-search"
   | "schedules"
   | "preorders"
   | "inbox"

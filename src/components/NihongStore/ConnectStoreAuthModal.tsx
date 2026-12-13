@@ -70,10 +70,10 @@ export function ConnectStoreAuthModal({
         initial={{ opacity: 0, scale: 0.96, y: 30 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 30 }}
-        className="relative w-full max-w-md bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden z-10 flex flex-col"
+        className="relative w-full max-w-md bg-white rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-10 flex flex-col"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-gradient-to-r from-orange-50/70 to-white">
+        <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100 bg-gradient-to-r from-orange-50/70 to-white">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-brand-orange/10 text-brand-orange flex items-center justify-center font-bold">
               <KeyRound size={20} />
@@ -96,7 +96,7 @@ export function ConnectStoreAuthModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
           {error && (
             <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
               <div className="flex items-start gap-2">
@@ -152,7 +152,7 @@ export function ConnectStoreAuthModal({
             <Button
               type="submit"
               disabled={loading}
-              className="bg-brand-orange hover:bg-orange-600 text-white text-xs font-extrabold px-5 py-2 rounded-xl shadow-md shadow-brand-orange/20 flex items-center gap-1.5"
+              className="bg-brand-orange hover:bg-orange-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-md shadow-brand-orange/20 flex items-center gap-1.5"
             >
               {loading ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

@@ -64,7 +64,7 @@ export function ConfirmModal({
         initial={shouldReduceMotion ? {} : { scale: 0.95, opacity: 0, y: 10 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={shouldReduceMotion ? {} : { scale: 0.95, opacity: 0, y: 10 }}
-        className="relative w-full max-w-sm bg-surface-card rounded-card p-6 shadow-lg border border-surface-border z-10"
+        className="relative w-full max-w-sm bg-surface-card rounded-card p-4 shadow-lg border border-surface-border z-10"
       >
         <div className="flex flex-col items-center text-center">
           <div className={`h-14 w-14 rounded-2xl ${config.iconClass} grid place-items-center mb-4 shadow-sm`}>
@@ -78,7 +78,7 @@ export function ConfirmModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mt-6">
+        <div className="grid grid-cols-2 gap-3 mt-4">
           <button
             type="button"
             disabled={isLoading}

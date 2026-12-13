@@ -600,7 +600,7 @@ export function WhatsAppTemplatesPage() {
 
   return (
     <div className="min-h-screen bg-transparent pb-48 font-sans md:pb-28">
-      <div className="mx-auto max-w-[1100px] space-y-6 px-4 py-5 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-[1100px] space-y-4 px-4 py-4 sm:px-4 sm:py-5">
         <HeroPageHeader
           variant="gradient"
           badgeIcon={MessageCircle}
@@ -613,7 +613,7 @@ export function WhatsAppTemplatesPage() {
         {/* ── 0. SECTION: PENERIMA PESAN & DATABASE PELANGGAN ── */}
         <section
           aria-labelledby="recipient-section-title"
-          className="rounded-2xl border border-white bg-surface-card p-4 shadow-card ring-1 ring-brand-navy/5 sm:p-5"
+          className="rounded-2xl border border-white bg-surface-card p-4 shadow-card ring-1 ring-brand-navy/5 sm:p-4"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -739,7 +739,7 @@ export function WhatsAppTemplatesPage() {
                   transition={{ delay: index * 0.03 }}
                   onClick={() => handleSelectTemplate(template.id)}
                   aria-pressed={isSelected}
-                  className={`group relative flex min-h-[64px] sm:min-h-[90px] items-center sm:items-start gap-2.5 rounded-2xl border p-2.5 text-left transition-all active:scale-[0.99] sm:p-3.5 ${
+                  className={`group relative flex min-h-[56px] sm:min-h-[72px] items-center sm:items-start gap-2.5 rounded-2xl border p-2.5 text-left transition-all active:scale-[0.99] sm:p-3.5 ${
                     isSelected
                       ? "border-brand-orange/70 bg-brand-cream/90 shadow-sm ring-2 ring-brand-orange/15"
                       : "border-surface-border bg-surface-card hover:border-slate-300 hover:bg-white"
@@ -795,7 +795,7 @@ export function WhatsAppTemplatesPage() {
         {selectedId === "yamato-estimate" && (
           <section
             aria-labelledby="yamato-calculator-title"
-            className="space-y-4 rounded-2xl border border-brand-navy/10 bg-white p-4 shadow-sm sm:p-5"
+            className="space-y-4 rounded-2xl border border-brand-navy/10 bg-white p-4 shadow-sm sm:p-4"
           >
             <div className="flex items-start gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-mist text-brand-navy">
@@ -905,7 +905,7 @@ export function WhatsAppTemplatesPage() {
         {selectedId === "letterpack-estimate" && (
           <section
             aria-labelledby="letterpack-calculator-title"
-            className="space-y-4 rounded-2xl border border-brand-navy/10 bg-white p-4 shadow-sm sm:p-5"
+            className="space-y-4 rounded-2xl border border-brand-navy/10 bg-white p-4 shadow-sm sm:p-4"
           >
             <div className="flex items-start gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-mist text-brand-navy">
@@ -931,7 +931,7 @@ export function WhatsAppTemplatesPage() {
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setLetterPackType(type)}
-                    className={`flex min-h-[76px] items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                    className={`flex min-h-[60px] items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${
                       isSelected
                         ? "border-brand-orange/60 bg-brand-cream ring-2 ring-brand-orange/10"
                         : "border-surface-border bg-white hover:border-slate-300"
@@ -1046,7 +1046,7 @@ export function WhatsAppTemplatesPage() {
             className="overflow-hidden rounded-card border border-white bg-surface-card shadow-card ring-1 ring-brand-navy/5"
           >
             {/* Header: Judul & Toggle Mode Edit vs Balon WA */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-border px-4 py-3.5 sm:px-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-border px-4 py-3.5 sm:px-4">
               <div className="flex items-center gap-3">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
                   <MessageCircle size={19} />
@@ -1090,7 +1090,7 @@ export function WhatsAppTemplatesPage() {
               </div>
             </div>
 
-            <div className="space-y-4 p-4 sm:p-5">
+            <div className="space-y-4 p-4 sm:p-4">
               {/* Variable Quick-Insert Chips (Sangat Ramah Mobile) */}
               <div className="space-y-1.5">
                 <label className="block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
@@ -1197,7 +1197,7 @@ export function WhatsAppTemplatesPage() {
                     type="button"
                     onClick={handleOpenWhatsApp}
                     disabled={hasInvalidPhone}
-                    className="min-h-[46px] flex-1 sm:flex-none bg-emerald-600 px-5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 focus:ring-emerald-600 rounded-xl"
+                    className="min-h-[46px] flex-1 sm:flex-none bg-emerald-600 px-4 text-xs font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 focus:ring-emerald-600 rounded-xl"
                   >
                     <Send size={16} />
                     <span>Buka di WhatsApp</span>
@@ -1209,7 +1209,7 @@ export function WhatsAppTemplatesPage() {
         </div>
 
         {/* ── 3. SECTION: CATATAN ATURAN & LARANGAN ── */}
-        <details className="rounded-2xl border border-amber-200/80 bg-amber-50/80 p-4 sm:p-5">
+        <details className="rounded-2xl border border-amber-200/80 bg-amber-50/80 p-4 sm:p-4">
           <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 text-sm font-extrabold text-amber-950">
             <AlertTriangle size={18} className="shrink-0 text-amber-700" />
             <span>Lihat catatan barang terlarang dan terbatas</span>
@@ -1256,9 +1256,9 @@ export function WhatsAppTemplatesPage() {
               initial={{ opacity: 0, scale: 0.96, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 30 }}
-              className="relative w-full max-w-lg bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden z-10 max-h-[85vh] flex flex-col"
+              className="relative w-full max-w-lg bg-white rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-10 max-h-[85vh] flex flex-col"
             >
-              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+              <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-brand-orange/10 text-brand-orange flex items-center justify-center font-bold">
                     <Users size={16} />
@@ -1291,7 +1291,7 @@ export function WhatsAppTemplatesPage() {
               {/* Customer List */}
               <div className="flex-1 overflow-y-auto p-3 space-y-1 overscroll-contain">
                 {filteredCustomerList.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400">
+                  <div className="py-5 text-center text-xs text-slate-400">
                     Tidak ada pelanggan ditemukan
                   </div>
                 ) : (

@@ -173,7 +173,7 @@ export function CustomerFormModal({ initial, onClose, onSubmit }: CustomerFormMo
       title={initial?.id ? "Edit Konsumen" : "Tambah Konsumen"}
       size="2xl"
     >
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 py-2">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 py-2">
         {errorMsg && (
           <div className="rounded-xl border border-red-200 bg-red-50/70 px-4 py-3 text-sm text-red-700 flex items-center gap-2 shadow-xs">
             <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"></span>
@@ -263,7 +263,7 @@ export function CustomerFormModal({ initial, onClose, onSubmit }: CustomerFormMo
           <Button
             type="submit"
             disabled={submitting}
-            className="bg-slate-900 hover:bg-slate-800 text-white shadow-md shadow-slate-900/10 active:scale-95 transition-all px-6 h-11 rounded-xl font-semibold"
+            className="bg-slate-900 hover:bg-slate-800 text-white shadow-md shadow-slate-900/10 active:scale-95 transition-all px-4 h-11 rounded-xl font-semibold"
           >
             {submitting ? (
               <span className="inline-flex items-center gap-2">

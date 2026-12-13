@@ -150,7 +150,7 @@ function ScheduleSelect({
       {open && (
         <div className="absolute left-0 right-0 mt-1.5 z-[100] bg-white rounded-2xl border border-slate-200/80 shadow-2xl overflow-hidden max-h-72 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-1 duration-200">
           {sortedSchedules.length === 0 ? (
-            <div className="px-4 py-6 text-xs font-semibold text-slate-400 text-center select-none">Tidak ada jadwal tersedia</div>
+            <div className="px-4 py-4 text-xs font-semibold text-slate-400 text-center select-none">Tidak ada jadwal tersedia</div>
           ) : (
             <div className="p-1.5 space-y-1">
               {sortedSchedules.map((s) => {
@@ -594,7 +594,7 @@ export function PreOrderFormModal({
                     const q = custQuery.toLowerCase();
                     return !q || c.nama.toLowerCase().includes(q) || (c.telpon || "").includes(q);
                   }).length === 0 && (
-                    <div className="col-span-2 py-6 text-center text-xs text-slate-400 font-semibold">Tidak ditemukan</div>
+                    <div className="col-span-2 py-4 text-center text-xs text-slate-400 font-semibold">Tidak ditemukan</div>
                   )}
                 </div>
               </div>
@@ -612,7 +612,7 @@ export function PreOrderFormModal({
         className="relative w-full sm:max-w-2xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden border-t-4 border-t-rose-500 z-10 max-h-[95vh] flex flex-col"
       >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+          <div className="flex items-center justify-between px-4 py-4 border-b border-slate-100 shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-rose-100 flex items-center justify-center">
                 <ShoppingBag size={18} className="text-rose-600" />
@@ -625,7 +625,7 @@ export function PreOrderFormModal({
           </div>
 
           {/* Body */}
-          <div className="p-6 space-y-5 overflow-y-auto flex-1">
+          <div className="p-4 space-y-3 overflow-y-auto flex-1">
             {error && <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-600">{error}</div>}
 
             {/* Jadwal & Pelanggan */}
@@ -746,7 +746,7 @@ export function PreOrderFormModal({
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 border-t border-slate-100 shrink-0 flex gap-3">
+          <div className="px-4 py-4 border-t border-slate-100 shrink-0 flex gap-3">
             <Button type="button" variant="outline" onClick={handleClose} className="flex-1">Batal</Button>
             <Button onClick={() => handleSubmit()} isLoading={loading} className="flex-1 bg-rose-600 hover:bg-rose-700 text-white border-0 shadow-md shadow-rose-600/20">
               {initial ? "Simpan Perubahan" : "Buat Booking"}

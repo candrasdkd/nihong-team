@@ -17,9 +17,9 @@ export interface StatCardProps {
 
 const TONES = {
   navy: {
-    gradientBar: "from-brand-navy via-brand-navyLight to-sky-400",
+    gradientBar: "from-brand-navy to-brand-navyLight",
     glow: "bg-sky-500/10",
-    iconBox: "bg-gradient-to-br from-brand-navyDark to-brand-navyLight text-white shadow-brand-navy/20",
+    iconBox: "bg-brand-mist text-brand-navy shadow-none",
     badge: "bg-slate-100 text-slate-700 border-slate-200/80",
     watermark: "text-brand-navy",
     hoverBorder: "hover:border-brand-navy/30",
@@ -64,7 +64,7 @@ function FormattedValue({ value }: { value: string | number }) {
     return (
       <span className="inline-flex items-baseline tracking-tight">
         {sign && <span className={isNegative ? "text-rose-600 font-black mr-0.5" : "mr-0.5 font-black"}>{sign}</span>}
-        <span className="text-xs sm:text-sm font-extrabold text-slate-400 mr-1 uppercase">Rp</span>
+        <span className="text-[10px] sm:text-xs font-extrabold text-slate-400 mr-0.5 uppercase">Rp</span>
         <span className={isNegative ? "text-rose-600" : "text-brand-navyDark"}>{amount}</span>
       </span>
     );
@@ -79,7 +79,7 @@ function FormattedValue({ value }: { value: string | number }) {
     return (
       <span className="inline-flex items-baseline tracking-tight">
         {sign && <span className={isNegative ? "text-rose-600 font-black mr-0.5" : "mr-0.5 font-black"}>{sign}</span>}
-        <span className="text-xs sm:text-sm font-extrabold text-slate-400 mr-1">¥</span>
+        <span className="text-[10px] sm:text-xs font-extrabold text-slate-400 mr-0.5">¥</span>
         <span className={isNegative ? "text-rose-600" : "text-brand-navyDark"}>{amount}</span>
       </span>
     );
@@ -106,86 +106,73 @@ export function StatCard({
 
   return (
     <div
-      className={`group relative flex min-h-[162px] flex-col justify-between overflow-hidden rounded-[22px] border border-slate-200/80 bg-white p-5 shadow-[0_2px_8px_-2px_rgba(11,37,69,0.04),0_12px_24px_-4px_rgba(11,37,69,0.03)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_-6px_rgba(11,37,69,0.09),0_0_0_1px_rgba(11,37,69,0.05)] ${palette.hoverBorder} ${className}`}
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-[14px] border border-slate-200/80 bg-white p-3 shadow-[0_1px_3px_rgba(11,37,69,0.05)] transition-all duration-200 hover:shadow-[0_8px_20px_-6px_rgba(11,37,69,0.12)] sm:p-3.5 ${palette.hoverBorder} ${className}`}
     >
-      {/* Top subtle gradient line accent */}
-      <div className={`absolute inset-x-0 top-0 h-[3.5px] bg-gradient-to-r ${palette.gradientBar}`} />
+      {/* Top accent line */}
+      <div className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${palette.gradientBar}`} />
 
-      {/* Ambient background corner glow */}
-      <div
-        className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full blur-2xl transition-opacity duration-500 ${palette.glow} opacity-60 group-hover:opacity-100`}
-      />
-
-      {/* Subtle watermark icon in background */}
-      <div
-        className={`pointer-events-none absolute -bottom-3 -right-3 opacity-[0.035] transition-all duration-300 group-hover:scale-105 group-hover:opacity-[0.07] ${palette.watermark}`}
-      >
-        <Icon size={76} strokeWidth={1.5} />
-      </div>
-
-      {/* Card Header: Icon + Badge / Trend */}
-      <div className="relative z-10 flex items-start justify-between gap-3">
+      {/* Header: Icon + Badge / Trend */}
+      <div className="relative z-10 flex items-center justify-between gap-2">
         <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3 ${palette.iconBox}`}
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] shadow-sm ${palette.iconBox}`}
         >
-          <Icon size={20} strokeWidth={2.2} />
+          <Icon size={14} strokeWidth={2.3} />
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-1">
           {trend !== undefined && (
             <div
-              className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+              className={`flex shrink-0 items-center gap-0.5 rounded-full border px-1.5 py-px text-[9px] font-bold ${
                 pos
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                   : "border-red-200 bg-red-50 text-red-600"
               }`}
             >
-              {pos ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+              {pos ? <TrendingUp size={9} /> : <TrendingDown size={9} />}
               {Math.abs(trend).toFixed(1)}%
             </div>
           )}
 
           {badge && (
             <div
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold shadow-xs ${palette.badge}`}
+              className={`inline-flex min-w-0 items-center gap-1 rounded-full border px-1.5 py-px text-[9px] font-bold ${palette.badge}`}
+              title={badge}
             >
               {live && (
-                <span className="relative flex h-2 w-2">
+                <span className="relative flex h-1.5 w-1.5 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-orange opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-orange" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-orange" />
                 </span>
               )}
-              {badge}
+              <span className="truncate">{badge}</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Card Body: Label + Primary Value */}
-      <div className="relative z-10 mt-4 flex-1">
-        <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400">
-          {label}
-        </p>
-        <div
-          className="text-xl font-black leading-tight tracking-tight text-brand-navyDark sm:text-2xl"
-          title={String(value)}
-        >
-          <FormattedValue value={value} />
-        </div>
+      <p className="relative z-10 mt-2 truncate text-[10px] font-extrabold uppercase tracking-[0.1em] text-slate-400" title={label}>
+        {label}
+      </p>
+
+      {/* Primary Value */}
+      <div
+        className="relative z-10 mt-0.5 truncate text-lg font-black leading-tight tracking-tight text-brand-navyDark sm:text-xl"
+        title={String(value)}
+      >
+        <FormattedValue value={value} />
       </div>
 
-      {/* Card Footer: Subtitle / Contextual Helper */}
+      {/* Subtitle */}
       {displaySub && (
-        <div className="relative z-10 mt-3.5 border-t border-slate-100/90 pt-2.5">
+        <div className="relative z-10 mt-1">
           {sub && (sub.startsWith("¥") || sub.startsWith("-¥") || sub.startsWith("Rp")) ? (
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Valuta Lain:</span>
-              <span className="font-extrabold text-brand-navy">{sub}</span>
+            <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-700">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Valuta lain</span>
+              <span className="truncate font-extrabold text-brand-navy">{sub}</span>
             </div>
           ) : (
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-              <span className={`h-1.5 w-1.5 rounded-full ${sub ? "bg-slate-300" : "bg-slate-200"} shrink-0`} />
-              <span className="truncate">{displaySub}</span>
+            <p className="truncate text-[11px] font-medium text-slate-500" title={displaySub}>
+              {displaySub}
             </p>
           )}
         </div>

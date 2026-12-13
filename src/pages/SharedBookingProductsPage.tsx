@@ -132,13 +132,13 @@ export function SharedBookingProductsPage({ shareToken }: { shareToken: string }
       </header>
 
       {/* Main Content Area */}
-      <main className="px-4 py-6 sm:py-10">
+      <main className="px-4 py-4 sm:py-6">
         <div className="mx-auto max-w-2xl">
           {loading ? (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex flex-col items-center justify-center rounded-3xl border border-slate-200/80 bg-white p-10 text-center shadow-card sm:p-14"
+              className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-6 text-center shadow-card sm:p-14"
             >
               <div className="relative mb-5 flex h-16 w-16 items-center justify-center">
                 <div className="absolute inset-0 rounded-2xl bg-brand-orange/10 animate-ping" />
@@ -159,14 +159,14 @@ export function SharedBookingProductsPage({ shareToken }: { shareToken: string }
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               role="alert"
-              className="rounded-3xl border border-red-200 bg-white p-7 text-center shadow-card sm:p-10"
+              className="rounded-2xl border border-red-200 bg-white p-5 text-center shadow-card sm:p-6"
             >
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-8 ring-red-50/50">
                 <AlertCircle size={28} />
               </div>
               <h2 className="text-lg font-black text-slate-800">Gagal Memuat Produk</h2>
               <p className="mt-2 text-sm text-slate-600 leading-relaxed">{error}</p>
-              <div className="mt-6">
+              <div className="mt-4">
                 <Button
                   onClick={() => setAttempt((value) => value + 1)}
                   variant="primary"
@@ -180,7 +180,7 @@ export function SharedBookingProductsPage({ shareToken }: { shareToken: string }
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="rounded-3xl border border-amber-200 bg-white p-7 text-center shadow-card sm:p-10"
+              className="rounded-2xl border border-amber-200 bg-white p-5 text-center shadow-card sm:p-6"
             >
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/50">
                 <Lock size={26} />
@@ -190,12 +190,12 @@ export function SharedBookingProductsPage({ shareToken }: { shareToken: string }
                 Tautan ini mungkin sudah dinonaktifkan atau digantikan dengan tautan baru oleh admin.
                 Silakan hubungi tim Nihong Jastip untuk meminta tautan produk terbaru.
               </p>
-              <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <a
                   href="https://wa.me/6281234567890"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-input bg-brand-navy px-6 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-navyLight sm:w-auto"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-input bg-brand-navy px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-navyLight sm:w-auto"
                 >
                   <span>Hubungi Admin Nihong</span>
                   <ExternalLink size={13} />
@@ -279,12 +279,12 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* HERO CARD: PRE-ORDER BRAND BANNER */}
       <motion.header
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-navyDark via-brand-navy to-[#113863] p-6 text-white shadow-xl sm:p-8"
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-navyDark via-brand-navy to-[#113863] p-4 text-white shadow-xl sm:p-5"
       >
         {/* Subtle Ambient Decorative Glows */}
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-orange/20 blur-3xl" />
@@ -314,7 +314,7 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
           </div>
 
           <div>
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+            <h1 className="text-xl font-black tracking-tight sm:text-2xl">
               Produk Booking Kamu
             </h1>
             <p className="mt-1 text-sm font-semibold text-slate-300">
@@ -381,7 +381,7 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05 }}
-        className={`rounded-2xl border p-4 sm:p-5 text-xs sm:text-sm leading-relaxed ${
+        className={`rounded-2xl border p-4 sm:p-4 text-xs sm:text-sm leading-relaxed ${
           readOnly
             ? "border-slate-200 bg-slate-100/80 text-slate-700"
             : "border-brand-orange/20 bg-gradient-to-r from-orange-50/70 via-white to-amber-50/50 text-slate-700"
@@ -416,7 +416,7 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           role="alert"
-          className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-5 shadow-sm text-xs sm:text-sm text-amber-900"
+          className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-4 shadow-sm text-xs sm:text-sm text-amber-900"
         >
           <div className="flex items-start gap-3">
             <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-200 text-amber-800">
@@ -468,7 +468,7 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
         </div>
 
         {drafts.length === 0 && (
-          <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-200 bg-white p-8 text-center sm:p-12">
+          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-white p-5 text-center sm:p-12">
             <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
               <PackageSearch size={26} />
             </div>
@@ -514,7 +514,7 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
                       : "border-slate-200 bg-white shadow-card hover:border-slate-300 focus-within:border-brand-navy focus-within:ring-2 focus-within:ring-brand-navy/10"
                   }`}
                 >
-                  <div className="p-4 sm:p-5 space-y-3">
+                  <div className="p-4 sm:p-4 space-y-3">
                     {/* Item Card Header */}
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                       <div className="flex items-center gap-2">
@@ -711,7 +711,7 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
                   variant="primary"
                   isLoading={saving}
                   disabled={!editing || changed}
-                  className="flex-1 sm:flex-none h-11 px-6 text-xs sm:text-sm shadow-md"
+                  className="flex-1 sm:flex-none h-11 px-4 text-xs sm:text-sm shadow-md"
                 >
                   <Save size={15} />
                   <span>Simpan Perubahan</span>

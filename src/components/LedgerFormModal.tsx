@@ -186,7 +186,7 @@ export function LedgerFormModal({
     <div
       aria-modal="true"
       role="dialog"
-      className="fixed inset-0 z-[80] flex items-end md:items-center justify-center p-0 md:p-6 overflow-hidden"
+      className="fixed inset-0 z-[80] flex items-end md:items-center justify-center p-0 md:p-4 overflow-hidden"
     >
       {/* Backdrop */}
       <motion.div
@@ -211,7 +211,7 @@ export function LedgerFormModal({
           } transition-colors duration-300`}
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 border-b border-slate-100 bg-white px-5 py-4">
+        <div className="sticky top-0 z-10 border-b border-slate-100 bg-white px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className={`p-2 rounded-xl transition-all duration-300 ${themeBg} ${themeText}`}>
@@ -237,7 +237,7 @@ export function LedgerFormModal({
         </div>
 
         {/* Body */}
-        <div className="px-5 py-5 overflow-y-auto space-y-5 flex-1 custom-scrollbar">
+        <div className="px-4 py-4 overflow-y-auto space-y-3 flex-1 custom-scrollbar">
 
           {/* KARTU UTAMA: Tipe Transaksi & Nominal */}
           <div className={`p-4 rounded-2xl border transition-all duration-300 ${isMasuk
@@ -524,10 +524,10 @@ export function LedgerFormModal({
 
         </div>
 
-        {error && <p role="alert" className="px-5 pb-3 text-sm text-rose-700">{error}</p>}
-        {initial?.capitalRole === "return" && <p className="px-5 pb-3 text-sm text-brand-navy">Untuk mengoreksi pengembalian modal, batalkan transaksi melalui Riwayat lalu catat ulang.</p>}
+        {error && <p role="alert" className="px-4 pb-3 text-sm text-rose-700">{error}</p>}
+        {initial?.capitalRole === "return" && <p className="px-4 pb-3 text-sm text-brand-navy">Untuk mengoreksi pengembalian modal, batalkan transaksi melalui Riwayat lalu catat ulang.</p>}
         {/* Footer */}
-        <div className="sticky bottom-0 z-10 bg-slate-50 border-t border-slate-100 px-5 py-4 flex items-center justify-end gap-3 rounded-b-2xl">
+        <div className="sticky bottom-0 z-10 bg-slate-50 border-t border-slate-100 px-4 py-4 flex items-center justify-end gap-3 rounded-b-2xl">
           <Button
             variant="ghost"
             onClick={onClose}
@@ -538,7 +538,7 @@ export function LedgerFormModal({
           <Button
             onClick={handleSubmit}
             disabled={submitting || initial?.capitalRole === "return"}
-            className={`text-white font-bold px-6 h-11 rounded-xl text-xs shadow-lg transition-all duration-300 flex items-center gap-2 ${themePrimaryButton}`}
+            className={`text-white font-bold px-4 h-11 rounded-xl text-xs shadow-lg transition-all duration-300 flex items-center gap-2 ${themePrimaryButton}`}
           >
             {submitting ? (
               <>

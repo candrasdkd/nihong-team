@@ -177,13 +177,13 @@ export function AssignScheduleModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 30 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-2xl bg-white rounded-t-[28px] sm:rounded-3xl shadow-2xl border border-slate-100 overflow-hidden z-10 max-h-[92vh] sm:max-h-[90vh] flex flex-col"
+          className="relative w-full max-w-2xl bg-white rounded-t-[28px] sm:rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-10 max-h-[92vh] sm:max-h-[90vh] flex flex-col"
         >
           {/* Mobile Drag Indicator */}
           <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto mt-2.5 -mb-1 sm:hidden shrink-0" />
 
           {/* Header */}
-          <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white shrink-0">
+          <div className="flex items-center justify-between px-4 sm:px-4 py-3.5 sm:py-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-brand-orange/10 flex items-center justify-center text-brand-orange ring-1 ring-brand-orange/20 shrink-0">
                 <Plane size={18} />
@@ -208,7 +208,7 @@ export function AssignScheduleModal({
           </div>
 
           {/* Form Content */}
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 overscroll-contain">
+          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-4 space-y-3 overscroll-contain">
             {error && (
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
@@ -431,7 +431,7 @@ export function AssignScheduleModal({
           </form>
 
           {/* Sticky Footer */}
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 sm:gap-3 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))] sm:pb-4">
+          <div className="px-4 sm:px-4 py-3.5 sm:py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 sm:gap-3 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))] sm:pb-4">
             <Button
               type="button"
               variant="outline"
@@ -445,7 +445,7 @@ export function AssignScheduleModal({
               type="button"
               onClick={handleSubmit}
               disabled={loading || !selectedScheduleId}
-              className="bg-brand-orange hover:bg-orange-600 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl shadow-md shadow-brand-orange/20 flex items-center justify-center gap-2 flex-1 sm:flex-initial"
+              className="bg-brand-orange hover:bg-orange-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-md shadow-brand-orange/20 flex items-center justify-center gap-2 flex-1 sm:flex-initial"
             >
               {loading ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

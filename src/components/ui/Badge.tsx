@@ -30,7 +30,7 @@ const dotColors: Record<BadgeVariant, string> = {
 export function Badge({ children, variant = "default", className = "", dot = false }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${variantClasses[variant]} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${variantClasses[variant]} ${className}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full ${dotColors[variant]}`} />}
       {children}

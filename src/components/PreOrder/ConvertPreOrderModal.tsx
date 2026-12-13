@@ -65,7 +65,7 @@ export function ConvertPreOrderModal({
           exit={{ opacity: 0, scale: 0.92 }}
           className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-10"
         >
-          <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-6 text-white">
+          <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-white">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
                 <ArrowRight size={20} />
@@ -77,7 +77,7 @@ export function ConvertPreOrderModal({
             </p>
           </div>
 
-          <div className="p-6 space-y-4">
+          <div className="p-4 space-y-4">
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-600">
                 {error}

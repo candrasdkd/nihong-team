@@ -9,7 +9,7 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
   return (
     <label className="block">
       {label && (
-        <span className="block mb-1.5 text-sm font-semibold text-slate-700">
+        <span className="block mb-1 text-xs font-semibold text-slate-600">
           {label}
         </span>
       )}
@@ -17,7 +17,7 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
         ref={ref}
         {...props}
         className={[
-          "block w-full rounded-input px-3.5 py-2.5 text-sm",
+          "block w-full rounded-input px-3 py-2.5 sm:py-2 text-sm",
           "bg-surface-card text-slate-800",
           "border border-surface-border",
           "outline-none focus:ring-2 focus:ring-brand-navy/20 focus:border-brand-navy",

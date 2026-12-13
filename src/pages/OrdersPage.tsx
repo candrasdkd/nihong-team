@@ -119,7 +119,7 @@ function ImagePreview({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
         transition={{ duration: 0.2 }}
-        className="fixed inset-0 z-[101] flex flex-col items-center justify-center p-4 sm:p-6 pointer-events-none"
+        className="fixed inset-0 z-[101] flex flex-col items-center justify-center p-4 sm:p-4 pointer-events-none"
       >
         {/* Close button */}
         <button
@@ -162,7 +162,7 @@ function ImagePreview({
         <div className="pointer-events-auto flex flex-col items-center gap-2 mt-4">
           <button
             onClick={handleShareWA}
-            className="flex items-center gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white px-5 py-2.5 rounded-full text-sm font-bold transition-colors shadow-lg"
+            className="flex items-center gap-2 bg-[#25D366] hover:bg-[#128C7E] text-white px-4 py-2.5 rounded-full text-sm font-bold transition-colors shadow-lg"
           >
             <MessageCircle size={16} />
             {images.length > 1 ? `Kirim ${images.length} Foto ke ${customerName?.split(" ")[0] || "Customer"}` : `Kirim ke ${customerName?.split(" ")[0] || "Customer"}`}
@@ -392,7 +392,7 @@ export function OrdersPage({
 
   return (
     <div className="min-h-screen bg-surface-base pb-28 font-sans text-slate-800 relative">
-      <div className="page-container space-y-6">
+      <div className="page-container space-y-4">
         
         <HeroPageHeader
           badgeIcon={Box}
@@ -400,11 +400,11 @@ export function OrdersPage({
           title="Manajemen Pesanan"
           description="Pantau pesanan pelanggan, verifikasi status pembayaran, hitung berat muatan kargo, dan cetak invoice jastip secara otomatis."
           action={
-            <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => { setEditing(null); setShowForm(true); }} variant="primary" className="shadow-lg font-bold">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={() => { setEditing(null); setShowForm(true); }} variant="primary" className="font-bold">
                 <Plus className="w-4 h-4 mr-2 stroke-[3]" /> Buat Pesanan
               </Button>
-              <Button variant="outline" disabled={loading || Boolean(error) || isExporting} onClick={() => void handleExportOrders()} className="border-white/20 hover:bg-white/10 text-white font-bold bg-white/5">
+              <Button variant="outline" disabled={loading || Boolean(error) || isExporting} onClick={() => void handleExportOrders()} className="font-bold">
                 <Download className="w-4 h-4 mr-2" /> {isExporting ? "Menyiapkan Export..." : "Export Excel"}
               </Button>
             </div>
@@ -556,7 +556,7 @@ export function OrdersPage({
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 border-b border-surface-border text-slate-400 uppercase tracking-widest text-[9px] font-extrabold whitespace-nowrap">
                 <tr>
-                  <th className="px-6 py-4 w-4">
+                  <th className="px-4 py-4 w-4">
                     <input
                       type="checkbox"
                       className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
@@ -572,7 +572,7 @@ export function OrdersPage({
                     />
                   </th>
                   <th
-                    className="px-6 py-4 cursor-pointer hover:text-slate-700 select-none group"
+                    className="px-4 py-4 cursor-pointer hover:text-slate-700 select-none group"
                     onClick={() => {
                       if (sortBy === "namaPelanggan") {
                         setSortOrder(sortOrder === "asc" ? "desc" : "asc");
@@ -587,10 +587,10 @@ export function OrdersPage({
                       <ArrowUpDown size={11} className={`transition-opacity duration-200 ${sortBy === "namaPelanggan" ? "opacity-100 text-blue-500" : "opacity-0 group-hover:opacity-50"}`} />
                     </div>
                   </th>
-                  <th className="px-6 py-4">Detail Barang</th>
-                  <th className="px-6 py-4">Status</th>
+                  <th className="px-4 py-4">Detail Barang</th>
+                  <th className="px-4 py-4">Status</th>
                   <th
-                    className="px-6 py-4 text-right cursor-pointer hover:text-slate-700 select-none group"
+                    className="px-4 py-4 text-right cursor-pointer hover:text-slate-700 select-none group"
                     onClick={() => {
                       if (sortBy === "totalPembayaran") {
                         setSortOrder(sortOrder === "asc" ? "desc" : "asc");
@@ -606,7 +606,7 @@ export function OrdersPage({
                     </div>
                   </th>
                   <th
-                    className="px-6 py-4 text-right cursor-pointer hover:text-slate-700 select-none group"
+                    className="px-4 py-4 text-right cursor-pointer hover:text-slate-700 select-none group"
                     onClick={() => {
                       if (sortBy === "keuntungan") {
                         setSortOrder(sortOrder === "asc" ? "desc" : "asc");
@@ -621,14 +621,14 @@ export function OrdersPage({
                       <ArrowUpDown size={11} className={`transition-opacity duration-200 ${sortBy === "keuntungan" ? "opacity-100 text-blue-500" : "opacity-0 group-hover:opacity-50"}`} />
                     </div>
                   </th>
-                  <th className="px-6 py-4 text-center">Foto</th>
-                  <th className="px-6 py-4 text-center">Aksi</th>
+                  <th className="px-4 py-4 text-center">Foto</th>
+                  <th className="px-4 py-4 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100/70">
                 {displayedOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-6 py-16 text-center">
+                    <td colSpan={8} className="px-4 py-10 text-center">
                       <div className="flex flex-col items-center justify-center text-slate-400">
                         <div className="bg-slate-50 p-4 rounded-2xl mb-3 border border-slate-100">
                           <Box className="w-8 h-8 opacity-40 text-slate-500" />
@@ -715,7 +715,7 @@ export function OrdersPage({
           )}
 
           {displayedOrders.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center shadow-xs">
+            <div className="rounded-2xl border border-slate-200 bg-white py-8 text-center shadow-xs">
               <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
                 <Box size={22} />
               </div>
@@ -764,12 +764,12 @@ export function OrdersPage({
 
         {/* Fallback "Muat Lebih Banyak" Button */}
         {hasMore && (
-          <div className="flex justify-center mt-6">
+          <div className="flex justify-center mt-4">
             <Button
               variant="outline"
               onClick={() => void loadMore()}
               disabled={loading || loadingMore}
-              className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-6 py-2.5 rounded-xl shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0 active:scale-98 flex items-center gap-2"
+              className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0 active:scale-98 flex items-center gap-2"
             >
               {loadingMore ? (
                 <>
@@ -863,7 +863,7 @@ export function OrdersPage({
               initial={{ opacity: 0, y: 50, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 50, scale: 0.95 }}
-              className="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-800 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-6 text-white min-w-[320px] sm:min-w-[480px] w-full sm:w-auto"
+              className="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-800 px-4 py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-4 text-white min-w-[320px] sm:min-w-[480px] w-full sm:w-auto"
             >
               <div className="flex items-center gap-2.5">
                 <div className="w-5 h-5 rounded-lg bg-blue-600 text-white flex items-center justify-center text-[10px] font-black shadow-lg shadow-blue-500/20 shrink-0">
@@ -898,7 +898,7 @@ export function OrdersPage({
           setEditing(null);
           setShowForm(true);
         }}
-        className={`sm:hidden fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-2xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
+        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
       >
         <Plus className="w-6 h-6 stroke-[3]" />
       </button>
@@ -1268,7 +1268,7 @@ function ExpandableRow({
         }`}
       >
         <td
-          className={`w-12 px-6 py-4 text-center align-middle transition-colors ${
+          className={`w-12 px-4 py-4 text-center align-middle transition-colors ${
             isSelected
               ? "bg-blue-50/50"
               : "bg-surface-card group-hover:bg-slate-50"
@@ -1288,7 +1288,7 @@ function ExpandableRow({
         
         {/* Kolom Pelanggan */}
         <td
-          className={`min-w-[164px] px-6 py-4 align-middle transition-colors ${
+          className={`min-w-[164px] px-4 py-4 align-middle transition-colors ${
             isSelected ? "bg-blue-50/50" : "bg-surface-card group-hover:bg-slate-50"
           }`}
         >
@@ -1306,7 +1306,7 @@ function ExpandableRow({
         </td>
         
         {/* Kolom Detail Barang */}
-        <td className="min-w-[240px] px-6 py-4 align-middle">
+        <td className="min-w-[240px] px-4 py-4 align-middle">
           {itemsList.length <= 1 ? (
             <div
               className="text-slate-700 font-bold text-sm line-clamp-2 max-w-[280px] leading-snug"
@@ -1366,18 +1366,18 @@ function ExpandableRow({
         </td>
         
         {/* Status */}
-        <td className="min-w-[132px] px-6 py-4 align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+        <td className="min-w-[132px] px-4 py-4 align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
           <StatusPill status={String(order.status)} onClick={onPayment} />
         </td>
         
         {/* Tagihan */}
-        <td className="min-w-[156px] px-6 py-4 text-right text-sm whitespace-nowrap">
+        <td className="min-w-[156px] px-4 py-4 text-right text-sm whitespace-nowrap">
           <PriceDisplay amount={d.totalPembayaran} currency={d.currency as CurrencyCode} showCurrency size="sm" />
           <OrderPaymentSummary order={order} total={d.totalPembayaran} currency={d.currency} compact compactAlign="right" />
         </td>
         
         {/* Profit */}
-        <td className="min-w-[132px] px-6 py-4 text-right text-sm font-black text-emerald-600 whitespace-nowrap">
+        <td className="min-w-[132px] px-4 py-4 text-right text-sm font-black text-emerald-600 whitespace-nowrap">
           <div className="flex items-center justify-end gap-1.5">
             {d.currency === "JPY" ? <FlagJP /> : <FlagID />}
             <span>{formatCurrency(d.totalKeuntungan, d.currency)}</span>
@@ -1385,7 +1385,7 @@ function ExpandableRow({
         </td>
         
         {/* Foto Thumbnail */}
-        <td className="min-w-[68px] px-6 py-4 text-center align-middle" onClick={(e) => e.stopPropagation()}>
+        <td className="min-w-[68px] px-4 py-4 text-center align-middle" onClick={(e) => e.stopPropagation()}>
           {order.imageUrl && (!Array.isArray(order.imageUrl) || order.imageUrl.length > 0) ? (
             <button
               onClick={() => onPreview(order.imageUrl!)}
@@ -1412,7 +1412,7 @@ function ExpandableRow({
         </td>
         
         {/* Aksi */}
-        <td className="min-w-[172px] px-6 py-4 text-center align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+        <td className="min-w-[172px] px-4 py-4 text-center align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-center gap-1 transition-all duration-200">
             <button
               onClick={onPayment}
@@ -1464,11 +1464,11 @@ function ExpandableRow({
       {/* Expanded Details – SaaS Order Manifest Block */}
       {isExpanded && (
         <tr className="bg-slate-50/50 shadow-inner" onClick={(e) => e.stopPropagation()}>
-          <td colSpan={8} className="px-6 py-4">
+          <td colSpan={8} className="px-4 py-4">
             <motion.div 
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
-              className="grid w-full grid-cols-1 md:grid-cols-12 gap-5 py-2 pl-6 pr-2 ml-4 border-l-2 border-slate-200"
+              className="grid w-full grid-cols-1 md:grid-cols-12 gap-3 py-2 pl-6 pr-2 ml-4 border-l-2 border-slate-200"
             >
               {/* Kolom Logistik & Rute (3 Kolom) */}
               <div className="md:col-span-3 space-y-3.5">
@@ -1630,7 +1630,7 @@ function OrderDetailModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[80] overflow-y-auto flex items-center justify-center p-4 sm:p-6 md:p-10">
+      <div className="fixed inset-0 z-[80] overflow-y-auto flex items-center justify-center p-4 sm:p-4 md:p-6">
         {/* Backdrop overlay */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -1646,13 +1646,13 @@ function OrderDetailModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ type: "spring", duration: 0.4 }}
-          className="relative bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-2xl w-full overflow-hidden z-10 flex flex-col max-h-[90vh] sm:max-h-[85vh]"
+          className="relative bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-2xl w-full overflow-hidden z-10 flex flex-col max-h-[90vh] sm:max-h-[85vh]"
         >
           {/* Top accent border */}
           <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500" />
 
           {/* Modal Header */}
-          <div className="px-6 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between">
+          <div className="px-4 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between">
             <div className="flex items-center gap-3.5">
               <Avatar name={order.namaPelanggan || ""} />
               <div>
@@ -1676,7 +1676,7 @@ function OrderDetailModal({
           </div>
 
           {/* Scrollable Content */}
-          <div className="p-6 overflow-y-auto space-y-6 flex-1 text-slate-850">
+          <div className="p-4 overflow-y-auto space-y-4 flex-1 text-slate-850">
             {/* 1. General Info Grid */}
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-slate-50/70 border border-slate-100 p-3 rounded-2xl">
@@ -1701,7 +1701,7 @@ function OrderDetailModal({
             </div>
 
             {/* 2. Daftar Barang & Detail Item */}
-            <div className="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-5 rounded-2xl space-y-3">
+            <div className="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-4 rounded-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
                   <Package size={14} className="text-slate-400" />
@@ -1869,7 +1869,7 @@ function OrderDetailModal({
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap gap-2 items-center justify-between">
+          <div className="px-4 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap gap-2 items-center justify-between">
             {/* Delete button (danger action) */}
             <button
               onClick={onDelete}

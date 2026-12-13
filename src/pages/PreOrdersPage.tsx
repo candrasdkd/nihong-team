@@ -135,7 +135,7 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
   return (
     <div className="min-h-screen bg-surface-base pb-28 font-sans text-slate-800">
 
-      <div className="page-container space-y-6">
+      <div className="page-container space-y-4">
 
         {/* ── Top Bar ── */}
         <motion.div
@@ -243,7 +243,7 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {(hasMore || isSearching) && (
               <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
                 Ringkasan kartu mengikuti {loadedCount} booking yang ditampilkan. Total status di atas tetap mencakup seluruh database.
@@ -457,7 +457,7 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                   variant="outline"
                   onClick={loadMore}
                   disabled={loadingMore}
-                  className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-6 py-2 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all"
+                  className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-4 py-2 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all"
                 >
                   {loadingMore ? "Memuat..." : "Muat 15 Lagi"}
                 </Button>
@@ -470,7 +470,7 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
       {/* Mobile FAB */}
       <button
         onClick={() => { setEditing(null); setShowForm(true); }}
-        className={`sm:hidden fixed bottom-20 right-6 h-14 w-14 rounded-full shadow-2xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
+        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
       >
         <Plus className="w-6 h-6 stroke-[3]" />
       </button>

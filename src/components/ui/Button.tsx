@@ -14,11 +14,11 @@ function cn(...classes: (string | undefined | null | false)[]) {
 }
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-input font-bold transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] min-h-[44px]";
+  "inline-flex items-center justify-center gap-2 rounded-input font-bold transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] min-h-[44px] sm:min-h-0";
 
 const VARIANTS: Record<Variant, string> = {
-  primary:   "bg-brand-orange text-white hover:bg-[#DC571A] focus:ring-brand-orange shadow-[0_8px_20px_rgba(242,101,34,0.22)]",
-  secondary: "bg-brand-navy text-white hover:bg-brand-navyLight focus:ring-brand-navy shadow-[0_8px_20px_rgba(11,37,69,0.16)]",
+  primary:   "bg-brand-orange text-white hover:bg-[#DC571A] focus:ring-brand-orange shadow-[0_4px_12px_rgba(242,101,34,0.2)]",
+  secondary: "bg-brand-navy text-white hover:bg-brand-navyLight focus:ring-brand-navy shadow-[0_4px_12px_rgba(11,37,69,0.14)]",
   outline:   "border border-surface-border bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 focus:ring-slate-300",
   ghost:     "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-slate-300",
   danger:    "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 shadow-sm",
@@ -26,10 +26,10 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm:   "h-9 px-3 text-xs",
-  md:   "h-11 px-5 text-sm",
-  lg:   "h-12 px-8 text-base",
-  icon: "h-11 w-11 p-2",
+  sm:   "h-8 px-2.5 text-xs gap-1.5",
+  md:   "h-11 sm:h-9 px-3.5 text-sm gap-1.5",
+  lg:   "h-11 px-6 text-sm",
+  icon: "h-11 w-11 sm:h-9 sm:w-9 p-2",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

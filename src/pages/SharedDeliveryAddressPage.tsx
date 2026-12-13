@@ -73,23 +73,23 @@ function CompletedView({
   const destinationLabel = country === "japan" ? "Jepang" : "Indonesia";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-indigo-50 px-4 py-6 sm:py-10">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-indigo-50 px-4 py-4 sm:py-6">
       <motion.main
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="mx-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-2xl shadow-emerald-200/40"
+        className="mx-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl shadow-emerald-200/40"
       >
-        <div className="border-b border-emerald-100 bg-emerald-50/70 px-5 py-7 text-center sm:px-8">
+        <div className="border-b border-emerald-100 bg-emerald-50/70 px-4 py-5 text-center sm:px-5">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 ring-8 ring-emerald-50">
             <CheckCircle2 className="h-8 w-8" strokeWidth={2.5} />
           </div>
-          <h1 className="mt-6 text-2xl font-black text-slate-900">Alamat Berhasil Dikirim</h1>
+          <h1 className="mt-4 text-2xl font-black text-slate-900">Alamat Berhasil Dikirim</h1>
           <p className="mt-2 text-sm font-medium leading-relaxed text-slate-500">
             Data pengiriman domestik ke {destinationLabel} sudah tersimpan.
           </p>
         </div>
 
-        <div className="space-y-5 p-5 sm:p-8">
+        <div className="space-y-3 p-4 sm:p-5">
           <div>
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
               Data yang dikirim
@@ -235,7 +235,7 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
 
   if (loadState === "loading") {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3 text-center">
           <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
           <p className="text-sm font-bold text-slate-500">Membuka form alamat pengiriman...</p>
@@ -258,8 +258,8 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
 
   if (loadState !== "ready" || !customer) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-3xl border border-amber-200 bg-white p-7 text-center shadow-xl shadow-slate-200/60">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-5 text-center shadow-xl shadow-slate-200/60">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
             <AlertTriangle className="h-6 w-6" />
           </div>
@@ -277,13 +277,13 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
   const destinationLabel = country === "japan" ? "Jepang" : "Indonesia";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/60 px-4 py-6 sm:py-10">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/60 px-4 py-4 sm:py-6">
       <motion.main
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mx-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-300/40"
+        className="mx-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-300/40"
       >
-        <header className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 px-5 py-6 text-white sm:px-8">
+        <header className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 px-4 py-4 text-white sm:px-5">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15">
               <PackageCheck className="h-6 w-6 text-indigo-200" />
@@ -303,7 +303,7 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
           </div>
         </header>
 
-        <div className="border-b border-indigo-100 bg-indigo-50/70 px-5 py-3 sm:px-8">
+        <div className="border-b border-indigo-100 bg-indigo-50/70 px-4 py-3 sm:px-5">
           <div className="flex items-start gap-2 text-xs leading-relaxed text-indigo-800">
             <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
@@ -312,7 +312,7 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-8">
+        <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-5">
           {country === "japan" ? (
             <JapanDeliveryAddressFields
               value={japanAddress}
@@ -343,7 +343,7 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 text-sm font-extrabold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-extrabold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-500 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {submitting ? "Menyimpan..." : "Kirim Alamat Sekali"}

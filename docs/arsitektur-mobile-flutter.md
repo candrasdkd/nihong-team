@@ -126,7 +126,7 @@ Gunakan shell dengan stack terpisah per tab. Pada ponsel, tampilkan empat tab ut
 | Pelanggan | `/customers`, `/customers/:id` | Profil, telepon, alamat Indonesia/Jepang |
 | Kas | `/cash` | Masuk/keluar, filter, saldo, audit, modal belanja |
 | NihongStore | `/inbox` | Inbox, cek stok, assign ke jadwal/booking |
-| Jastiper & alat | `/jastipers`, `/jastiper-search`, `/whatsapp-templates` | Direktori, pencarian eksternal, draft pesan |
+| Jastiper & alat | `/jastipers`, `/whatsapp-templates` | Direktori, draft pesan |
 
 ### Deep link publik
 

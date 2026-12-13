@@ -8,7 +8,7 @@ export function Shimmer({ className = "" }: { className?: string }) {
 
 export function PageSkeleton() {
   return (
-    <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-6">
+    <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-4">
       <div className="relative flex items-center justify-center">
         <div className="absolute -inset-2 rounded-full bg-brand-navy/10 blur-md animate-pulse" />
         <div className="w-12 h-12 rounded-full border-4 border-brand-navy/10 border-t-brand-navy animate-spin" />
@@ -23,8 +23,8 @@ export function PageSkeleton() {
 export function DashboardSkeleton() {
   return (
     <div className="min-h-screen bg-surface-base pb-24 font-sans text-slate-800">
-      <div className="page-container space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-card bg-surface-card border border-surface-border shadow-card animate-pulse">
+      <div className="page-container space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-card bg-surface-card border border-surface-border shadow-card animate-pulse">
           <div className="space-y-2">
             <Shimmer className="h-6 w-48 sm:w-64" />
             <Shimmer className="h-4 w-32 sm:w-40" />
@@ -34,7 +34,7 @@ export function DashboardSkeleton() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="rounded-card p-5 bg-surface-card border border-surface-border shadow-card space-y-4">
+            <div key={i} className="rounded-card p-4 bg-surface-card border border-surface-border shadow-card space-y-4">
               <div className="flex items-start justify-between">
                 <Shimmer className="w-10 h-10 rounded-xl" />
                 <Shimmer className="w-14 h-5 rounded-full" />
@@ -48,8 +48,8 @@ export function DashboardSkeleton() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 rounded-card p-6 bg-surface-card border border-surface-border shadow-card space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 rounded-card p-4 bg-surface-card border border-surface-border shadow-card space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <Shimmer className="h-4 w-32" />
@@ -74,8 +74,8 @@ export function DashboardSkeleton() {
             </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="rounded-card p-5 bg-surface-card border border-surface-border shadow-card space-y-4">
+          <div className="space-y-4">
+            <div className="rounded-card p-4 bg-surface-card border border-surface-border shadow-card space-y-4">
               <Shimmer className="h-4 w-28" />
               <div className="flex gap-3">
                 <div className="flex-1 py-3 px-4 rounded-xl bg-slate-50 border border-surface-border space-y-2">
@@ -89,7 +89,7 @@ export function DashboardSkeleton() {
               </div>
             </div>
 
-            <div className="rounded-card p-5 bg-surface-card border border-surface-border shadow-card space-y-4">
+            <div className="rounded-card p-4 bg-surface-card border border-surface-border shadow-card space-y-4">
               <Shimmer className="h-4 w-36" />
               <div className="space-y-3">
                 {[1, 2, 3].map((x) => (
@@ -116,7 +116,7 @@ export function DashboardSkeleton() {
 export function OrdersSkeleton() {
   return (
     <div className="min-h-screen bg-surface-base pb-28 font-sans text-slate-800">
-      <div className="page-container space-y-6">
+      <div className="page-container space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Shimmer className="w-10 h-10 rounded-2xl" />
@@ -155,7 +155,7 @@ export function OrdersSkeleton() {
           </div>
           <div className="divide-y divide-surface-border">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="p-4 sm:p-5 flex items-center justify-between gap-4">
+              <div key={i} className="p-4 sm:p-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 flex-1">
                   <Shimmer className="w-4 h-4 rounded" />
                   <div className="space-y-2 flex-1 max-w-[200px] sm:max-w-xs">

@@ -122,7 +122,7 @@ export function ShoppingNoteCustomerPickerModal({
           <LoaderCircle className="h-4 w-4 animate-spin" /> Memuat pelanggan...
         </div>
       ) : !loadError && rows.length === 0 ? (
-        <div className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm font-medium text-slate-400">
+        <div className="rounded-xl bg-slate-50 px-4 py-5 text-center text-sm font-medium text-slate-400">
           {searchTerm ? "Pelanggan tidak ditemukan." : "Belum ada data pelanggan."}
         </div>
       ) : (

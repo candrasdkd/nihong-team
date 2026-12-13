@@ -29,7 +29,7 @@ export function CapitalAdvanceTracker({
       {/* Header Bar */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full px-5 py-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors text-left"
+        className="w-full px-4 py-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/20 flex items-center justify-center text-rose-600 shrink-0">
@@ -65,9 +65,9 @@ export function CapitalAdvanceTracker({
             transition={{ duration: 0.25, ease: "easeInOut" }}
             className="overflow-hidden border-t border-slate-50 bg-slate-50/30"
           >
-            <div className="p-5">
+            <div className="p-4">
               {loading ? (
-                <div className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                <div className="py-5 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
                   <span className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
                   <span>Memuat modal belanja...</span>
                 </div>

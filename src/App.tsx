@@ -18,7 +18,6 @@ const LedgerPage = React.lazy(() => import("./pages/LedgerPage").then(m => ({ de
 const LoginPage = React.lazy(() => import("./pages/LoginPage").then(m => ({ default: m.LoginPage })));
 const MenuPage = React.lazy(() => import("./pages/MenuPage").then(m => ({ default: m.MenuPage })));
 const JastipersPage = React.lazy(() => import("./pages/JastipersPage").then(m => ({ default: m.JastipersPage })));
-const JastiperSearchPage = React.lazy(() => import("./pages/JastiperSearchPage").then(m => ({ default: m.JastiperSearchPage })));
 const SchedulesPage = React.lazy(() => import("./pages/SchedulesPage").then(m => ({ default: m.SchedulesPage })));
 const PreOrdersPage = React.lazy(() => import("./pages/PreOrdersPage").then(m => ({ default: m.PreOrdersPage })));
 const ShoppingNotesPage = React.lazy(() => import("./pages/ShoppingNotesPage").then(m => ({ default: m.ShoppingNotesPage })));
@@ -198,25 +197,25 @@ function AppShell() {
       {/* MAIN CONTENT AREA */}
       <div className="relative flex min-w-0 flex-1 flex-col overflow-y-auto bg-transparent">
         {/* Header toolbar for mobile */}
-        <header className="relative z-30 flex h-16 shrink-0 items-center justify-between border-b border-white/80 bg-surface-card/90 px-4 backdrop-blur-xl md:hidden">
+        <header className="relative z-30 flex h-12 shrink-0 items-center justify-between border-b border-white/80 bg-surface-card/90 px-4 backdrop-blur-xl md:hidden">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 overflow-hidden rounded-[13px] shadow-sm ring-1 ring-surface-border">
+            <div className="h-8 w-8 overflow-hidden rounded-[10px] shadow-sm ring-1 ring-surface-border">
               <img src={logo} alt="Nihong Jastip" className="h-full w-full object-cover" />
             </div>
             <div>
               <span className="block text-sm font-extrabold leading-none tracking-tight text-brand-navyDark">Nihong</span>
-              <span className="mt-1 block text-[8px] font-extrabold uppercase tracking-[0.2em] text-brand-orange">
+              <span className="mt-0.5 block text-[8px] font-extrabold uppercase tracking-[0.2em] text-brand-orange">
                 Jastip workspace
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">
+          <div className="flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             Live
           </div>
         </header>
 
-        <main className="relative flex-1 pb-24 md:pb-0">
+        <main className="relative flex-1 pb-20 md:pb-0">
           <AnimatePresence mode="popLayout">
             <motion.div
               key={location.pathname}
@@ -349,7 +348,6 @@ const router = createBrowserRouter([
       { path: "customers", element: <CustomersRoute /> },
       { path: "cash", element: <LedgerRoute /> },
       { path: "jastipers", element: <JastipersRoute /> },
-      { path: "jastiper-search", element: <JastiperSearchPage /> },
       { path: "schedules", element: <SchedulesRoute /> },
       { path: "preorders", element: <PreOrdersRoute /> },
       { path: "shopping-notes", element: <ShoppingNotesPage /> },

@@ -59,7 +59,7 @@ export function JastiperCard({ jastiper, onEdit, onDelete }: JastiperCardProps) 
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-violet-200 hover:shadow-[0_16px_38px_rgba(76,29,149,0.08)]"
     >
-      <div className="flex-1 p-4 sm:p-5">
+      <div className="flex-1 p-4 sm:p-4">
         <div className="flex min-w-0 items-start gap-3.5">
           <Avatar name={jastiper.nama} />
           <div className="min-w-0 flex-1 pt-0.5">

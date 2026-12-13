@@ -102,7 +102,7 @@ export function NihongStoreOrderCard({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98 }}
-      className={`relative bg-white rounded-2xl sm:rounded-3xl border transition-all duration-200 shadow-xs sm:shadow-sm overflow-hidden flex flex-col justify-between ${
+      className={`relative bg-white rounded-2xl sm:rounded-2xl border transition-all duration-200 shadow-xs sm:shadow-sm overflow-hidden flex flex-col justify-between ${
         isSelected
           ? "border-brand-orange ring-2 ring-brand-orange/20 shadow-md bg-orange-50/[0.02]"
           : "border-slate-200/90 hover:border-slate-300 hover:shadow-md"

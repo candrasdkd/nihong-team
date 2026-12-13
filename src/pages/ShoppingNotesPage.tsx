@@ -343,7 +343,7 @@ export function ShoppingNotesPage() {
 
   return (
     <div className="min-h-screen bg-surface-base pb-28 font-sans text-slate-800">
-      <div className="page-container space-y-4 sm:space-y-6">
+      <div className="page-container space-y-4 sm:space-y-4">
         <HeroPageHeader
           badgeIcon={ShoppingBasket}
           badgeLabel="Daftar Pembelian"
@@ -378,10 +378,10 @@ export function ShoppingNotesPage() {
 
         <section className="overflow-hidden rounded-card border border-surface-border bg-surface-card shadow-card">
           <div className="border-b border-slate-100 p-3 sm:p-4">
-            <label htmlFor="shopping-notes-search" className="block text-xs font-extrabold uppercase tracking-wide text-slate-500">
+            <label htmlFor="shopping-notes-search" className="sr-only sm:not-sr-only sm:block sm:text-xs sm:font-extrabold sm:uppercase sm:tracking-wide sm:text-slate-500">
               Cari catatan
             </label>
-            <div className="relative mt-1.5 max-w-2xl">
+            <div className="relative max-w-2xl sm:mt-1.5">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 id="shopping-notes-search"
@@ -390,7 +390,7 @@ export function ShoppingNotesPage() {
                 onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Nama barang, pelanggan, kategori, satuan, catatan…"
                 autoComplete="off"
-                className="min-h-[48px] w-full rounded-xl border border-surface-border bg-white py-3 pl-10 pr-10 text-base text-slate-800 outline-none transition focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/10"
+                className="min-h-[44px] w-full rounded-xl border border-surface-border bg-white py-2 pl-10 pr-10 text-base text-slate-800 outline-none transition focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/10"
               />
               {searchInput && (
                 <button
@@ -403,18 +403,18 @@ export function ShoppingNotesPage() {
                 </button>
               )}
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+            <p className="mt-1 text-[10.5px] leading-snug text-slate-400">
               Pencarian memeriksa semua catatan pada filter batch {activeFilter.toLowerCase()} dan status {filter.toLowerCase()}.
             </p>
           </div>
-          <div className="space-y-4 border-b border-slate-100 p-3 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 sm:p-4">
+          <div className="space-y-2.5 border-b border-slate-100 p-3 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0 sm:p-4">
             <div className="min-w-0">
               <h2 className="text-base font-extrabold text-brand-navyDark">Daftar Barang</h2>
-              <p className="mt-1 text-xs font-medium leading-relaxed text-slate-400">Barang nonaktif tidak ikut batch belanjaan aktif berikutnya.</p>
+              <p className="mt-0.5 hidden text-xs font-medium leading-relaxed text-slate-400 sm:block">Barang nonaktif tidak ikut batch belanjaan aktif berikutnya.</p>
             </div>
-            <div className="grid min-w-0 gap-3 md:flex md:shrink-0 md:items-center md:gap-4">
-              <div className="min-w-0 space-y-1.5 sm:flex sm:items-center sm:gap-2">
-                <span className="block text-xs font-extrabold uppercase tracking-wide text-slate-400 sm:shrink-0">Batch</span>
+            <div className="grid min-w-0 grid-cols-[2fr_3fr] gap-2 sm:grid-cols-1 sm:gap-3 md:flex md:shrink-0 md:items-center md:gap-4">
+              <div className="min-w-0 space-y-1 sm:flex sm:items-center sm:gap-2 sm:space-y-0">
+                <span className="block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 sm:shrink-0 sm:text-xs">Batch</span>
                 <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 sm:flex sm:bg-transparent sm:p-0">
                   {ACTIVE_FILTERS.map((item) => (
                     <button
@@ -422,7 +422,7 @@ export function ShoppingNotesPage() {
                       type="button"
                       onClick={() => selectActiveFilter(item)}
                       aria-pressed={activeFilter === item}
-                      className={`inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-xl px-3 text-sm font-extrabold transition-colors ${
+                      className={`inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-xl px-2 text-[13px] font-extrabold sm:min-h-[36px] sm:px-3 sm:text-sm transition-colors ${
                         activeFilter === item ? "bg-brand-navy text-white shadow-sm sm:border sm:border-brand-navy" : "text-slate-500 hover:text-slate-800 sm:border sm:border-slate-200 sm:bg-white"
                       }`}
                     >
@@ -431,8 +431,8 @@ export function ShoppingNotesPage() {
                   ))}
                 </div>
               </div>
-              <div className="min-w-0 space-y-1.5 sm:flex sm:items-center sm:gap-2">
-                <span className="block text-xs font-extrabold uppercase tracking-wide text-slate-400 sm:shrink-0">Barang</span>
+              <div className="min-w-0 space-y-1 sm:flex sm:items-center sm:gap-2 sm:space-y-0">
+                <span className="block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 sm:shrink-0 sm:text-xs">Barang</span>
                 <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 sm:bg-transparent sm:p-0">
                   {FILTERS.map((item) => (
                     <button
@@ -440,7 +440,7 @@ export function ShoppingNotesPage() {
                       type="button"
                       onClick={() => selectFilter(item)}
                       aria-pressed={filter === item}
-                      className={`inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-xl px-2 text-sm font-extrabold transition-colors sm:px-3 ${
+                      className={`inline-flex min-h-[44px] min-w-0 items-center justify-center rounded-xl px-1.5 text-[13px] font-extrabold transition-colors sm:min-h-[36px] sm:px-3 sm:text-sm ${
                         filter === item ? "bg-brand-navy text-white shadow-sm sm:border sm:border-brand-navy" : "text-slate-500 hover:text-slate-800 sm:border sm:border-slate-200 sm:bg-white"
                       }`}
                     >
@@ -472,7 +472,7 @@ export function ShoppingNotesPage() {
             </div>
           ) : loadError && visibleRows.length === 0 ? null : visibleRows.length === 0 ? (
             <>
-              <div className="flex flex-col items-center px-5 py-16 text-center sm:py-20">
+              <div className="flex flex-col items-center px-4 py-10 text-center sm:py-20">
                 <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-brand-mist bg-brand-mist/70 text-brand-navy">
                   {searchMode ? <Search className="h-6 w-6" /> : filter === "Semua" ? <ClipboardList className="h-6 w-6" /> : <CheckCircle2 className="h-6 w-6" />}
                 </div>
