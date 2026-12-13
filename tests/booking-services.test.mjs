@@ -1,0 +1,230 @@
+// Tes perilaku service yang menulis ke Firestore (booking, pindah ke pesanan,
+// tutup jadwal otomatis, pesanan) memakai Firestore tiruan di memori.
+// Tidak ada koneksi ke Firebase.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { ledgerHarness } from "./helpers/ledger-harness.mjs";
+
+function setup({ rate = 110 } = {}) {
+  const h = ledgerHarness({
+    mocks: {
+      "/hooks/useExchangeRate": { getJpyIdrRate: async () => rate },
+      "/nihongStoreFirebase": { storeDb: {} },
+    },
+  });
+  return { ...h, po: h.load("src/services/preOrdersFirebase.ts"), orders: h.load("src/services/ordersFirebase.ts") };
+}
+
+const schedule = (extra = {}) => ({
+  idJastiper: "j1", namaJastiper: "NAJMI", rute: "Jepang → Indonesia",
+  tanggalBerangkat: "2999-01-01", tanggalLastDrop: "2998-12-30",
+  slotBeratKg: 50, beratTerpakai: 0, status: "Open", hargaFeeJastiper: 0, ...extra,
+});
+
+const booking = (extra = {}) => ({
+  idJadwal: "s1", namaJastiper: "NAJMI", rute: "Jepang → Indonesia", tanggalBerangkat: "2999-01-01",
+  idPelanggan: "c1", namaPelanggan: "BUDI", noTelponPelanggan: "",
+  items: [{ namaBarang: "Sepatu", checked: false }], totalKg: 2, status: "Pending", catatan: "", ...extra,
+});
+
+const todayYmd = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const rec = (h, path) => h.records.get(path);
+// Nilai dari modul yang dijalankan di vm punya prototype berbeda; samakan dulu.
+const plain = (v) => JSON.parse(JSON.stringify(v));
+
+test("booking baru, edit berat, pindah jadwal, dan hapus menjaga berat terpakai jadwal", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule());
+  h.seed("departure_schedules/s2", schedule());
+
+  const id = await h.po.addPreOrder(booking({ totalKg: 5, status: "Selesai" }));
+  assert.equal(rec(h, `pre_orders/${id}`).status, "Pending", "booking baru selalu Pending");
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 5);
+
+  await h.po.updatePreOrder(id, { totalKg: 8 });
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 8);
+
+  await h.po.updatePreOrder(id, { idJadwal: "s2" });
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 0);
+  assert.equal(rec(h, "departure_schedules/s2").beratTerpakai, 8);
+
+  await h.po.updatePreOrder(id, { status: "Selesai" });
+  assert.equal(rec(h, "departure_schedules/s2").beratTerpakai, 8, "ganti status tidak melepas kapasitas");
+
+  await h.po.deletePreOrder(id);
+  assert.equal(rec(h, "departure_schedules/s2").beratTerpakai, 0);
+  assert.equal(h.records.has(`pre_orders/${id}`), false);
+});
+
+test("booking ditolak jika jadwal tidak ada atau beratnya negatif", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule());
+  await assert.rejects(h.po.addPreOrder(booking({ idJadwal: "tidak-ada" })), /tidak ditemukan/);
+  await assert.rejects(h.po.addPreOrder(booking({ totalKg: -1 })), /nol atau lebih/);
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 0);
+});
+
+test("pindah booking ke pesanan menulis pesanan, ringkasan, dan pelanggan sekali saja", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule());
+  const poId = await h.po.addPreOrder(booking());
+  const payload = {
+    tanggal: "2026-12-13", idPelanggan: "c1", namaPelanggan: "BUDI", namaBarang: "Sepatu", jumlahKg: 2,
+    hargaJastip: 0, hargaJastipMarkup: 0, hargaOngkir: 100000, hargaOngkirMarkup: 300000, tipeNominal: "IDR",
+  };
+
+  const orderId = await h.po.convertPreOrderToOrder(poId, payload);
+  const order = rec(h, `orders/${orderId}`);
+  assert.equal(order.totalPembayaran, 300000);
+  assert.equal(order.totalKeuntungan, 200000);
+  assert.equal(order.idJadwal, "s1", "pesanan terhubung ke jadwal asal");
+
+  const po = rec(h, `pre_orders/${poId}`);
+  assert.equal(po.status, "Selesai");
+  assert.equal(po.convertedOrderId, orderId);
+  assert.ok(po.items.every((i) => i.checked), "semua barang ditandai sudah dibeli");
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 2, "kapasitas tidak dilepas");
+
+  const month = rec(h, "orders_monthly_summaries/2026-12");
+  assert.deepEqual([month.revenueIdr, month.profitIdr, month.orderCount], [300000, 200000, 1]);
+  const customer = rec(h, "customer/c1");
+  assert.deepEqual([customer.totalSpendIdr, customer.orderCount], [300000, 1]);
+
+  // Diulang (mis. dua perangkat bersamaan): tidak membuat pesanan atau hitungan ganda.
+  assert.equal(await h.po.convertPreOrderToOrder(poId, payload), orderId);
+  assert.equal(h.entries("orders").length, 1);
+  assert.equal(rec(h, "orders_monthly_summaries/2026-12").orderCount, 1);
+  assert.equal(rec(h, "customer/c1").totalSpendIdr, 300000);
+});
+
+test("tutup jadwal otomatis: booking jadi pesanan berharga, jadwal ditutup, dan tidak diulang hari yang sama", async () => {
+  const h = setup({ rate: 110 });
+  h.seed("settings/global", {});
+  h.seed("departure_schedules/lama", schedule({ tanggalBerangkat: "2020-01-01", hargaFeeJastiper: 50000 }));
+  h.seed("departure_schedules/nanti", schedule());
+  await h.po.addPreOrder(booking({ idJadwal: "lama", totalKg: 6.3 }));
+  await h.po.addPreOrder(booking({ idJadwal: "nanti", totalKg: 1 }));
+
+  assert.deepEqual(plain(await h.po.checkAndProcessExpiredSchedules()), { closed: 1, converted: 1, failed: 0 });
+  assert.equal(rec(h, "departure_schedules/lama").status, "Closed");
+  assert.equal(rec(h, "departure_schedules/nanti").status, "Open");
+
+  const [order] = h.entries("orders");
+  // 6,3 kg → 6,5 kg × ¥1.400 × 110; modal 6,5 × Rp 50.000
+  assert.equal(order.totalPembayaran, 1001000);
+  assert.equal(order.totalKeuntungan, 676000);
+  assert.equal(order.pricing.otomatis, true);
+  assert.equal(order.idJadwal, "lama");
+
+  const settings = rec(h, "settings/global");
+  assert.equal(settings.lastCronRunDate, todayYmd());
+  assert.equal(settings.cronLock, null);
+
+  assert.deepEqual(plain(await h.po.checkAndProcessExpiredSchedules()), { closed: 0, converted: 0, failed: 0 });
+  assert.equal(h.entries("orders").length, 1);
+});
+
+test("tutup jadwal otomatis memakai kurs jastiper dari jadwal", async () => {
+  const h = setup({ rate: 114 });
+  h.seed("settings/global", {});
+  h.seed("departure_schedules/lama", schedule({ tanggalBerangkat: "2020-01-01", kursJastiper: 108 }));
+  await h.po.addPreOrder(booking({ idJadwal: "lama", totalKg: 1 }));
+  await h.po.checkAndProcessExpiredSchedules();
+  const [order] = h.entries("orders");
+  assert.equal(order.pricing.kursModal, 108);
+  assert.equal(order.pricing.kursJastiperMode, "custom");
+  assert.equal(order.totalPembayaran, 159600, "tagihan tetap pakai kurs hari ini: 1 × ¥1.400 × 114");
+});
+
+test("jika satu booking gagal dipindah, jadwal tetap Open dan proses diulang berikutnya", async () => {
+  const h = setup();
+  h.seed("settings/global", {});
+  h.seed("departure_schedules/lama", schedule({ tanggalBerangkat: "2020-01-01" }));
+  await h.po.addPreOrder(booking({ idJadwal: "lama", idPelanggan: "c1" }));
+  const failingId = await h.po.addPreOrder(booking({ idJadwal: "lama", idPelanggan: "c2" }));
+
+  // Booking ini hilang setelah daftar diambil, sehingga pemindahannya gagal.
+  const arm = () => h.afterNextQuery(async (ref) => {
+    if (ref.path === "pre_orders") h.records.delete(`pre_orders/${failingId}`);
+    else arm();
+  });
+  arm();
+
+  assert.deepEqual(plain(await h.po.checkAndProcessExpiredSchedules()), { closed: 0, converted: 1, failed: 1 });
+  assert.equal(rec(h, "departure_schedules/lama").status, "Open");
+  assert.equal(rec(h, "settings/global").lastCronRunDate, undefined, "belum ditandai selesai");
+  assert.equal(rec(h, "settings/global").cronLock, null, "kunci dilepas supaya bisa diulang");
+
+  // Dibuka lagi: sisa booking sudah beres, jadwal ditutup dan hari ini ditandai selesai.
+  assert.deepEqual(plain(await h.po.checkAndProcessExpiredSchedules()), { closed: 1, converted: 0, failed: 0 });
+  assert.equal(rec(h, "departure_schedules/lama").status, "Closed");
+  assert.equal(rec(h, "settings/global").lastCronRunDate, todayYmd());
+});
+
+test("tutup jadwal otomatis menunggu kunci perangkat lain, tapi mengambil alih kunci kedaluwarsa", async () => {
+  const h = setup();
+  h.seed("departure_schedules/lama", schedule({ tanggalBerangkat: "2020-01-01" }));
+  h.seed("settings/global", { cronLock: { id: "hp-lain", until: Date.now() + 60_000 } });
+
+  assert.deepEqual(plain(await h.po.checkAndProcessExpiredSchedules()), { closed: 0, converted: 0, failed: 0 });
+  assert.equal(rec(h, "departure_schedules/lama").status, "Open");
+  assert.equal(rec(h, "settings/global").cronLock.id, "hp-lain");
+
+  h.seed("settings/global", { cronLock: { id: "hp-lain", until: Date.now() - 1 } });
+  assert.deepEqual(plain(await h.po.checkAndProcessExpiredSchedules()), { closed: 1, converted: 0, failed: 0 });
+});
+
+test("pesanan dari kalkulator menyimpan rincian harga dan jadwal asal, termasuk setelah diedit", async () => {
+  const h = setup();
+  const pricing = { versi: 1, arah: "JEPANG - INDO", tarifJualYen: 1400, beratDitagih: 1, kursTagih: 115, kursModal: 110, totalYen: 1400 };
+  const id = await h.orders.createOrder({
+    no: "ORD-1", tanggal: "2026-12-13", idPelanggan: "c1", namaPelanggan: "budi", namaBarang: "Sepatu", jumlahKg: 1,
+    hargaJastip: 0, hargaJastipMarkup: 0, hargaOngkir: 0, hargaOngkirMarkup: 161000, tipeNominal: "IDR",
+    pricing, idJadwal: "s1",
+  }, 0);
+  assert.deepEqual(rec(h, `orders/${id}`).pricing, pricing);
+  assert.equal(rec(h, `orders/${id}`).idJadwal, "s1");
+
+  // Edit tanpa menyebut idJadwal (form lama) tidak menghapus jadwal asal.
+  const { idJadwal: _omit, ...withoutSchedule } = rec(h, `orders/${id}`);
+  await h.orders.updateOrder(id, { ...withoutSchedule, namaBarang: "Sepatu kets" }, 0);
+  assert.equal(rec(h, `orders/${id}`).idJadwal, "s1");
+  assert.equal(rec(h, `orders/${id}`).namaBarang, "Sepatu kets");
+
+  // Ganti ke harga manual menghapus rincian kalkulator.
+  await h.orders.updateOrder(id, { pricing: null }, 0);
+  assert.equal(rec(h, `orders/${id}`).pricing, null);
+});
+
+test("hapus pesanan mengembalikan ringkasan bulanan dan total belanja pelanggan", async () => {
+  const h = setup();
+  const id = await h.orders.createOrder({
+    no: "ORD-2", tanggal: "2026-12-13", idPelanggan: "c1", namaPelanggan: "BUDI", namaBarang: "Tas", jumlahKg: 1,
+    hargaJastip: 100000, hargaJastipMarkup: 150000, hargaOngkir: 0, hargaOngkirMarkup: 50000, tipeNominal: "IDR",
+  }, 0);
+  assert.equal(rec(h, "orders_monthly_summaries/2026-12").revenueIdr, 200000);
+
+  await h.orders.deleteOrder(id);
+  const month = rec(h, "orders_monthly_summaries/2026-12");
+  assert.deepEqual([month.revenueIdr, month.profitIdr, month.orderCount], [0, 0, 0]);
+  const customer = rec(h, "customer/c1");
+  assert.deepEqual([customer.totalSpendIdr, customer.orderCount], [0, 0]);
+  assert.equal(h.records.has(`orders/${id}`), false);
+
+  await h.orders.deleteOrder(id); // menghapus dua kali tidak mengurangi lagi
+  assert.equal(rec(h, "orders_monthly_summaries/2026-12").orderCount, 0);
+});
+
+test("menghitung pesanan tanpa harga dan memuat pesanan milik satu jadwal", async () => {
+  const h = setup();
+  h.seed("orders/a", { totalPembayaran: 0, idJadwal: "s1" });
+  h.seed("orders/b", { totalPembayaran: 5000, idJadwal: "s2" });
+  h.seed("orders/lama", { totalPembayaran: 7000 }); // pesanan lama tanpa idJadwal
+  assert.equal(await h.orders.countOrdersNeedingPrice(), 1);
+  const rows = await h.orders.fetchOrdersForSchedule("s1", ["lama", "a"]);
+  assert.deepEqual(plain(rows.map((r) => r.id).sort()), ["a", "lama"]);
+});

@@ -5,7 +5,9 @@ import ts from "typescript";
 
 // Execute the real service modules against a deterministic, transactional store.
 // No Firebase project or network is used.
-export function ledgerHarness({ publicReportsEnabled = true, authenticated = true } = {}) {
+// `mocks` maps an import specifier suffix (e.g. "/hooks/useExchangeRate") to a
+// stand-in module, for services that import browser-only or external modules.
+export function ledgerHarness({ publicReportsEnabled = true, authenticated = true, mocks = {} } = {}) {
   const records = new Map();
   const versions = new Map();
   const modules = new Map();
@@ -38,6 +40,7 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
     startAfter: cursor => ({ cursor }),
     query: (ref, ...constraints) => ({ ...ref, constraints }),
     increment: value => ({ __increment: value }),
+    documentId: () => "__name__",
     serverTimestamp: () => Date.now(),
     getDoc: async ref => { reads.push(ref.path); return snapshot(ref.path); },
     getDocs: async ref => {
@@ -48,7 +51,19 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
         return { id: path.split("/").at(-1), data: () => value };
       });
       for (const c of ref.constraints || []) {
-        if (c.field) docs = docs.filter(d => c.operator === "==" ? d.data()[c.field] === c.value : c.operator === ">=" ? d.data()[c.field] >= c.value : d.data()[c.field] <= c.value);
+        if (c.field) docs = docs.filter(d => {
+          const value = c.field === "__name__" ? d.id : d.data()[c.field];
+          switch (c.operator) {
+            case "==": return value === c.value;
+            case "!=": return value !== c.value;
+            case "<": return value < c.value;
+            case ">": return value > c.value;
+            case ">=": return value >= c.value;
+            case "<=": return value <= c.value;
+            case "in": return c.value.includes(value);
+            default: throw new Error(`Unsupported operator ${c.operator}`);
+          }
+        });
         if (c.sort) docs.sort((a, b) => {
           const valueA = c.sort === "__name__" ? a.id : a.data()[c.sort];
           const valueB = c.sort === "__name__" ? b.id : b.data()[c.sort];
@@ -107,6 +122,7 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
     },
   };
   firestore.getDocFromServer = firestore.getDoc;
+  firestore.getCountFromServer = async ref => { const snap = await firestore.getDocs(ref); return { data: () => ({ count: snap.size }) }; };
   firestore.getDocsFromServer = firestore.getDocs;
   function load(file) {
     file = resolve(file);
@@ -118,6 +134,7 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
       exports, console, Date, testEnv: { VITE_ENABLE_PUBLIC_LEDGER_REPORTS: publicReportsEnabled ? "true" : "false" }, crypto: globalThis.crypto, TextEncoder, setTimeout, clearTimeout,
       require: name => {
         if (name === "firebase/firestore") return firestore;
+        for (const [suffix, mod] of Object.entries(mocks)) if (name.endsWith(suffix)) return mod;
         if (name.endsWith("/lib/firebase")) return { db: {}, auth: { currentUser: authenticated ? { uid: "tester", email: "tester@example.test" } : null } };
         if (name.startsWith(".")) return load(resolve(dirname(file), name + ".ts"));
         throw new Error(`Unexpected module ${name}`);
