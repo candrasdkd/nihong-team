@@ -186,6 +186,8 @@ export interface DepartureSchedule {
   status: ScheduleStatus;
   catatan?: string;
   hargaFeeJastiper?: number;   // Fee Jastiper per Kg
+  /** Kurs yen yang dipakai jastiper trip ini; kosong/0 = ikut kurs hari ini. */
+  kursJastiper?: number;
   createdAt?: any;
   updatedAt?: any;
 }

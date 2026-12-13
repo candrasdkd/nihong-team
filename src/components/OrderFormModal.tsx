@@ -42,6 +42,7 @@ import {
   normalizeRoute,
   pricingDefaultsFrom,
   resolveTariff,
+  standardsForSavedOrder,
   type CustomerPricingDefaults,
   type PricingInput,
   type PricingItem,
@@ -58,6 +59,8 @@ export interface OrderFormPrefill {
   catatan?: string;
   /** Fee jastiper per kg dari jadwal (rupiah). */
   tarifModalIdr?: number;
+  /** Kurs jastiper dari jadwal; 0 = ikut kurs hari ini. */
+  kursJastiper?: number;
 }
 
 type PriceMode = "kalkulator" | "manual";
@@ -122,9 +125,14 @@ export function OrderFormModal({
   title?: string;
   submitLabel?: string;
 }) {
-  const { pricingStandards } = useSettings();
+  const { pricingStandards: currentStandards } = useSettings();
   const { rate: liveRate, updatedAt: liveRateAt } = useExchangeRate();
   const savedPricing = initial?.pricing || null;
+  // Pesanan lama tetap memakai kurs tetap dan tarif standar saat disimpan.
+  const pricingStandards = useMemo(
+    () => standardsForSavedOrder(currentStandards, savedPricing),
+    [currentStandards, savedPricing]
+  );
   const [loading, setLoading] = useState(false);
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const [tempCustomerName, setTempCustomerName] = useState("");
@@ -277,6 +285,7 @@ export function OrderFormModal({
         kursMode: savedPricing.kursMode,
         tarifModal: savedPricing.tarifModal,
         tarifModalMataUang: savedPricing.tarifModalMataUang,
+        kursJastiperMode: savedPricing.kursJastiperMode ?? "hariIni",
       };
     }
     const names = initial?.namaBarang
@@ -287,11 +296,15 @@ export function OrderFormModal({
       barang: names.length ? names.map((nama) => ({ nama, harga: 0, mataUang: "JPY" as const })) : DEFAULT_CALC.barang,
       tarifModal: prefill?.tarifModalIdr || 0,
       tarifModalMataUang: "IDR",
+      kursJastiperMode: (prefill?.kursJastiper || 0) > 0 ? "custom" : "hariIni",
     };
     return calcFromDefaults(base, initial?.id ? undefined : initialCustomer?.pricingDefaults);
   });
   const [kursCustom, setKursCustom] = useState<number>(() =>
     savedPricing?.kursMode === "custom" ? savedPricing.kursTagih : initialCustomer?.pricingDefaults?.kursCustom || 0
+  );
+  const [kursJastiperCustom, setKursJastiperCustom] = useState<number>(() =>
+    savedPricing?.kursJastiperMode === "custom" ? savedPricing.kursModal : prefill?.kursJastiper || 0
   );
   const [habitText, setHabitText] = useState<string | undefined>(() =>
     savedPricing?.otomatis
@@ -304,7 +317,12 @@ export function OrderFormModal({
   const todayRate = savedPricing?.kursMode === "hariIni" ? savedPricing.kursTagih : hasLiveRate ? liveRate : null;
   const kursTagih =
     calc.kursMode === "hariIni" ? todayRate || 0 : calc.kursMode === "tetap" ? pricingStandards.kursTetap : kursCustom;
-  const kursModal = savedPricing?.kursModal || (hasLiveRate ? (liveRate as number) : kursTagih);
+  // Kurs jastiper "hari ini": pesanan tersimpan memakai kurs saat disimpan.
+  const jastiperTodayRate =
+    savedPricing?.kursModal && savedPricing.kursJastiperMode !== "custom"
+      ? savedPricing.kursModal
+      : hasLiveRate ? (liveRate as number) : null;
+  const kursModal = calc.kursJastiperMode === "custom" ? kursJastiperCustom : jastiperTodayRate || kursTagih;
 
   const pricingInput: PricingInput = useMemo(
     () => ({ ...calc, arah: routeOption, beratTimbang: jumlahKg, kursTagih, kursModal }),
@@ -466,6 +484,10 @@ export function OrderFormModal({
       }
       if (pricingResult.totalYen > 0 && kursTagih <= 0) {
         alert("Pilih kurs untuk tagihan terlebih dahulu.");
+        return;
+      }
+      if (calc.kursJastiperMode === "custom" && kursJastiperCustom <= 0) {
+        alert("Isi kurs jastiper, atau pilih kurs hari ini.");
         return;
       }
       if (routeOption === "Lainnya" && !pengiriman.trim()) {
@@ -924,6 +946,9 @@ export function OrderFormModal({
                     todayRate={todayRate}
                     kursCustom={kursCustom}
                     onKursCustomChange={setKursCustom}
+                    jastiperTodayRate={jastiperTodayRate}
+                    kursJastiperCustom={kursJastiperCustom}
+                    onKursJastiperCustomChange={setKursJastiperCustom}
                     customRouteText={pengiriman}
                     onCustomRouteTextChange={setPengiriman}
                     habitText={habitText}

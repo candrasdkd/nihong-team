@@ -17,6 +17,8 @@ export type PricingCurrency = "JPY" | "IDR";
 export type WeightRounding = 0 | 0.5 | 1;
 export type RateMode = "hariIni" | "tetap" | "custom";
 export type TariffMode = "standar" | "custom";
+/** Kurs jastiper: ikut kurs hari ini, atau kurs sendiri dari jastiper (per trip). */
+export type JastiperRateMode = "hariIni" | "custom";
 
 export interface PricingItem {
   nama: string;
@@ -50,8 +52,10 @@ export interface PricingInput {
   kursMode: RateMode;
   /** Kurs yang dipakai untuk menagih pelanggan (sudah di-resolve dari kursMode). */
   kursTagih: number;
-  /** Kurs untuk menghitung modal; biasanya kurs hari ini saat disimpan. */
+  /** Kurs jastiper untuk menghitung modal (yang dibayar ke jastiper dalam yen). */
   kursModal: number;
+  /** Asal kurs jastiper; absen pada pesanan lama = kurs hari ini. */
+  kursJastiperMode?: JastiperRateMode;
   /** Tarif yang dibayar ke jastiper per kg. */
   tarifModal: number;
   tarifModalMataUang: PricingCurrency;
@@ -230,6 +234,8 @@ export interface AutoBookingPricingArgs {
   liveRate: number | null;
   /** Fee jastiper per kg dari jadwal (rupiah). */
   feeJastiperIdr?: number;
+  /** Kurs jastiper dari jadwal; 0/absen = ikut kurs hari ini. */
+  kursJastiper?: number;
 }
 
 /**
@@ -254,6 +260,7 @@ export function autoBookingPricing(a: AutoBookingPricingArgs): { pricing: OrderP
   if (kursTagih <= 0) return null;
 
   const fee = finite(a.feeJastiperIdr);
+  const kursJastiper = finite(a.kursJastiper);
   const input: PricingInput = {
     arah,
     tarifMode,
@@ -263,10 +270,27 @@ export function autoBookingPricing(a: AutoBookingPricingArgs): { pricing: OrderP
     barang: a.itemNames.map((nama) => ({ nama, harga: 0, mataUang: "JPY" as const })),
     kursMode,
     kursTagih,
-    kursModal: live ?? kursTagih,
+    kursModal: kursJastiper > 0 ? kursJastiper : live ?? kursTagih,
+    kursJastiperMode: kursJastiper > 0 ? "custom" : "hariIni",
     tarifModal: fee > 0 ? fee : finite(d?.tarifModal),
     tarifModalMataUang: fee > 0 ? "IDR" : d?.tarifModalMataUang ?? "IDR",
   };
   const result = computePricing(input, a.standards);
   return { pricing: { ...buildOrderPricing(input, result), otomatis: true }, result };
+}
+
+/**
+ * Standar yang dipakai saat membuka ulang pesanan tersimpan: kurs tetap dan
+ * tarif standar diambil dari nilai saat pesanan disimpan, supaya mengubah
+ * pengaturan Tarif dan Kurs Standar tidak menggeser tagihan pesanan lama.
+ */
+export function standardsForSavedOrder(current: PricingStandards, saved: OrderPricing | null | undefined): PricingStandards {
+  if (!saved) return current;
+  const out = { ...current };
+  if (saved.kursMode === "tetap" && finite(saved.kursTagih) > 0) out.kursTetap = finite(saved.kursTagih);
+  if (saved.tarifMode === "standar" && finite(saved.tarifJualYen) > 0) {
+    if (saved.arah === "JEPANG - INDO") out.tarifJepangIndo = finite(saved.tarifJualYen);
+    if (saved.arah === "INDO - JEPANG") out.tarifIndoJepang = finite(saved.tarifJualYen);
+  }
+  return out;
 }

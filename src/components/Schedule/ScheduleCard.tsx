@@ -189,6 +189,15 @@ export function ScheduleCard({ schedule, onEdit, onDelete }: ScheduleCardProps) 
               <span className="text-slate-400 font-semibold">/ Kg</span>
             </span>
           </div>
+          {schedule.kursJastiper ? (
+            <div className="flex items-center justify-between text-[11px] font-bold">
+              <span className="text-slate-400 font-semibold pl-4">Kurs jastiper</span>
+              <span className="font-extrabold text-slate-800">
+                Rp {schedule.kursJastiper.toLocaleString("id-ID", { maximumFractionDigits: 2 })}{" "}
+                <span className="text-slate-400 font-semibold">/ ¥1</span>
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {/* Note Bubble at the bottom */}

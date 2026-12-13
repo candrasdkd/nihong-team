@@ -5,6 +5,7 @@ import { DepartureSchedule, Jastiper, ScheduleStatus } from "../../types";
 import { FlagID, FlagJP } from "../ui/Flags";
 import { RupiahInput } from "../ui/RupiahInput";
 import { Button } from "../ui/Button";
+import { DecimalInput } from "../OrderPriceCalculator";
 
 interface ScheduleFormModalProps {
   initial?: DepartureSchedule | null;
@@ -24,6 +25,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
   const [status, setStatus] = useState<ScheduleStatus>(initial?.status || "Open");
   const [catatan, setCatatan] = useState(initial?.catatan || "");
   const [hargaFeeJastiper, setHargaFeeJastiper] = useState<number>(initial?.hargaFeeJastiper || 0);
+  const [kursJastiper, setKursJastiper] = useState<number>(initial?.kursJastiper || 0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -86,6 +88,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
         status,
         catatan: catatan.trim(),
         hargaFeeJastiper: Number(hargaFeeJastiper) || 0,
+        kursJastiper: kursJastiper > 0 ? kursJastiper : 0,
       });
       onClose();
     } catch (err: any) {
@@ -278,7 +281,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
             </div>
 
             {/* Weight & Fee & Status */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className={labelClass}>Slot Berat (Kg) *</label>
                 <input
@@ -304,6 +307,20 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
                   placeholder="Rp 0"
                   className={fieldClass}
                 />
+              </div>
+              <div className="space-y-1.5">
+                <label className={labelClass}>Kurs Jastiper</label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">Rp</span>
+                  <DecimalInput
+                    ariaLabel="Kurs jastiper per ¥1"
+                    value={kursJastiper}
+                    onChange={setKursJastiper}
+                    placeholder="Ikut kurs hari ini"
+                    className={`${fieldClass} pl-11`}
+                  />
+                </div>
+                <p className="text-[10px] text-slate-400 font-medium">Kurs yen dari jastiper trip ini. Kosongkan jika ikut kurs hari ini.</p>
               </div>
               <div className="space-y-1.5">
                 <label className={labelClass}>Status Jadwal</label>

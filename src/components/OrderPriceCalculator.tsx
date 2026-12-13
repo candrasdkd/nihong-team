@@ -127,6 +127,10 @@ export interface OrderPriceCalculatorProps {
   todayRate: number | null;
   kursCustom: number;
   onKursCustomChange: (n: number) => void;
+  /** Kurs hari ini untuk jastiper (pesanan tersimpan: kurs saat disimpan). */
+  jastiperTodayRate: number | null;
+  kursJastiperCustom: number;
+  onKursJastiperCustomChange: (n: number) => void;
   /** Teks rute bebas untuk "Rute lain". */
   customRouteText: string;
   onCustomRouteTextChange: (s: string) => void;
@@ -141,6 +145,9 @@ export function OrderPriceCalculator({
   todayRate,
   kursCustom,
   onKursCustomChange,
+  jastiperTodayRate,
+  kursJastiperCustom,
+  onKursJastiperCustomChange,
   customRouteText,
   onCustomRouteTextChange,
   habitText,
@@ -158,6 +165,9 @@ export function OrderPriceCalculator({
   const setRate = (mode: RateMode) => onChange({ kursMode: mode });
   const pricedItems = value.barang.filter((b) => b.nama.trim() || b.harga > 0);
   const tariffDiff = std !== null ? value.tarifCustomYen - std : 0;
+  // Kurs jastiper hanya berpengaruh jika ada yang dibayar ke jastiper dalam yen.
+  const hasYenCost = result.barangYen > 0 || (value.tarifModalMataUang === "JPY" && value.tarifModal > 0);
+  const jastiperCustom = value.kursJastiperMode === "custom";
 
   return (
     <div className="space-y-4 sm:space-y-3">
@@ -455,8 +465,48 @@ export function OrderPriceCalculator({
                     ))}
                   </div>
                 </div>
+                {(hasYenCost || jastiperCustom) && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="text-slate-600">Kurs jastiper</span>
+                    <div className="flex h-11 overflow-hidden rounded-input border border-surface-border" role="group" aria-label="Kurs jastiper">
+                      {([
+                        ["hariIni", "Hari ini"],
+                        ["custom", "Lainnya"],
+                      ] as const).map(([mode, label]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => onChange({ kursJastiperMode: mode })}
+                          aria-pressed={(value.kursJastiperMode ?? "hariIni") === mode}
+                          className={`px-3 text-sm font-bold ${(value.kursJastiperMode ?? "hariIni") === mode ? "bg-brand-navy text-white" : "bg-white text-slate-600"}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {jastiperCustom ? (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-slate-500">Rp</span>
+                        <DecimalInput
+                          ariaLabel="Kurs jastiper per ¥1"
+                          value={kursJastiperCustom}
+                          onChange={onKursJastiperCustomChange}
+                          placeholder="112"
+                          className="h-11 w-24 rounded-input border border-surface-border px-3 text-base font-semibold sm:text-sm"
+                        />
+                      </div>
+                    ) : (
+                      <span className="text-slate-500">
+                        {jastiperTodayRate ? `Rp ${rateText(jastiperTodayRate)}` : "belum termuat"}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <dl className="space-y-1 text-sm">
-                  <div className="flex justify-between"><dt className="text-slate-500">Modal (kurs {rateText(value.kursModal)})</dt><dd>{idr(result.modal)}</dd></div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-500">Modal{hasYenCost ? ` (kurs jastiper ${rateText(value.kursModal)})` : ""}</dt>
+                    <dd>{idr(result.modal)}</dd>
+                  </div>
                   <div className="flex justify-between"><dt className="text-slate-500">Untung bagasi</dt><dd>{signedIdr(result.untungBagasi)}</dd></div>
                   <div className="flex justify-between"><dt className="text-slate-500">Untung kurs</dt><dd>{signedIdr(result.untungKurs)}</dd></div>
                   <div className="flex justify-between font-bold">

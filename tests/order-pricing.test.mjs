@@ -182,3 +182,53 @@ test("pindah otomatis memakai harga otomatis dan menandainya di daftar", async (
   assert.match(svc, /pricing: auto\?\.pricing \?\? null/);
   assert.match(page, /order\.pricing\?\.otomatis && <AutoPriceBadge \/>/);
 });
+
+test("pesanan lama memakai kurs tetap dan tarif standar saat disimpan", () => {
+  const now = { tarifJepangIndo: 1500, tarifIndoJepang: 1300, kursTetap: 116 };
+  const saved = { ...base, kursMode: "tetap", kursTagih: 115, tarifMode: "standar", tarifJualYen: 1400, arah: "JEPANG - INDO" };
+  const s = mod.standardsForSavedOrder(now, saved);
+  assert.deepEqual(s, { tarifJepangIndo: 1400, tarifIndoJepang: 1300, kursTetap: 115 });
+  // Total pesanan lama tidak bergeser walau pengaturan berubah.
+  const input = { ...saved, beratTimbang: 1, pembulatan: 0, kursTagih: s.kursTetap };
+  assert.equal(mod.computePricing(input, s).total, 161000);
+  // Pesanan dengan kurs hari ini / tarif custom, dan pesanan baru, tidak diubah.
+  assert.deepEqual(mod.standardsForSavedOrder(now, { ...saved, kursMode: "hariIni", tarifMode: "custom" }), now);
+  assert.equal(mod.standardsForSavedOrder(now, null), now);
+});
+
+test("form pesanan memakai standar pesanan tersimpan", async () => {
+  const form = await readFile(new URL("../src/components/OrderFormModal.tsx", import.meta.url), "utf8");
+  assert.match(form, /standardsForSavedOrder\(currentStandards, savedPricing\)/);
+});
+
+test("kurs jastiper dari jadwal dipakai untuk modal pindah otomatis", () => {
+  const out = mod.autoBookingPricing({
+    rute: "Jepang → Indonesia", totalKg: 1, itemNames: [],
+    defaults: { pembulatan: 0, kursMode: "tetap", tarifMode: "standar", tarifModal: 500, tarifModalMataUang: "JPY" },
+    standards: S, liveRate: 114, kursJastiper: 110,
+  });
+  // Tagihan 1 × ¥1.400 × 115; modal 1 × ¥500 × 110 (bukan kurs hari ini 114)
+  assert.equal(out.result.total, 161000);
+  assert.equal(out.result.hargaOngkir, 55000);
+  assert.equal(out.pricing.kursModal, 110);
+  assert.equal(out.pricing.kursJastiperMode, "custom");
+  const today = mod.autoBookingPricing({ rute: "Jepang → Indonesia", totalKg: 1, itemNames: [], standards: S, liveRate: 114 });
+  assert.equal(today.pricing.kursJastiperMode, "hariIni");
+  assert.equal(today.pricing.kursModal, 114);
+});
+
+test("kurs jastiper tersambung dari jadwal ke kalkulator", async () => {
+  const read = (p) => readFile(new URL(p, import.meta.url), "utf8");
+  const [form, convert, schedForm, svc, calc] = await Promise.all([
+    read("../src/components/OrderFormModal.tsx"),
+    read("../src/components/PreOrder/ConvertPreOrderModal.tsx"),
+    read("../src/components/Schedule/ScheduleFormModal.tsx"),
+    read("../src/services/preOrdersFirebase.ts"),
+    read("../src/components/OrderPriceCalculator.tsx"),
+  ]);
+  assert.match(schedForm, /kursJastiper: kursJastiper > 0 \? kursJastiper : 0/);
+  assert.match(convert, /kursJastiper: Number\(schedule\?\.kursJastiper \|\| 0\)/);
+  assert.match(svc, /const kursJastiper = Number\(schDoc\.data\(\)\.kursJastiper\) \|\| 0/);
+  assert.match(form, /calc\.kursJastiperMode === "custom" \? kursJastiperCustom : jastiperTodayRate \|\| kursTagih/);
+  assert.match(calc, /aria-label="Kurs jastiper"/);
+});

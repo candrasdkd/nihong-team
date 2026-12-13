@@ -33,6 +33,7 @@ export function ConvertPreOrderModal({
       pengiriman: preOrder.rute || schedule?.rute || "",
       catatan: preOrder.catatan || "",
       tarifModalIdr: Number(schedule?.hargaFeeJastiper || 0),
+      kursJastiper: Number(schedule?.kursJastiper || 0),
     }),
     [preOrder, schedule]
   );

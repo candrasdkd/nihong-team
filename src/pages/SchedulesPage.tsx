@@ -296,6 +296,11 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                               {sch.hargaFeeJastiper ? formatIDR(sch.hargaFeeJastiper) : "Rp 0"}{" "}
                               <span className="text-slate-400 font-normal">/ Kg</span>
                             </div>
+                            {sch.kursJastiper ? (
+                              <div className="text-[11px] font-semibold text-slate-500">
+                                Kurs Rp {sch.kursJastiper.toLocaleString("id-ID", { maximumFractionDigits: 2 })}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="px-3 sm:px-4 py-3 align-middle">
                             <StatusBadge status={sch.status} />

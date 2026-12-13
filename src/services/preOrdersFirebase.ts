@@ -443,6 +443,7 @@ export async function checkAndProcessExpiredSchedules() {
     for (const schDoc of schedulesSnap.docs) {
       const schId = schDoc.id;
       const feeJastiperIdr = Number(schDoc.data().hargaFeeJastiper) || 0;
+      const kursJastiper = Number(schDoc.data().kursJastiper) || 0;
       let scheduleFailed = false;
 
       // 2. Pindahkan pre-orders jadwal ini yang masih Pending ke Pesanan
@@ -477,6 +478,7 @@ export async function checkAndProcessExpiredSchedules() {
             // Kurs hari ini juga dipakai sebagai kurs modal (untung kurs).
             liveRate: await getRate(),
             feeJastiperIdr,
+            kursJastiper,
           });
         } catch (err) {
           console.warn("[Auto-Close] Gagal menghitung harga otomatis:", err);
