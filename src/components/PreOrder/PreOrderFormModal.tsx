@@ -1,12 +1,66 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
 
-import { ShoppingBag, Plus, X, ChevronDown } from "lucide-react";
+import { ShoppingBag, Plus, X, ChevronDown, AlertTriangle } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { formatLongDate, getBookingWarnings } from "../../utils/bookingWarnings";
 import { PreOrder, PreOrderItem, PreOrderStatus, DepartureSchedule, Customer } from "../../types";
 import { formatIDR, formatDate, compareDepartureDates } from "../../utils/format";
 import { Button } from "../ui/Button";
 import SearchableSelect from "../ui/SearchableSelect";
 import { addCustomer } from "../../services/customersFirebase";
 import { CustomerFormModal } from "../CustomerFormModal";
+
+/** Peringatan kapasitas / jadwal tutup / last drop. Tidak memblokir, tapi minta konfirmasi. */
+function BookingWarningBox({
+  warnings,
+  needsConfirm,
+  onConfirm,
+  loading,
+  compact,
+}: {
+  warnings: string[];
+  needsConfirm: boolean;
+  onConfirm: () => void;
+  loading: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <AnimatePresence initial={false}>
+      {warnings.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          className="overflow-hidden"
+        >
+          <div id="booking-warning" role="alert" className={`rounded-xl border border-amber-300 bg-amber-50 text-amber-900 ${compact ? "p-2 text-[10px]" : "p-3 text-xs"}`}>
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={compact ? 12 : 15} className="mt-0.5 shrink-0 text-amber-600" />
+              <ul className="space-y-0.5 font-semibold">
+                {warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </div>
+            {needsConfirm && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 pt-2">
+                <span className="font-medium">Tetap simpan booking ini?</span>
+                <button
+                  type="button"
+                  onClick={onConfirm}
+                  disabled={loading}
+                  className="min-h-[44px] rounded-lg bg-amber-600 px-4 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                >
+                  Tetap simpan
+                </button>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
 
 // ─── Click Outside hook ──────────────────────────────────────────────────────
 function useOnClickOutside(ref: React.RefObject<HTMLElement>, handler: () => void) {
@@ -258,6 +312,21 @@ export function PreOrderFormModal({
   const selectedCustomer = customers.find((c) => c.id === idPelanggan);
   const totalKg = Number(totalKgInput) || 0;
 
+  const bookingWarnings = useMemo(() => {
+    if (!selectedSchedule) return [];
+    const sameSchedule = Boolean(initial && initial.idJadwal === selectedSchedule.id);
+    return getBookingWarnings({
+      schedule: selectedSchedule,
+      totalKg,
+      existingKgOnSchedule: sameSchedule ? Number(initial?.totalKg || 0) : 0,
+      isNewOnSchedule: !sameSchedule,
+    });
+  }, [selectedSchedule, totalKg, initial]);
+  const [needsWarningConfirm, setNeedsWarningConfirm] = useState(false);
+  // Konfirmasi berlaku untuk peringatan yang sedang tampil; jika isinya berubah, minta ulang.
+  const warningKey = bookingWarnings.join("|");
+  useEffect(() => setNeedsWarningConfirm(false), [warningKey]);
+
   const customerOptions = useMemo(() => {
     const sorted = [...customers].sort((a, b) => a.nama.localeCompare(b.nama));
     return sorted.map((c) => {
@@ -289,7 +358,7 @@ export function PreOrderFormModal({
     }
   };
 
-  async function handleSubmit(e?: React.FormEvent) {
+  async function handleSubmit(e?: React.FormEvent, confirmedWarnings = false) {
     e?.preventDefault();
     if (!idJadwal) { setError("Pilih Jadwal Keberangkatan."); return; }
     if (!idPelanggan) { setError("Pilih Pelanggan."); return; }
@@ -304,6 +373,15 @@ export function PreOrderFormModal({
     );
     if (duplicate) {
       setError(`Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah memiliki pre-order pada jadwal ini.`);
+      return;
+    }
+    if (bookingWarnings.length > 0 && !confirmedWarnings) {
+      setError("");
+      setNeedsWarningConfirm(true);
+      // Kotak peringatan ada di atas form; pastikan terlihat setelah tombol simpan ditekan.
+      requestAnimationFrame(() =>
+        document.getElementById("booking-warning")?.scrollIntoView({ behavior: "smooth", block: "center" })
+      );
       return;
     }
 
@@ -367,6 +445,7 @@ export function PreOrderFormModal({
               {/* LEFT: Jadwal, Pelanggan, Berat, Status */}
               <div className="w-[52%] border-r border-slate-100 overflow-y-auto p-3 space-y-2.5">
                 {error && <div className="p-2 bg-red-50 border border-red-200 rounded-lg text-[10px] font-semibold text-red-600">{error}</div>}
+                <BookingWarningBox compact warnings={bookingWarnings} needsConfirm={needsWarningConfirm} loading={loading} onConfirm={() => handleSubmit(undefined, true)} />
 
                 {/* Jadwal */}
                 <div className="space-y-1">
@@ -381,7 +460,7 @@ export function PreOrderFormModal({
                   />
                   {selectedSchedule && (
                     <div className="flex items-center gap-1.5 text-[9px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-lg select-none">
-                      <span className="text-blue-600">📅 Last Drop: {selectedSchedule.tanggalLastDrop}</span>
+                      <span className="text-blue-600">📅 Last Drop: {formatLongDate(selectedSchedule.tanggalLastDrop)}</span>
                     </div>
                   )}
                 </div>
@@ -627,6 +706,7 @@ export function PreOrderFormModal({
           {/* Body */}
           <div className="p-4 space-y-3 overflow-y-auto flex-1">
             {error && <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-600">{error}</div>}
+            <BookingWarningBox warnings={bookingWarnings} needsConfirm={needsWarningConfirm} loading={loading} onConfirm={() => handleSubmit(undefined, true)} />
 
             {/* Jadwal & Pelanggan */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -642,7 +722,7 @@ export function PreOrderFormModal({
                 {selectedSchedule && (
                   <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-3 py-2 rounded-xl mt-2 select-none">
                     <span className="text-blue-600 font-extrabold flex items-center gap-1">
-                      📅 Last Drop: {selectedSchedule.tanggalLastDrop}
+                      📅 Last Drop: {formatLongDate(selectedSchedule.tanggalLastDrop)}
                     </span>
                     {selectedSchedule.catatan && (
                       <span className="text-slate-400 italic font-medium truncate max-w-[200px]" title={selectedSchedule.catatan}>

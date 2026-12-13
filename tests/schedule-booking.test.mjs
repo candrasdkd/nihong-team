@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import ts from "typescript";
+
+async function load(path, replace = (s) => s) {
+  const source = replace(await readFile(new URL(path, import.meta.url), "utf8"));
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+  return import(`data:text/javascript,${encodeURIComponent(js)}`);
+}
+
+const w = await load("../src/utils/bookingWarnings.ts");
+const pricingJs = ts.transpileModule(await readFile(new URL("../src/utils/orderPricing.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const paymentJs = ts.transpileModule(await readFile(new URL("../src/utils/payment.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const toUrl = (js) => `data:text/javascript,${encodeURIComponent(js)}`;
+const summary = await load("../src/utils/scheduleSummary.ts", (s) => s
+  .replace(/from "\.\/payment"/, `from "${toUrl(paymentJs.replace(/import[^;]+;/g, ""))}"`)
+  .replace(/from "\.\/orderPricing"/, `from "${toUrl(pricingJs)}"`));
+
+const schedule = { status: "Open", slotBeratKg: 50, beratTerpakai: 45, tanggalLastDrop: "2026-12-20" };
+
+test("tanggal panjang bahasa Indonesia tanpa geser zona waktu", () => {
+  assert.equal(w.formatLongDate("2026-09-25"), "25 September 2026");
+  assert.equal(w.formatLongDate(""), "-");
+});
+
+test("booking melebihi sisa kapasitas memberi peringatan", () => {
+  const out = w.getBookingWarnings({ schedule, totalKg: 8, isNewOnSchedule: true, today: "2026-12-13" });
+  assert.equal(out.length, 1);
+  assert.match(out[0], /melebihi sisa kapasitas 5 kg/);
+  assert.deepEqual(w.getBookingWarnings({ schedule, totalKg: 5, isNewOnSchedule: true, today: "2026-12-13" }), []);
+});
+
+test("edit booking di jadwal yang sama tidak menghitung beratnya dua kali", () => {
+  const out = w.getBookingWarnings({ schedule, totalKg: 10, existingKgOnSchedule: 6, isNewOnSchedule: false, today: "2026-12-13" });
+  assert.deepEqual(out, []);
+});
+
+test("jadwal tutup, penuh, dan lewat last drop", () => {
+  const out = w.getBookingWarnings({
+    schedule: { status: "Closed", slotBeratKg: 50, beratTerpakai: 73, tanggalLastDrop: "2026-12-10" },
+    totalKg: 2, isNewOnSchedule: true, today: "2026-12-13",
+  });
+  assert.equal(out.length, 3);
+  assert.match(out[0], /ditutup/);
+  assert.match(out[1], /10 Desember 2026/);
+  assert.match(out[2], /sudah penuh/);
+});
+
+test("ringkasan trip menjumlahkan tagihan, pembayaran, dan profit", () => {
+  const s = summary.summarizeScheduleOrders([
+    { tipeNominal: "IDR", totalPembayaran: 1000, totalKeuntungan: 200, dpNominal: 1000, pelunasanNominal: 0, hargaJastipMarkup: 0, hargaOngkirMarkup: 1000, jumlahKg: 2 },
+    { tipeNominal: "IDR", totalPembayaran: 500, totalKeuntungan: 100, dpNominal: 200, pelunasanNominal: 0, hargaJastipMarkup: 500, hargaOngkirMarkup: 0, jumlahKg: 1.5 },
+    { tipeNominal: "IDR", totalPembayaran: 0, totalKeuntungan: 0, hargaJastipMarkup: 0, hargaOngkirMarkup: 0, jumlahKg: 3 },
+    { tipeNominal: "JPY", totalPembayaran: 9000, totalKeuntungan: 1000, hargaJastipMarkup: 0, hargaOngkirMarkup: 9000, jumlahKg: 1 },
+  ]);
+  assert.deepEqual(s, { count: 4, jpyCount: 1, needsPrice: 1, lunas: 1, total: 1500, paid: 1200, remaining: 300, profit: 300, totalKg: 7.5 });
+});
+
+test("form booking, pindah booking, dan halaman jadwal terhubung", async () => {
+  const read = (p) => readFile(new URL(p, import.meta.url), "utf8");
+  const [form, preorders, orders, detail] = await Promise.all([
+    read("../src/components/PreOrder/PreOrderFormModal.tsx"),
+    read("../src/services/preOrdersFirebase.ts"),
+    read("../src/services/ordersFirebase.ts"),
+    read("../src/pages/PreOrderDetailPage.tsx"),
+  ]);
+  assert.match(form, /bookingWarnings\.length > 0 && !confirmedWarnings/);
+  assert.match(preorders, /idJadwal: preOrderData\.idJadwal \|\| ""/);
+  assert.match(orders, /idJadwal: String\(raw\.idJadwal \?\? ""\)/);
+  assert.match(orders, /ui\.idJadwal !== undefined/, "edit pesanan tidak boleh menghapus jadwal asal");
+  assert.match(detail, /!isShareMode && !isRotated && schedule\.id !== "__unscheduled__"/, "ringkasan keuangan tidak tampil di link publik");
+});

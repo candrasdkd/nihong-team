@@ -41,6 +41,8 @@ export interface Order {
   pelunasanCatatan?: string;
   /** Rincian kalkulator harga; null/absen untuk pesanan yang diisi manual. */
   pricing?: OrderPricing | null;
+  /** Jadwal keberangkatan asal pesanan (diisi saat booking dipindah ke pesanan). */
+  idJadwal?: string;
   createdAt?: any;
   updatedAt?: any;
 }
@@ -129,6 +131,7 @@ export type OrderDoc = {
   pelunasanMetode?: string;
   pelunasanCatatan?: string;
   pricing?: OrderPricing | null;
+  idJadwal?: string;
   createdAt?: any;
   updatedAt?: any;
 };

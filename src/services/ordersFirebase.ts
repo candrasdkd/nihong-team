@@ -19,6 +19,7 @@ import {
   increment,
   getDoc,
   getCountFromServer,
+  documentId,
   writeBatch,
   type Unsubscribe,
   type QueryConstraint,
@@ -83,6 +84,8 @@ function prepareForWrite(
     pelunasanCatatan: raw.pelunasanCatatan ?? "",
     // Rincian kalkulator harga; null berarti harga diisi manual.
     pricing: raw.pricing ?? null,
+    // Jadwal asal pesanan; dipertahankan saat pesanan diedit.
+    idJadwal: String(raw.idJadwal ?? ""),
     updatedAt: serverTimestamp(), // Menggunakan timestamp server untuk audit log
     // createdAt di-set saat create pertama kali
   };
@@ -425,6 +428,25 @@ function toOrderDoc(docSnap: { id: string; data: () => DocumentData }): OrderDoc
 }
 
 /**
+ * Mengambil pesanan milik satu jadwal: yang menyimpan idJadwal, ditambah pesanan
+ * lama hasil booking (dikenali dari convertedOrderId) yang belum punya idJadwal.
+ * Hanya membaca dokumen jadwal tersebut, bukan seluruh koleksi.
+ */
+export async function fetchOrdersForSchedule(scheduleId: string, knownOrderIds: string[] = []) {
+  const byId = new Map<string, OrderDoc>();
+  const snap = await getDocsFromServer(query(ORDERS, where("idJadwal", "==", scheduleId)));
+  snap.docs.forEach((d) => byId.set(d.id, toOrderDoc(d)));
+
+  const missing = [...new Set(knownOrderIds.filter((id) => id && !byId.has(id)))];
+  for (let i = 0; i < missing.length; i += 30) {
+    const chunk = missing.slice(i, i + 30);
+    const res = await getDocsFromServer(query(ORDERS, where(documentId(), "in", chunk)));
+    res.docs.forEach((d) => byId.set(d.id, toOrderDoc(d)));
+  }
+  return [...byId.values()];
+}
+
+/**
  * Menghitung pesanan yang belum punya harga (total tagihan 0), misalnya hasil
  * pindah otomatis booking saat jadwal lewat. Memakai aggregate count, bukan
  * membaca seluruh koleksi.
@@ -551,6 +573,8 @@ export function fromExtended(ui: ExtendedOrder): OrderDoc {
     pelunasanMetode: ui.pelunasanMetode,
     pelunasanCatatan: ui.pelunasanCatatan,
     pricing: ui.pricing ?? null,
+    // Hanya ikut jika diketahui, supaya edit tidak menghapus jadwal asal yang tersimpan.
+    ...(ui.idJadwal !== undefined ? { idJadwal: ui.idJadwal } : {}),
   };
 }
 

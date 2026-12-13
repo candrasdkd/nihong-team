@@ -522,6 +522,7 @@ export function OrderFormModal({
         pelunasanTanggal: (initial as any)?.pelunasanTanggal ?? "",
         pelunasanMetode: (initial as any)?.pelunasanMetode ?? "",
         pelunasanCatatan: (initial as any)?.pelunasanCatatan ?? "",
+        ...(initial?.idJadwal ? { idJadwal: initial.idJadwal } : {}),
         _computed: { unitPriceAtSave: unitPrice },
       };
       await Promise.resolve(onSubmit(payload as Order));

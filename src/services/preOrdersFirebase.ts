@@ -262,6 +262,8 @@ export async function convertPreOrderToOrder(
     // 1. Tulis dokumen Order baru
     transaction.set(newOrderRef, {
       ...orderPayload,
+      // Hubungkan pesanan ke jadwal asalnya untuk ringkasan per keberangkatan.
+      idJadwal: preOrderData.idJadwal || "",
       totalPembayaran, totalKeuntungan, revision: 1,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

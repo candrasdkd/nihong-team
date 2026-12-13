@@ -21,6 +21,7 @@ import {
 import { DepartureSchedule, PreOrder, Customer, PreOrderItem } from "../types";
 import { PreOrderFormModal } from "../components/PreOrder/PreOrderFormModal";
 import { ConvertPreOrderModal } from "../components/PreOrder/ConvertPreOrderModal";
+import { ScheduleOrdersSummary } from "../components/Schedule/ScheduleOrdersSummary";
 import { BookingProductShare } from "../components/PreOrder/BookingProductShare";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { usePreOrderDetail, EditingCell } from "../hooks/usePreOrderDetail";
@@ -1527,6 +1528,13 @@ export function PreOrderDetailPage({
                       </span>
                     </div>
                   </div>
+                )}
+
+                {!isShareMode && !isRotated && schedule.id !== "__unscheduled__" && (
+                  <ScheduleOrdersSummary
+                    scheduleId={schedule.id}
+                    convertedOrderIds={pos.map((po) => po.convertedOrderId || "").filter(Boolean)}
+                  />
                 )}
 
                 <div className={`bg-white border border-slate-200/80 rounded-2xl shadow-sm ${isRotated ? "" : "overflow-hidden"}`}>
