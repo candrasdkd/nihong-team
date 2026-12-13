@@ -48,6 +48,18 @@ function NeedsPriceBadge() {
   );
 }
 
+/** Penanda harga bagasi yang dihitung otomatis; harga barang mungkin belum diisi. */
+function AutoPriceBadge() {
+  return (
+    <span
+      title="Bagasi dihitung otomatis saat jadwal ditutup. Cek harga barang lalu simpan ulang."
+      className="mt-0.5 inline-flex items-center rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 ring-1 ring-sky-200"
+    >
+      Harga otomatis
+    </span>
+  );
+}
+
 // ===== IMAGE PREVIEW MODAL =====
 function ImagePreview({
   src,
@@ -1126,6 +1138,7 @@ function MobileOrderCard({
               {d.currency === "JPY" ? <FlagJP size="sm" /> : <FlagID size="sm" />}
               <span>+{formatCurrency(d.totalKeuntungan, d.currency)}</span>
             </div>
+            {order.pricing?.otomatis && <AutoPriceBadge />}
             </>
             )}
           </div>
@@ -1441,6 +1454,7 @@ function ExpandableRow({
             <>
               <PriceDisplay amount={d.totalPembayaran} currency={d.currency as CurrencyCode} showCurrency size="sm" />
               <OrderPaymentSummary order={order} total={d.totalPembayaran} currency={d.currency} compact compactAlign="right" />
+              {order.pricing?.otomatis && <div><AutoPriceBadge /></div>}
             </>
           )}
         </td>

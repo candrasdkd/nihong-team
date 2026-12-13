@@ -64,6 +64,8 @@ export interface OrderPricing extends PricingInput {
   beratDitagih: number;
   totalYen: number;
   totalRupiahBarang: number;
+  /** True jika dihitung otomatis saat jadwal ditutup; hilang setelah admin menyimpan ulang lewat kalkulator. */
+  otomatis?: boolean;
 }
 
 /** Kebiasaan harga per pelanggan, disimpan di dokumen customer. */
@@ -215,4 +217,56 @@ export function normalizeRoute(value: string | undefined | null): PricingRoute {
 export function needsPriceCheck(order: { hargaJastipMarkup?: unknown; hargaOngkirMarkup?: unknown; totalPembayaran?: unknown }): boolean {
   const total = finite(order.hargaJastipMarkup) + finite(order.hargaOngkirMarkup);
   return total <= 0 && finite(order.totalPembayaran) <= 0;
+}
+
+export interface AutoBookingPricingArgs {
+  rute: string;
+  totalKg: number;
+  itemNames: string[];
+  /** Kebiasaan harga pelanggan dari pesanan terakhirnya. */
+  defaults?: CustomerPricingDefaults;
+  standards: PricingStandards;
+  /** Kurs JPY→IDR hari ini; null jika tidak bisa diambil. */
+  liveRate: number | null;
+  /** Fee jastiper per kg dari jadwal (rupiah). */
+  feeJastiperIdr?: number;
+}
+
+/**
+ * Harga bagasi untuk booking yang dipindah otomatis saat jadwal ditutup.
+ * Memakai tarif standar atau kebiasaan pelanggan; harga barang dibiarkan kosong.
+ * Mengembalikan null jika tarif atau kurs tidak bisa ditentukan, sehingga
+ * pesanan tetap Rp 0 dan ditandai "Cek harga".
+ */
+export function autoBookingPricing(a: AutoBookingPricingArgs): { pricing: OrderPricing; result: PricingResult } | null {
+  const beratTimbang = Math.max(0, finite(a.totalKg));
+  if (beratTimbang <= 0) return null;
+  const d = a.defaults;
+  const arah = normalizeRoute(a.rute);
+  const tarifMode: TariffMode = d?.tarifMode ?? "standar";
+  const tarifCustomYen = finite(d?.tarifCustomYen);
+  if (resolveTariff({ arah, tarifMode, tarifCustomYen }, a.standards) <= 0) return null;
+
+  const live = a.liveRate && a.liveRate > 0 ? a.liveRate : null;
+  const kursMode: RateMode = d?.kursMode ?? "hariIni";
+  const kursTagih =
+    kursMode === "tetap" ? a.standards.kursTetap : kursMode === "custom" ? finite(d?.kursCustom) : live ?? 0;
+  if (kursTagih <= 0) return null;
+
+  const fee = finite(a.feeJastiperIdr);
+  const input: PricingInput = {
+    arah,
+    tarifMode,
+    tarifCustomYen,
+    beratTimbang,
+    pembulatan: d?.pembulatan ?? 0.5,
+    barang: a.itemNames.map((nama) => ({ nama, harga: 0, mataUang: "JPY" as const })),
+    kursMode,
+    kursTagih,
+    kursModal: live ?? kursTagih,
+    tarifModal: fee > 0 ? fee : finite(d?.tarifModal),
+    tarifModalMataUang: fee > 0 ? "IDR" : d?.tarifModalMataUang ?? "IDR",
+  };
+  const result = computePricing(input, a.standards);
+  return { pricing: { ...buildOrderPricing(input, result), otomatis: true }, result };
 }

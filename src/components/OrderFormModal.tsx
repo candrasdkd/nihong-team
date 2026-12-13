@@ -294,7 +294,9 @@ export function OrderFormModal({
     savedPricing?.kursMode === "custom" ? savedPricing.kursTagih : initialCustomer?.pricingDefaults?.kursCustom || 0
   );
   const [habitText, setHabitText] = useState<string | undefined>(() =>
-    !initial?.id && initialCustomer?.pricingDefaults ? describeDefaults(initialCustomer.pricingDefaults) : undefined
+    savedPricing?.otomatis
+      ? "Biaya bagasi dihitung otomatis saat jadwal ditutup. Isi harga barang jika ada, lalu simpan."
+      : !initial?.id && initialCustomer?.pricingDefaults ? describeDefaults(initialCustomer.pricingDefaults) : undefined
   );
 
   const hasLiveRate = liveRate !== null && liveRateAt !== null;

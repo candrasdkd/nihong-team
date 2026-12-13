@@ -24,6 +24,8 @@ import {
 import { db } from "../lib/firebase";
 import { PreOrder, PreOrderItem, PreOrderStatus } from "../types";
 import { storeDb } from "./nihongStoreFirebase";
+import { autoBookingPricing, readPricingStandards, type CustomerPricingDefaults } from "../utils/orderPricing";
+import { getJpyIdrRate } from "../hooks/useExchangeRate";
 
 const COL = "pre_orders";
 
@@ -355,10 +357,12 @@ export async function checkAndProcessExpiredSchedules() {
   // 🔒 Distributed Lock: Pastikan hanya berjalan sekali sehari di seluruh perangkat admin
   const cronRef = doc(db, "settings", "global");
   let shouldRun = false;
+  let settingsData: Record<string, unknown> = {};
 
   await runTransaction(db, async (transaction) => {
     const cronSnap = await transaction.get(cronRef);
     const data = cronSnap.exists() ? cronSnap.data() : {};
+    settingsData = data;
 
     if (data.lastCronRunDate !== todayYmd) {
       shouldRun = true;
@@ -387,9 +391,14 @@ export async function checkAndProcessExpiredSchedules() {
 
   let closedCount = 0;
   let convertedCount = 0;
+  const standards = readPricingStandards(settingsData);
+  // Kurs hanya diambil sekali, dan hanya jika ada booking yang perlu dihitung.
+  let ratePromise: Promise<number | null> | null = null;
+  const getRate = () => (ratePromise ??= getJpyIdrRate());
 
   for (const schDoc of schedulesSnap.docs) {
     const schId = schDoc.id;
+    const feeJastiperIdr = Number(schDoc.data().hargaFeeJastiper) || 0;
 
     // Tutup jadwal
     await updateDoc(doc(db, "departure_schedules", schId), {
@@ -412,6 +421,29 @@ export async function checkAndProcessExpiredSchedules() {
       const poData = poDoc.data() as PreOrder;
       const namaBarang = poData.items.map((i) => i.namaBarang).join("\n");
 
+      // Hitung biaya bagasi dari tarif standar / kebiasaan pelanggan. Jika gagal,
+      // pesanan tetap Rp 0 dan muncul sebagai "Cek harga".
+      let auto: ReturnType<typeof autoBookingPricing> = null;
+      try {
+        let defaults: CustomerPricingDefaults | undefined;
+        if (poData.idPelanggan) {
+          const custSnap = await getDoc(doc(db, "customer", poData.idPelanggan));
+          defaults = custSnap.exists() ? (custSnap.data().pricingDefaults as CustomerPricingDefaults | undefined) : undefined;
+        }
+        auto = autoBookingPricing({
+          rute: poData.rute,
+          totalKg: poData.totalKg,
+          itemNames: poData.items.map((i) => i.namaBarang).filter(Boolean),
+          defaults,
+          standards,
+          // Kurs hari ini juga dipakai sebagai kurs modal (untung kurs).
+          liveRate: await getRate(),
+          feeJastiperIdr,
+        });
+      } catch (err) {
+        console.warn("[Auto-Close] Gagal menghitung harga otomatis:", err);
+      }
+
       await convertPreOrderToOrder(poId, {
         no: `PO-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         tanggal: todayYmd,
@@ -422,12 +454,14 @@ export async function checkAndProcessExpiredSchedules() {
         pengiriman: poData.rute,
         jumlahKg: poData.totalKg,
         kgCeil: Math.ceil(poData.totalKg),
-        hargaJastip: 0,
-        hargaJastipMarkup: 0,
-        hargaOngkir: 0,
-        hargaOngkirMarkup: 0,
-        totalPembayaran: 0,
-        totalKeuntungan: 0,
+        hargaJastip: auto?.result.hargaJastip ?? 0,
+        hargaJastipMarkup: auto?.result.hargaJastipMarkup ?? 0,
+        hargaOngkir: auto?.result.hargaOngkir ?? 0,
+        hargaOngkirMarkup: auto?.result.hargaOngkirMarkup ?? 0,
+        totalPembayaran: auto?.result.total ?? 0,
+        totalKeuntungan: auto?.result.untung ?? 0,
+        tipeNominal: "IDR",
+        pricing: auto?.pricing ?? null,
         status: "Belum Membayar",
         catatan: poData.catatan || "",
       });

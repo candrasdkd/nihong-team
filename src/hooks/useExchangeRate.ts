@@ -7,6 +7,31 @@ const SOURCE_TIME_KEY = "jastip_exchange_rate_source_time";
 // 1 jam cache, supaya pemantauan yen murah tetap cukup segar
 const CACHE_DURATION = 60 * 60 * 1000;
 
+/**
+ * Kurs JPY→IDR untuk proses di luar komponen (mis. pindah otomatis booking).
+ * Memakai cache yang sama dengan hook; null jika tidak ada kurs sama sekali,
+ * supaya pemanggil tidak menagih dengan kurs tebakan.
+ */
+export async function getJpyIdrRate(): Promise<number | null> {
+  const cachedRate = Number(localStorage.getItem(CACHE_KEY));
+  const cachedTime = Number(localStorage.getItem(CACHE_TIME_KEY));
+  if (cachedRate > 0 && Date.now() - cachedTime <= CACHE_DURATION) return cachedRate;
+  try {
+    const res = await fetch("https://api.exchangerate-api.com/v4/latest/JPY");
+    if (!res.ok) throw new Error("Gagal mengambil kurs");
+    const data = await res.json();
+    const idrRate = Number(data.rates?.IDR);
+    if (!(idrRate > 0)) throw new Error("Mata uang IDR tidak ditemukan");
+    const sourceMs = typeof data.time_last_updated === "number" ? data.time_last_updated * 1000 : Date.now();
+    localStorage.setItem(CACHE_KEY, String(idrRate));
+    localStorage.setItem(CACHE_TIME_KEY, String(Date.now()));
+    localStorage.setItem(SOURCE_TIME_KEY, String(sourceMs));
+    return idrRate;
+  } catch {
+    return cachedRate > 0 ? cachedRate : null;
+  }
+}
+
 export function useExchangeRate() {
   const [rate, setRate] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);

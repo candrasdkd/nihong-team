@@ -134,3 +134,51 @@ test("menu membuka pengaturan tarif dan kurs standar", async () => {
   assert.match(menu, /<PricingSettingsModal/);
   assert.match(modal, /updateSettings\(\{ tarifJepangIndo, tarifIndoJepang, kursTetap \}\)/);
 });
+
+test("booking pindah otomatis: bagasi dihitung dari tarif standar dan kurs hari ini", () => {
+  const out = mod.autoBookingPricing({
+    rute: "Jepang → Indonesia", totalKg: 6.3, itemNames: ["Sepatu", ""],
+    standards: S, liveRate: 110, feeJastiperIdr: 50000,
+  });
+  // 6,3 kg → 6,5 kg × ¥1.400 × 110 = Rp 1.001.000; modal 6,5 × Rp 50.000
+  assert.equal(out.result.total, 1001000);
+  assert.equal(out.result.hargaOngkir, 325000);
+  assert.equal(out.result.untung, 676000);
+  assert.equal(out.pricing.otomatis, true);
+  assert.equal(out.pricing.arah, "JEPANG - INDO");
+  assert.deepEqual(out.pricing.barang, [{ nama: "Sepatu", harga: 0, mataUang: "JPY" }]);
+});
+
+test("booking pindah otomatis mengikuti kebiasaan pelanggan", () => {
+  const out = mod.autoBookingPricing({
+    rute: "Indonesia → Jepang", totalKg: 2.2, itemNames: [],
+    defaults: { pembulatan: 1, kursMode: "custom", kursCustom: 115, tarifMode: "custom", tarifCustomYen: 1000, tarifModal: 300, tarifModalMataUang: "JPY" },
+    standards: S, liveRate: 110,
+  });
+  // 2,2 → 3 kg × ¥1.000 × 115; modal 3 × ¥300 × 110
+  assert.equal(out.result.total, 345000);
+  assert.equal(out.result.hargaOngkir, 99000);
+  assert.equal(out.pricing.kursModal, 110);
+});
+
+test("booking pindah otomatis tetap Rp 0 jika tarif atau kurs tidak diketahui", () => {
+  assert.equal(mod.autoBookingPricing({ rute: "Jepang → Indonesia", totalKg: 3, itemNames: [], standards: S, liveRate: null }), null);
+  assert.equal(mod.autoBookingPricing({ rute: "Korea", totalKg: 3, itemNames: [], standards: S, liveRate: 110 }), null);
+  assert.equal(mod.autoBookingPricing({ rute: "Jepang → Indonesia", totalKg: 0, itemNames: [], standards: S, liveRate: 110 }), null);
+  const tetap = mod.autoBookingPricing({
+    rute: "Jepang → Indonesia", totalKg: 1, itemNames: [],
+    defaults: { pembulatan: 0, kursMode: "tetap", tarifMode: "standar" }, standards: S, liveRate: null,
+  });
+  assert.equal(tetap.result.total, 161000);
+});
+
+test("pindah otomatis memakai harga otomatis dan menandainya di daftar", async () => {
+  const [svc, page] = await Promise.all([
+    readFile(new URL("../src/services/preOrdersFirebase.ts", import.meta.url), "utf8"),
+    readFile(new URL("../src/pages/OrdersPage.tsx", import.meta.url), "utf8"),
+  ]);
+  assert.match(svc, /auto = autoBookingPricing\(/);
+  assert.match(svc, /totalPembayaran: auto\?\.result\.total \?\? 0/);
+  assert.match(svc, /pricing: auto\?\.pricing \?\? null/);
+  assert.match(page, /order\.pricing\?\.otomatis && <AutoPriceBadge \/>/);
+});
