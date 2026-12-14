@@ -39,3 +39,6 @@ dev-dist
 *.njsproj
 *.sln
 *.sw?
+
+# Claude Code (konfigurasi lokal per mesin)
+.claude/

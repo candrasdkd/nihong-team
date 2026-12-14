@@ -9,6 +9,7 @@ import {
   updateSchedule,
   deleteSchedule,
 } from "../services/schedulesFirebase";
+import { todayStr } from "../utils/date";
 import { listenJastipers } from "../services/jastipersFirebase";
 
 export const SCHEDULE_PAGE_SIZE = 15;
@@ -133,11 +134,11 @@ export function useSchedules(showToast?: (message: string, type: "success" | "er
   // Keep the existing behavior that automatically closes expired open schedules,
   // but only for documents already fetched for this page/search.
   useEffect(() => {
-    const todayStr = new Date().toLocaleDateString("en-CA");
+    const today = todayStr();
     const rowsToCheck = searchResults ?? schedules;
     const expired = rowsToCheck.filter((schedule) =>
       schedule.status === "Open"
-      && schedule.tanggalBerangkat < todayStr
+      && schedule.tanggalBerangkat < today
       && !closingIdsRef.current.has(schedule.id),
     );
     if (!expired.length) return;

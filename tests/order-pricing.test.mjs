@@ -245,3 +245,21 @@ test("kurs jastiper tersambung dari jadwal ke kalkulator", async () => {
   assert.match(form, /calc\.kursJastiperMode === "custom" \? kursJastiperCustom : jastiperTodayRate \|\| kursTagih/);
   assert.match(calc, /aria-label="Kurs jastiper"/);
 });
+
+test("compute dan computeDerived memakai rumus yang sama", () => {
+  const order = { jumlahKg: 2.3, hargaJastip: 10, hargaJastipMarkup: 50, hargaOngkirMarkup: 100, tipeNominal: "JPY" };
+  const derived = mod.computeDerived(order, 1000);
+  assert.deepEqual(mod.compute(order, 1000), {
+    kg: 2.5,
+    baseOngkir: 2500,
+    baseJastip: 10,
+    jastipMarkup: 50,
+    ongkirMarkup: 100,
+    totalPembayaran: 150,
+    totalKeuntungan: 150 - 2510,
+    currency: "JPY",
+  });
+  assert.equal(derived.kgCeil, 2.5);
+  assert.equal(mod.compute({ ...order, tipeNominal: undefined, hargaOngkir: 0 }, 1000).baseOngkir, 0);
+  assert.equal(mod.compute({}, 1000).currency, "IDR");
+});

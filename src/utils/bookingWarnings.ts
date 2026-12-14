@@ -5,19 +5,7 @@
  * Peringatan tidak memblokir; admin tetap bisa menyimpan setelah konfirmasi.
  */
 
-import { MONTHS_ID_LONG } from "./format";
-
-/** Memformat YYYY-MM-DD menjadi "25 September 2026" tanpa risiko geser zona waktu. */
-export function formatLongDate(ymd: string | undefined | null): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || "").trim());
-  if (!m) return String(ymd || "-");
-  const month = MONTHS_ID_LONG[Number(m[2]) - 1];
-  return month ? `${Number(m[3])} ${month} ${m[1]}` : String(ymd);
-}
-
-export function localYmd(date = new Date()): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+import { formatLongDateId, todayStr } from "./date";
 
 /**
  * Label sisa kapasitas jadwal. Saat booking melebihi kapasitas, tampilkan
@@ -73,7 +61,7 @@ export interface BookingWarningInput {
 export function getBookingWarnings(input: BookingWarningInput): string[] {
   const { schedule, totalKg } = input;
   const warnings: string[] = [];
-  const today = input.today || localYmd();
+  const today = input.today || todayStr();
 
   if (schedule.status === "Closed") {
     warnings.push("Jadwal ini sudah ditutup.");
@@ -81,7 +69,7 @@ export function getBookingWarnings(input: BookingWarningInput): string[] {
 
   const lastDrop = String(schedule.tanggalLastDrop || "");
   if (input.isNewOnSchedule && /^\d{4}-\d{2}-\d{2}$/.test(lastDrop) && today > lastDrop) {
-    warnings.push(`Sudah lewat last drop (${formatLongDate(lastDrop)}).`);
+    warnings.push(`Sudah lewat last drop (${formatLongDateId(lastDrop)}).`);
   }
 
   const slot = Number(schedule.slotBeratKg) || 0;

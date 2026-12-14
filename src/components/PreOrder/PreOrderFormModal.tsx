@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 
 import { ShoppingBag, Plus, X, ChevronDown, AlertTriangle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { formatLongDate, getBookingWarnings } from "../../utils/bookingWarnings";
+import { getBookingWarnings } from "../../utils/bookingWarnings";
+import { formatLongDateId } from "../../utils/date";
 import { PreOrder, PreOrderItem, PreOrderStatus, DepartureSchedule, Customer } from "../../types";
 import { formatIDR, formatDate, compareDepartureDates } from "../../utils/format";
 import { Button } from "../ui/Button";
@@ -544,7 +545,7 @@ export function PreOrderFormModal({
                   )}
                   {selectedSchedule && (
                     <div className="flex items-center gap-1.5 text-[9px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-lg select-none">
-                      <span className="text-blue-600">📅 Last Drop: {formatLongDate(selectedSchedule.tanggalLastDrop)}</span>
+                      <span className="text-blue-600">📅 Last Drop: {formatLongDateId(selectedSchedule.tanggalLastDrop)}</span>
                     </div>
                   )}
                 </div>
@@ -809,7 +810,7 @@ export function PreOrderFormModal({
                 {selectedSchedule && (
                   <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-3 py-2 rounded-xl mt-2 select-none">
                     <span className="text-blue-600 font-extrabold flex items-center gap-1">
-                      📅 Last Drop: {formatLongDate(selectedSchedule.tanggalLastDrop)}
+                      📅 Last Drop: {formatLongDateId(selectedSchedule.tanggalLastDrop)}
                     </span>
                     {selectedSchedule.catatan && (
                       <span className="text-slate-400 italic font-medium truncate max-w-[200px]" title={selectedSchedule.catatan}>

@@ -301,7 +301,12 @@ export function ceilKg(jumlahKg?: number) {
   return Math.ceil(Number(jumlahKg ?? 0) * 2) / 2;
 }
 
-export function computeDerived(input: Partial<OrderDoc>, unitPrice: number) {
+/** Field harga yang dibutuhkan kalkulasi; dipakai OrderDoc mentah maupun ExtendedOrder. */
+type PricingFields = Partial<
+  Pick<OrderDoc, "jumlahKg" | "hargaOngkir" | "hargaJastip" | "hargaJastipMarkup" | "hargaOngkirMarkup">
+>;
+
+export function computeDerived(input: PricingFields, unitPrice: number) {
   const kgCeil = ceilKg(input.jumlahKg);
   const baseOngkir =
     typeof input.hargaOngkir === "number"
@@ -324,29 +329,9 @@ export function computeDerived(input: Partial<OrderDoc>, unitPrice: number) {
   };
 }
 
+/** Rincian harga satu pesanan untuk tampilan/laporan (sama dengan computeDerived + mata uang). */
 export const compute = (o: ExtendedOrder, unitPrice: number) => {
-  const kg = Math.ceil(Number(o.jumlahKg ?? 0) * 2) / 2;
+  const { kgCeil, ...derived } = computeDerived(o, unitPrice);
   // Ambil currency dari order, default ke IDR jika tidak ada
-  const currency = o.tipeNominal || "IDR";
-
-  const baseOngkir =
-    typeof o.hargaOngkir === "number" ? o.hargaOngkir : kg * unitPrice;
-  const jastipMarkup = Number(o.hargaJastipMarkup ?? 0);
-  const baseJastip = Number(o.hargaJastip ?? 0);
-  const ongkirMarkup = Number(o.hargaOngkirMarkup ?? 0);
-
-  const totalPembayaran = jastipMarkup + ongkirMarkup;
-  const totalKeuntungan =
-    jastipMarkup + ongkirMarkup - (baseOngkir + baseJastip);
-
-  return {
-    kg,
-    baseJastip,
-    jastipMarkup,
-    baseOngkir,
-    ongkirMarkup,
-    totalPembayaran,
-    totalKeuntungan,
-    currency,
-  };
+  return { kg: kgCeil, ...derived, currency: o.tipeNominal || "IDR" };
 };

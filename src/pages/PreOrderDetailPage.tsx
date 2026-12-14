@@ -42,6 +42,9 @@ import { CustomerDropdownCell } from "../components/PreOrder/CustomerDropdownCel
 import { ItemsEditModal } from "../components/PreOrder/ItemsEditModal";
 import { PrintReviewMessage } from "../components/PreOrder/PrintReviewMessage";
 
+/** Ukuran huruf dasar tabel booking (px); dipakai lewat CSS var --table-fs. */
+const TABLE_FONT_SIZE_PX = 10;
+
 // ─── Props ───────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -130,7 +133,6 @@ export function PreOrderDetailPage({
     propIsRotated,
     onToggleRotate,
   );
-  const [tableFontSize, setTableFontSize] = useState<number>(10);
   const [customerPickPO, setCustomerPickPO] = useState<PreOrder | null>(null);
   const {
     columnWidths,
@@ -371,7 +373,7 @@ export function PreOrderDetailPage({
                   <div className={isRotated ? "w-full" : "overflow-x-auto w-full"}>
                     <table
                       style={{
-                        "--table-fs": `${tableFontSize}px`,
+                        "--table-fs": `${TABLE_FONT_SIZE_PX}px`,
                         fontSize: "var(--table-fs)",
                         width: isRotated ? "100%" : `${tableWidth}px`,
                         minWidth: isRotated ? 0 : "100%",

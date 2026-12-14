@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
+import { ledgerHarness } from "./helpers/ledger-harness.mjs";
 
 async function load(path, replace = (s) => s) {
   const source = replace(await readFile(new URL(path, import.meta.url), "utf8"));
@@ -9,9 +10,13 @@ async function load(path, replace = (s) => s) {
   return import(`data:text/javascript,${encodeURIComponent(js)}`);
 }
 
-const formatJs = ts.transpileModule(await readFile(new URL("../src/utils/format.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const w = await load("../src/utils/bookingWarnings.ts", (s) => s
-  .replace(/from "\.\/format"/, `from "data:text/javascript,${encodeURIComponent(formatJs)}"`));
+// bookingWarnings mengimpor ./date (dan ./format); harness memuat import relatif itu.
+// Objek dari vm punya prototype berbeda; samakan agar deepEqual bisa membandingkan.
+const toPlain = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+const w = Object.fromEntries(
+  Object.entries(ledgerHarness().load("src/utils/bookingWarnings.ts"))
+    .map(([name, fn]) => [name, typeof fn === "function" ? (...args) => toPlain(fn(...args)) : fn]),
+);
 const pricingJs = ts.transpileModule(await readFile(new URL("../src/utils/orderPricing.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const paymentJs = ts.transpileModule(await readFile(new URL("../src/utils/payment.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const toUrl = (js) => `data:text/javascript,${encodeURIComponent(js)}`;
@@ -22,8 +27,8 @@ const summary = await load("../src/utils/scheduleSummary.ts", (s) => s
 const schedule = { status: "Open", slotBeratKg: 50, beratTerpakai: 45, tanggalLastDrop: "2026-12-20" };
 
 test("tanggal panjang bahasa Indonesia tanpa geser zona waktu", () => {
-  assert.equal(w.formatLongDate("2026-09-25"), "25 September 2026");
-  assert.equal(w.formatLongDate(""), "-");
+  assert.equal(w.getBookingWarnings({ schedule, totalKg: 0, isNewOnSchedule: true, today: "2026-12-21" })
+    .some((x) => x.includes("20 Desember 2026")), true, "last drop memakai nama bulan penuh");
 });
 
 test("label kapasitas menampilkan kelebihan, bukan Sisa 0", () => {
