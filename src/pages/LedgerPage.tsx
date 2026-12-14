@@ -27,7 +27,6 @@ import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { useCapitalAdvance } from "../hooks/useCapitalAdvance";
 import { CapitalAdvanceTracker } from "../components/Capital/CapitalAdvanceTracker";
 import { formatLongDateId } from "../utils/date";
-import { FAB_COLOR_CLASS } from "../utils/constants";
 import {
   Search,
   Filter,
@@ -689,7 +688,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
       {!loading && !error && filtered.length > 0 && (
         <button
           onClick={handleShareReport}
-          className="sm:hidden fixed bottom-52 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
+          className="sm:hidden fixed bottom-36 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
           title="Bagikan Laporan"
         >
           <Share2 className="w-5 h-5 text-brand-navy" />
@@ -700,21 +699,14 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
       {!loading && !error && filtered.length > 0 && (
         <button
           onClick={handleExport}
-          className="sm:hidden fixed bottom-36 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
+          className="sm:hidden fixed bottom-[88px] right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
           title="Export Excel"
         >
           <Download className="w-5 h-5 text-emerald-600" />
         </button>
       )}
 
-      {/* Mobile Floating Action Button */}
-      <button
-        onClick={() => setShowForm({ open: true, editing: null })}
-        aria-label="Tambah Transaksi"
-        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-35 ${FAB_COLOR_CLASS}`}
-      >
-        <Plus className="w-6 h-6" />
-      </button>
+      {/* Tombol tambah versi ponsel ada di menu + oranye (BottomTabBar), tidak diduplikasi di halaman. */}
 
       {/* Selection Summary Bar (Premium Floating Action Dock) */}
       <AnimatePresence>
