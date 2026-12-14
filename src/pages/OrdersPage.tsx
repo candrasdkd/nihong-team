@@ -632,7 +632,6 @@ export function OrdersPage({
           initial={editing || undefined}
           onClose={() => setShowForm(false)}
           onSubmit={handleSubmitOrder}
-          unitPrice={unitPrice}
         />
       )}
 

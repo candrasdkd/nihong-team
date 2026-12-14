@@ -80,10 +80,7 @@ export function useOrders({ customers, unitPrice, showToast }: UseOrdersProps) {
     });
   };
 
-  // `any` sementara: form mengirim `Order` (types.ts), sedangkan fromExtended menerima
-  // ExtendedOrder versi ordersFirebase (OrderDoc + total). Dua tipe ini perlu disatukan dulu.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleSubmitOrder = async (val: any) => {
+  const handleSubmitOrder = async (val: ExtendedOrder) => {
     try {
       const dto = fromExtended(val);
       if (editing?.id) {

@@ -22,7 +22,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { OrderDoc, OrderStatus, SubscribeOpts } from "../types";
+import { ExtendedOrder, OrderDoc, OrderStatus, SubscribeOpts } from "../types";
 import { endOfMonth, normalizeTanggalString, startOfMonth, toInputDate } from "../utils/date";
 import { computeDerived } from "../utils/orderPricing";
 
@@ -500,12 +500,6 @@ export async function fetchOrders(filters: OrdersPageFilters = {}) {
 
 /* ===================== ADAPTERS & MIGRATIONS ===================== */
 
-// Tipe data pesanan tambahan untuk keperluan render UI
-export type ExtendedOrder = OrderDoc & {
-  tanggal?: string;
-  namaPelanggan?: string;
-};
-
 export function toExtended(doc: OrderDoc): ExtendedOrder {
   let status = doc.status;
   // Status lama yang masih tersimpan di sebagian dokumen.
@@ -520,7 +514,8 @@ export function toExtended(doc: OrderDoc): ExtendedOrder {
   };
 }
 
-export function fromExtended(ui: ExtendedOrder): OrderDoc {
+/** Data form/UI → field pesanan untuk createOrder/updateOrder (total dihitung ulang saat menulis). */
+export function fromExtended(ui: ExtendedOrder): Partial<OrderDoc> {
   return {
     id: ui.id,
     revision: ui.revision,
@@ -539,7 +534,7 @@ export function fromExtended(ui: ExtendedOrder): OrderDoc {
     hargaOngkirMarkup: ui.hargaOngkirMarkup,
     totalPembayaran: ui.totalPembayaran,
     totalKeuntungan: ui.totalKeuntungan,
-    status: ui.status as OrderStatus,
+    status: ui.status,
     catatan: ui.catatan,
     tipeNominal: ui.tipeNominal,
     imageUrl: ui.imageUrl,

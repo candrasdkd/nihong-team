@@ -123,7 +123,7 @@ test("form pesanan, pindah booking, penyimpanan, dan invoice memakai rincian kal
   assert.match(form, /<OrderPriceCalculator/);
   assert.match(form, /pricing: buildOrderPricing\(pricingInput, pricingResult\)/);
   assert.match(form, /pricing: null/, "mode manual harus menghapus rincian lama");
-  assert.match(form, /initial\?\.id && !savedPricing && !needsPriceCheck\(initial as any\) \? "manual" : "kalkulator"/, "pesanan lama tetap manual, pesanan Rp 0 dibuka di kalkulator");
+  assert.match(form, /initial\?\.id && !savedPricing && !needsPriceCheck\(initial\) \? "manual" : "kalkulator"/, "pesanan lama tetap manual, pesanan Rp 0 dibuka di kalkulator");
   assert.match(form, /pricingDefaults: pricingDefaultsFrom\(pricingInput\)/);
   assert.match(convert, /<OrderFormModal/);
   assert.doesNotMatch(convert, /hargaJastipMarkup: 0/, "pindah booking tidak boleh membuat pesanan Rp 0");

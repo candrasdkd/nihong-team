@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Customer, Order } from "../../types";
+import { Customer, ExtendedOrder, OrderStatus } from "../../types";
 import { resolveOrderCustomer } from "../../utils/orders";
 import { todayStr } from "../../utils/date";
 import { Input } from "../ui/Input";
@@ -97,30 +97,32 @@ function describeDefaults(d: CustomerPricingDefaults): string {
   return `Mengikuti pesanan terakhir pelanggan ini: ${parts.join(", ")}.`;
 }
 
-const num = (v: any) => {
+const num = (v: unknown) => {
   const n = parseFloat(String(v));
   return Number.isFinite(n) ? n : 0;
 };
+
+/** Field dari versi awal aplikasi yang mungkin masih ada di dokumen pesanan lama. */
+type LegacyOrderFields = { currency?: string; hargaJastipManual?: number };
 
 export function OrderFormModal({
   customers,
   initial,
   onClose,
   onSubmit,
-  unitPrice,
   prefill,
   title,
   submitLabel,
 }: {
   customers: Customer[];
-  initial?: Order;
+  initial?: ExtendedOrder;
   onClose: () => void;
-  onSubmit: (order: Order) => void | Promise<void>;
-  unitPrice: number;
+  onSubmit: (order: ExtendedOrder) => void | Promise<void>;
   prefill?: OrderFormPrefill;
   title?: string;
   submitLabel?: string;
 }) {
+  const legacy = initial as (ExtendedOrder & LegacyOrderFields) | undefined;
   const { pricingStandards: currentStandards } = useSettings();
   const { rate: liveRate, updatedAt: liveRateAt } = useExchangeRate();
   const savedPricing = initial?.pricing || null;
@@ -154,9 +156,10 @@ export function OrderFormModal({
   };
 
   // State Mata Uang
-  const [currency, setCurrency] = useState<"IDR" | "JPY">(
-    (initial as any)?.currency || (initial as any)?.tipeNominal || "IDR"
-  );
+  const [currency, setCurrency] = useState<"IDR" | "JPY">(() => {
+    const saved = legacy?.currency || initial?.tipeNominal;
+    return saved === "JPY" ? "JPY" : "IDR";
+  });
 
   // State Form Utama
   const [no] = useState(initial?.no || `ORD-${new Date().getTime()}`);
@@ -207,13 +210,13 @@ export function OrderFormModal({
   };
 
   const [pengiriman, setPengiriman] = useState<string>(() => {
-    const raw = (initial as any)?.pengiriman || prefill?.pengiriman || "INDO - JEPANG";
+    const raw = initial?.pengiriman || prefill?.pengiriman || "INDO - JEPANG";
     const route = normalizeRoute(raw);
     return route === "Lainnya" ? raw : route;
   });
 
   const [routeOption, setRouteOption] = useState<"INDO - JEPANG" | "JEPANG - INDO" | "Lainnya">(() =>
-    normalizeRoute((initial as any)?.pengiriman || prefill?.pengiriman || "INDO - JEPANG")
+    normalizeRoute(initial?.pengiriman || prefill?.pengiriman || "INDO - JEPANG")
   );
 
   const handleRouteChange = (option: "INDO - JEPANG" | "JEPANG - INDO" | "Lainnya") => {
@@ -227,32 +230,28 @@ export function OrderFormModal({
     }
   };
 
-  const [catatan, setCatatan] = useState<string>((initial as any)?.catatan || prefill?.catatan || "");
-  const [status, setStatus] = useState<string>(
-    (initial?.status as any) || "Belum Membayar"
-  );
-  const [imageUrls, setImageUrls] = useState<string[]>(
-    Array.isArray((initial as any)?.imageUrl)
-      ? (initial as any).imageUrl
-      : (initial as any)?.imageUrl
-        ? [(initial as any).imageUrl]
-        : []
-  );
+  const [catatan, setCatatan] = useState<string>(initial?.catatan || prefill?.catatan || "");
+  const [status, setStatus] = useState<OrderStatus>(initial?.status || "Belum Membayar");
+  const [imageUrls, setImageUrls] = useState<string[]>(() => {
+    const saved = initial?.imageUrl;
+    if (Array.isArray(saved)) return saved;
+    return saved ? [saved] : [];
+  });
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // State Harga
   const [hargaJastipManual, setHargaJastipManual] = useState<number>(
-    Number((initial as any)?.hargaJastipManual ?? (initial as any)?.hargaJastip ?? 0)
+    Number(legacy?.hargaJastipManual ?? initial?.hargaJastip ?? 0)
   );
   const [hargaJastipMarkup, setHargaJastipMarkup] = useState<number>(
-    Number((initial as any)?.hargaJastipMarkup ?? 0)
+    Number(initial?.hargaJastipMarkup ?? 0)
   );
   const [hargaOngkir, setHargaOngkir] = useState<number>(
-    (initial as any)?.hargaOngkir ?? 0
+    initial?.hargaOngkir ?? 0
   );
   const [hargaOngkirMarkup, setHargaOngkirMarkup] = useState<number>(
-    Number((initial as any)?.hargaOngkirMarkup ?? 0)
+    Number(initial?.hargaOngkirMarkup ?? 0)
   );
 
   // Multiple Item Names State
@@ -268,7 +267,7 @@ export function OrderFormModal({
   // Pesanan lama yang belum punya rincian tetap dibuka dalam mode manual agar angkanya tidak berubah.
   // Pesanan tanpa harga (Rp 0, mis. hasil pindah otomatis booking) langsung dibuka di kalkulator.
   const [priceMode, setPriceMode] = useState<PriceMode>(
-    initial?.id && !savedPricing && !needsPriceCheck(initial as any) ? "manual" : "kalkulator"
+    initial?.id && !savedPricing && !needsPriceCheck(initial) ? "manual" : "kalkulator"
   );
   const initialCustomer = customers.find((c) => c.id === idPelanggan);
   const [calc, setCalc] = useState<CalcState>(() => {
@@ -418,8 +417,8 @@ export function OrderFormModal({
     setIsUploading(true);
     try {
       const compressedBlob = await compressImage(file);
-      const cloudName = (import.meta as any).env.VITE_CLOUDINARY_CLOUD_NAME;
-      const uploadPreset = (import.meta as any).env.VITE_CLOUDINARY_UPLOAD_PRESET;
+      const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+      const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
       if (!cloudName || !uploadPreset || cloudName === "your_cloud_name") {
         alert("Konfigurasi Cloudinary belum lengkap di .env");
@@ -518,7 +517,7 @@ export function OrderFormModal({
             pricing: null,
           };
 
-      const payload: any = {
+      const payload: ExtendedOrder = {
         id: initial?.id || crypto.randomUUID(),
         no,
         namaBarang: combinedNamaBarang,
@@ -534,18 +533,17 @@ export function OrderFormModal({
         ...priced,
         kgCeil: ceilKg,
         imageUrl: imageUrls,
-        dpNominal: (initial as any)?.dpNominal ?? 0,
-        dpTanggal: (initial as any)?.dpTanggal ?? "",
-        dpMetode: (initial as any)?.dpMetode ?? "",
-        dpCatatan: (initial as any)?.dpCatatan ?? "",
-        pelunasanNominal: (initial as any)?.pelunasanNominal ?? 0,
-        pelunasanTanggal: (initial as any)?.pelunasanTanggal ?? "",
-        pelunasanMetode: (initial as any)?.pelunasanMetode ?? "",
-        pelunasanCatatan: (initial as any)?.pelunasanCatatan ?? "",
+        dpNominal: initial?.dpNominal ?? 0,
+        dpTanggal: initial?.dpTanggal ?? "",
+        dpMetode: initial?.dpMetode ?? "",
+        dpCatatan: initial?.dpCatatan ?? "",
+        pelunasanNominal: initial?.pelunasanNominal ?? 0,
+        pelunasanTanggal: initial?.pelunasanTanggal ?? "",
+        pelunasanMetode: initial?.pelunasanMetode ?? "",
+        pelunasanCatatan: initial?.pelunasanCatatan ?? "",
         ...(initial?.idJadwal ? { idJadwal: initial.idJadwal } : {}),
-        _computed: { unitPriceAtSave: unitPrice },
       };
-      await Promise.resolve(onSubmit(payload as Order));
+      await Promise.resolve(onSubmit(payload));
       if (useCalc && idPelanggan) {
         // Simpan kebiasaan harga pelanggan; gagal di sini tidak membatalkan pesanan.
         updateCustomer(idPelanggan, { pricingDefaults: pricingDefaultsFrom(pricingInput) }).catch((err) =>
@@ -750,7 +748,7 @@ export function OrderFormModal({
                     <div className="flex-1">
                       <Select
                         value={status}
-                        onChange={(e) => setStatus(e.target.value)}
+                        onChange={(e) => setStatus(e.target.value as OrderStatus)}
                         className={getInputClass()}
                       >
                         {ORDER_STATUSES.map((s) => (

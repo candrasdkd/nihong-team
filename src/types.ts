@@ -96,6 +96,11 @@ export type SubscribeOpts = {
   limit?: number | null; // default 250; null explicitly requests the complete result
 };
 // ===== Type Definitions =====
+/**
+ * Pesanan seperti yang dipakai UI dan dikirim form pesanan: Order + rincian harga.
+ * Total (kgCeil, totalPembayaran, totalKeuntungan) ikut terbaca dari Firestore, tetapi
+ * saat menyimpan selalu dihitung ulang oleh ordersFirebase (computeDerived).
+ */
 export type ExtendedOrder = Order &
   Partial<{
     pengiriman: string;
@@ -105,6 +110,9 @@ export type ExtendedOrder = Order &
     hargaOngkir: number;
     hargaOngkirMarkup: number;
     tipeNominal: string;
+    kgCeil: number;
+    totalPembayaran: number;
+    totalKeuntungan: number;
   }>;
 
 export type OrderDoc = {
@@ -128,7 +136,8 @@ export type OrderDoc = {
   status: OrderStatus;
   tipeNominal?: string;
   catatan?: string;
-  imageUrl?: string;
+  /** Satu URL (data lama) atau beberapa foto. */
+  imageUrl?: string | string[];
   dpNominal?: number;
   dpTanggal?: string;
   dpMetode?: string;

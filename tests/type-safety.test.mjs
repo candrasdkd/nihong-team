@@ -6,13 +6,11 @@ import test from "node:test";
 import ts from "typescript";
 
 const ANY = /:\s*any\b|as any\b|<any>|any\[\]|, any>/;
-// Satu pengecualian yang tercatat: dua tipe ExtendedOrder (types.ts vs ordersFirebase) belum disatukan.
-const ALLOWED = new Set(["hooks/useOrders.ts"]);
 
 test("services, utils, lib, dan hooks bebas any", async () => {
   for (const dir of ["services", "utils", "lib", "hooks"]) {
     for (const file of await readdir(new URL(`../src/${dir}/`, import.meta.url), { recursive: true })) {
-      if (!/\.tsx?$/.test(file) || ALLOWED.has(`${dir}/${file}`)) continue;
+      if (!/\.tsx?$/.test(file)) continue;
       const src = await readFile(new URL(`../src/${dir}/${file}`, import.meta.url), "utf8");
       const hit = src.split("\n").findIndex((line) => !line.trim().startsWith("//") && ANY.test(line));
       assert.equal(hit, -1, `src/${dir}/${file}:${hit + 1} memakai any`);
@@ -33,4 +31,12 @@ test("errorMessage dan errorCode membaca error apa pun tanpa melempar", async ()
   assert.equal(errorCode(firebaseLike), "permission-denied");
   assert.equal(errorCode({ code: 42 }), undefined);
   assert.equal(errorCode(undefined), undefined);
+});
+
+test("pesanan punya satu tipe ExtendedOrder dan form pesanan bebas any", async () => {
+  const service = await readFile(new URL("../src/services/ordersFirebase.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(service, /export type ExtendedOrder/, "ExtendedOrder hanya didefinisikan di types.ts");
+  const form = await readFile(new URL("../src/components/Order/OrderFormModal.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(form, ANY);
+  assert.match(form, /onSubmit: \(order: ExtendedOrder\)/);
 });

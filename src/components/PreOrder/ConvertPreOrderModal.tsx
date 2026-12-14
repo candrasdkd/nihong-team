@@ -1,8 +1,7 @@
 import { useMemo } from "react";
-import { Customer, DepartureSchedule, Order, PreOrder } from "../../types";
+import { Customer, DepartureSchedule, ExtendedOrder, PreOrder } from "../../types";
 import { convertPreOrderToOrder } from "../../services/preOrdersFirebase";
 import { OrderFormModal, type OrderFormPrefill } from "../Order/OrderFormModal";
-import { useSettings } from "../../context/settingsContext";
 
 /**
  * Memindahkan booking ke pesanan lewat form pesanan yang sudah terisi dari booking:
@@ -22,8 +21,6 @@ export function ConvertPreOrderModal({
   onClose: () => void;
   onConverted: (orderId: string) => void;
 }) {
-  const { unitPrice } = useSettings();
-
   const prefill = useMemo<OrderFormPrefill>(
     () => ({
       idPelanggan: preOrder.idPelanggan,
@@ -38,9 +35,9 @@ export function ConvertPreOrderModal({
     [preOrder, schedule]
   );
 
-  async function handleSubmit(order: Order) {
-    // Field khusus form tidak ikut ditulis ke dokumen pesanan.
-    const { id: _formId, _computed, ...payload } = order as Order & { _computed?: unknown };
+  async function handleSubmit(order: ExtendedOrder) {
+    // ID dari form tidak ikut ditulis; dokumen pesanan baru mendapat ID sendiri.
+    const { id: _formId, ...payload } = order;
     const orderId = await convertPreOrderToOrder(preOrder.id, {
       ...payload,
       namaPelanggan: String(payload.namaPelanggan || "").toUpperCase().trim(),
@@ -51,7 +48,6 @@ export function ConvertPreOrderModal({
   return (
     <OrderFormModal
       customers={customers}
-      unitPrice={unitPrice}
       prefill={prefill}
       title="Pindahkan ke Pesanan"
       submitLabel="Simpan Pesanan"
