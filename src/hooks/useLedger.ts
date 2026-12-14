@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
+import { errorCode } from "../utils/errors";
 import {
   fetchLedger,
   getLedgerPage,
@@ -18,6 +19,14 @@ import { filterLedger, visibleSelectedIds } from "../utils/ledger";
 import { MONTHS_ID_SHORT } from "../utils/format";
 
 const knownCategories = ["Belanja", "Keuntungan Bulanan", "Lainnya", "Operasional", "Pengembalian Modal", "Refund", "Tiket Pesawat"];
+
+/** Firestore memberi kode failed-precondition jika index gabungan untuk filter ini belum dibuat. */
+function ledgerLoadError(err: unknown, fallback: string): string {
+  if (errorCode(err) === "failed-precondition") {
+    return "Filter ini butuh index Firestore yang belum dibuat. Lihat firestore/LEDGER_SETUP.md bagian Index, atau hapus filter tipe/kategori.";
+  }
+  return fallback;
+}
 export const LEDGER_PAGE_SIZE = 15;
 
 export function useLedger() {
@@ -97,7 +106,7 @@ export function useLedger() {
       setError(null);
     } catch (err) {
       console.error("Gagal memuat transaksi kas berikutnya:", err);
-      setError("Transaksi berikutnya gagal dimuat. Periksa koneksi atau indeks Firestore, lalu coba lagi.");
+      setError(ledgerLoadError(err, "Transaksi berikutnya gagal dimuat. Periksa koneksi atau akses akun, lalu coba lagi."));
     } finally {
       loadingMoreRef.current = false;
       setLoadingMore(false);
@@ -149,7 +158,7 @@ export function useLedger() {
     }).catch((err: unknown) => {
       if (cancelled) return;
       console.error("Gagal memuat transaksi kas:", err);
-      setError("Data kas gagal dimuat. Periksa koneksi atau akses akun, lalu coba lagi.");
+      setError(ledgerLoadError(err, "Data kas gagal dimuat. Periksa koneksi atau akses akun, lalu coba lagi."));
       setLoading(false);
     });
 

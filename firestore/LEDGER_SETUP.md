@@ -12,6 +12,23 @@
 
 Tanpa flag tersebut, halaman laporan tidak membaca Firestore dan tombol pembuatan link tidak aktif. Link lama `?share_ledger=true` / `?share_ledger=1` selalu ditolak. Guard frontend ini tidak dapat memperbaiki rules produksi yang masih memberi izin baca global; langkah rules di atas tetap diperlukan.
 
+## Index Firestore untuk filter
+
+Tabel kas selalu mengurutkan `tanggal` menurun. Filter **tipe** dan/atau **kategori** (dengan atau tanpa rentang tanggal) membutuhkan composite index pada koleksi `ledger`. Tanpa index, Firestore menolak query dengan kode `failed-precondition` dan aplikasi menampilkan pesan bahwa index belum dibuat.
+
+| # | Field 1 | Field 2 | Field 3 |
+|---|---------|---------|---------|
+| 1 | `tipe` ↑ | `tanggal` ↓ | |
+| 2 | `kategori` ↑ | `tanggal` ↓ | |
+| 3 | `tipe` ↑ | `kategori` ↑ | `tanggal` ↓ |
+
+Definisinya ada di `ledger.indexes.json` (format Firebase CLI). Seperti `ledger.rules`, file ini fragmen, **bukan** daftar index lengkap proyek. Pilih salah satu cara:
+
+- **Console (paling aman):** Firebase Console → Firestore → Indexes → Composite → *Create index*, koleksi `ledger`, scope *Collection*, isi field sesuai tabel. Atau buka link yang dicetak di console browser saat filter gagal; link itu langsung mengisi form index yang tepat.
+- **CLI:** jalankan `firebase firestore:indexes > firestore.indexes.json` untuk mengambil index produksi yang ada, gabungkan entri dari `ledger.indexes.json`, lalu `firebase deploy --only firestore:indexes`. Jangan deploy fragmen ini sendirian: CLI menawarkan menghapus index yang tidak tercantum di file.
+
+Index butuh beberapa menit untuk dibangun. Statusnya terlihat di halaman Indexes; filter langsung berfungsi setelah status *Enabled*.
+
 ## Perilaku data
 
 - Laporan publik membaca satu dokumen `ledger_reports/<48 karakter heksadesimal acak>`. Isinya salinan tanggal, tipe, kategori, keterangan, dan nominal sesuai filter saat dibuat, dengan pilihan kedaluwarsa 1/7/30 hari. Catatan internal, rekening, saldo global, dan riwayat admin tidak disalin.
