@@ -61,6 +61,12 @@ export const parseSafeDate = (d: any): Date | null => {
     if (typeof d === "object" && typeof d.seconds === "number") return new Date(d.seconds * 1000);
     if (typeof d === "number") return new Date(d);
     if (typeof d === "string") {
+      // "YYYY-MM-DD" dibaca sebagai tanggal lokal; new Date() membacanya sebagai UTC.
+      const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.trim());
+      if (ymd) {
+        const local = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+        return isNaN(local.getTime()) ? null : local;
+      }
       const parsed = new Date(d);
       return isNaN(parsed.getTime()) ? null : parsed;
     }

@@ -20,7 +20,7 @@ import { LedgerFormModal } from "../components/Ledger/LedgerFormModal";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { useCapitalAdvance } from "../hooks/useCapitalAdvance";
 import { CapitalAdvanceTracker } from "../components/Capital/CapitalAdvanceTracker";
-import { formatAndAddYear } from "../utils/date";
+import { formatLongDateId } from "../utils/date";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import {
   TrendingUp, TrendingDown, Wallet, Search, Filter,
@@ -60,7 +60,7 @@ function formatGroupDate(dateStr: string) {
 
   if (dateStr === today) return "Hari Ini";
   if (dateStr === yesterdayStr) return "Kemarin";
-  return formatAndAddYear(dateStr);
+  return formatLongDateId(dateStr);
 }
 
 function getMethodIcon(method: string | null) {
@@ -704,7 +704,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                               />
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">
-                              {formatAndAddYear(r.tanggal).split(" ").slice(0, 2).join(" ")}
+                              {formatLongDateId(r.tanggal).split(" ").slice(0, 2).join(" ")}
                             </td>
                             <td className="px-4 py-4">
                               <div className="text-sm font-semibold text-slate-800 line-clamp-1">

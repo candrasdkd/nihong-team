@@ -1,28 +1,27 @@
 // src/utils/date.ts
 // Utilitas tanggal: tanggal lokal, rentang bulan, dan normalisasi string tanggal.
+import { MONTHS_ID_LONG, parseSafeDate } from "./format";
 /** Tanggal hari ini (zona waktu lokal perangkat) dalam format YYYY-MM-DD. */
 export const todayStr = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const monthKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
-export const formatAndAddYear = (dateString: string) => {
-  // 1. Buat objek Date dari string input
-  const date = new Date(dateString);
-
-  // 2. Tambahkan satu tahun ke tanggal tersebut
-  date.setFullYear(date.getFullYear());
-
-  // 3. Format tanggal ke "5 November 2025" menggunakan Intl.DateTimeFormat
-  // 'id-ID' digunakan untuk memastikan nama bulan dalam Bahasa Indonesia
-  const options = {
-    day: "numeric" as const,
-    month: "long" as const,
-    year: "numeric" as const,
-  };
-
-  return new Intl.DateTimeFormat("id-ID", options).format(date);
-};
+/**
+ * Format tanggal panjang bahasa Indonesia: "5 November 2025".
+ * String `YYYY-MM-DD` dibedah langsung (tanpa `new Date("YYYY-MM-DD")`) agar
+ * tidak bergeser satu hari di zona waktu tertentu. Input tidak valid tidak melempar error.
+ */
+export function formatLongDateId(value?: string | number | Date | null): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(typeof value === "string" ? value.trim() : "");
+  if (match) {
+    const month = MONTHS_ID_LONG[Number(match[2]) - 1];
+    if (month) return `${Number(match[3])} ${month} ${match[1]}`;
+  }
+  const date = parseSafeDate(value);
+  if (!date) return value ? String(value) : "-";
+  return date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+}
 
 export function normalizeTanggalString(v?: string) {
   if (!v) return "";

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { formatCurrency, CurrencyCode } from "../../utils/format";
 import { PriceDisplay } from "../ui/PriceDisplay";
 import { FlagID, FlagJP } from "../ui/Flags";
-import { formatAndAddYear } from "../../utils/date";
+import { formatLongDateId } from "../../utils/date";
 import { compute, needsPriceCheck } from "../../utils/orderPricing";
 import { motion } from "framer-motion";
 import {
@@ -145,7 +145,7 @@ export function ExpandableOrderRow({
             </div>
           )}
           <div className="text-[10px] text-slate-400 font-semibold mt-1 flex items-center gap-2 whitespace-nowrap">
-            <span>{formatAndAddYear(order.tanggal)}</span>
+            <span>{formatLongDateId(order.tanggal)}</span>
             <span className="text-slate-300">&bull;</span>
             <span className="font-extrabold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded text-[10px]">{d.kg} Kg</span>
           </div>

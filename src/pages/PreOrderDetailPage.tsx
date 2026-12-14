@@ -141,6 +141,9 @@ export function PreOrderDetailPage({
   } = useBookingColumnWidths();
 
   const capacity = capacityBalanceLabel(schedule.slotBeratKg, totalBeratPOs);
+  /** Booking baru bisa jadi pesanan setelah punya jadwal jastiper (fee & kurs diambil dari jadwal). */
+  const hasJastiper = (po: PreOrder) =>
+    Boolean(po.idJadwal) && schedules.some((s) => s.id === po.idJadwal);
   // Saldo kapasitas: negatif berarti jadwal kelebihan muatan (schedule.slotBeratKg - totalBeratPOs).
 
   return (
@@ -679,9 +682,19 @@ export function PreOrderDetailPage({
 
                                     {!isShareMode && (
                                       <button
-                                        onClick={() => setConvertTarget(po)}
-                                        className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-extrabold transition-all active:scale-95 shrink-0"
-                                        title="Pindahkan ke Pesanan"
+                                        onClick={() => {
+                                          if (!hasJastiper(po)) {
+                                            showToast?.("Pilih jastiper dulu lewat tombol edit sebelum dipindahkan ke pesanan.", "warning");
+                                            return;
+                                          }
+                                          setConvertTarget(po);
+                                        }}
+                                        aria-disabled={!hasJastiper(po)}
+                                        className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg border text-[10px] font-extrabold transition-all shrink-0 ${hasJastiper(po)
+                                          ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 active:scale-95"
+                                          : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed"
+                                          }`}
+                                        title={hasJastiper(po) ? "Pindahkan ke Pesanan" : "Belum ada jastiper — pilih jadwal dulu lewat tombol edit"}
                                       >
                                         <ArrowRight size={9} strokeWidth={3} />
                                         Pindahkan
@@ -861,7 +874,7 @@ export function PreOrderDetailPage({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 18 }}
               onClick={handleDeliveryAddressBatchPrint}
-              className="group fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-6 z-[80] flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-950 px-3 py-2.5 text-left text-white shadow-2xl shadow-slate-950/30 transition-all hover:-translate-y-0.5 hover:bg-slate-900 active:scale-95 sm:bottom-6"
+              className="group fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-6 z-[60] flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-950 px-3 py-2.5 text-left text-white shadow-2xl shadow-slate-950/30 transition-all hover:-translate-y-0.5 hover:bg-slate-900 active:scale-95 sm:bottom-6"
               title="Cetak seluruh alamat batch ini dalam A4 dua kolom"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-lg shadow-indigo-500/25 transition-transform group-hover:scale-105">

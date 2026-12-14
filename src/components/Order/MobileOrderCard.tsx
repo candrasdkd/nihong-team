@@ -3,7 +3,7 @@ import { Customer, ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
 import { FlagID, FlagJP } from "../ui/Flags";
 import { Button } from "../ui/Button";
-import { formatAndAddYear } from "../../utils/date";
+import { formatLongDateId } from "../../utils/date";
 import { compute, needsPriceCheck } from "../../utils/orderPricing";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -86,7 +86,7 @@ export function MobileOrderCard({
               />
             </label>
             <span className="text-[11px] font-semibold text-slate-500 truncate">
-              {formatAndAddYear(order.tanggal)}
+              {formatLongDateId(order.tanggal)}
             </span>
           </div>
 

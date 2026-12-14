@@ -1,5 +1,5 @@
 import type { Customer, ExtendedOrder } from "../types";
-import { formatAndAddYear } from "./date";
+import { formatLongDateId } from "./date";
 import { compute } from "./orderPricing";
 import { formatCurrency } from "./format";
 import { getPaymentSummary } from "./payment";
@@ -55,7 +55,7 @@ export function buildUnpaidRecap(orders: ExtendedOrder[], unitPrice: number, dat
     const bill = compute(order, unitPrice);
     const payment = getPaymentSummary(order, bill.totalPembayaran);
     totals.set(bill.currency, (totals.get(bill.currency) || 0) + payment.remaining);
-    return `${index + 1}. *${order.namaPelanggan}* (${formatAndAddYear(order.tanggal)}) — Total: ${formatCurrency(bill.totalPembayaran, bill.currency)}, Terbayar: ${formatCurrency(payment.paid, bill.currency)}, Sisa: ${formatCurrency(payment.remaining, bill.currency)} (${order.namaBarang})`;
+    return `${index + 1}. *${order.namaPelanggan}* (${formatLongDateId(order.tanggal)}) — Total: ${formatCurrency(bill.totalPembayaran, bill.currency)}, Terbayar: ${formatCurrency(payment.paid, bill.currency)}, Sisa: ${formatCurrency(payment.remaining, bill.currency)} (${order.namaBarang})`;
   });
   const totalLines = [...totals].map(([currency, amount]) => `• ${currency}: ${formatCurrency(amount, currency)}`).join("\n");
   return `*REKAP JASTIP BELUM LUNAS* 📦\nTanggal: ${date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}\n\n${lines.join("\n")}\n\n*Total Tagihan Belum Lunas per Mata Uang:*\n${totalLines}`;

@@ -3,7 +3,7 @@ import { Customer, ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
 import { FlagID, FlagJP } from "../ui/Flags";
 import { resolveOrderCustomer } from "../../utils/orders";
-import { formatAndAddYear } from "../../utils/date";
+import { formatLongDateId } from "../../utils/date";
 import { compute } from "../../utils/orderPricing";
 import { openWhatsApp } from "../../utils/whatsapp";
 import { AnimatePresence, motion } from "framer-motion";
@@ -187,7 +187,7 @@ export function OrderDetailModal({
                   Daftar Barang Titipan ({detailItems.length} Jenis Item)
                 </span>
                 <span className="text-[11px] text-slate-400 font-semibold">
-                  {formatAndAddYear(order.tanggal)}
+                  {formatLongDateId(order.tanggal)}
                 </span>
               </div>
 
