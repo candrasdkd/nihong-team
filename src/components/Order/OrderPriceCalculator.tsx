@@ -155,6 +155,9 @@ export function OrderPriceCalculator({
   const [showProfit, setShowProfit] = useState(false);
   const std = standardTariff(value.arah, standards);
   const isCustomTariff = value.tarifMode === "custom" || std === null;
+  // Tarif custom boleh dalam rupiah; standar selalu yen.
+  const rupiahTariff = isCustomTariff && value.tarifCustomMataUang === "IDR";
+  const customTariff = rupiahTariff ? value.tarifCustomRupiah ?? 0 : value.tarifCustomYen;
   const kg = value.beratTimbang;
 
   const setItem = (idx: number, patch: Partial<PricingItem>) =>
@@ -164,7 +167,7 @@ export function OrderPriceCalculator({
 
   const setRate = (mode: RateMode) => onChange({ kursMode: mode });
   const pricedItems = value.barang.filter((b) => b.nama.trim() || b.harga > 0);
-  const tariffDiff = std !== null ? value.tarifCustomYen - std : 0;
+  const tariffDiff = std !== null && !rupiahTariff ? value.tarifCustomYen - std : 0;
   // Kurs jastiper hanya berpengaruh jika ada yang dibayar ke jastiper dalam yen.
   const hasYenCost = result.barangYen > 0 || (value.tarifModalMataUang === "JPY" && value.tarifModal > 0);
   const jastiperCustom = value.kursJastiperMode === "custom";
@@ -197,22 +200,40 @@ export function OrderPriceCalculator({
         {isCustomTariff ? (
           <div className="rounded-input border border-amber-200 bg-amber-50/60 p-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-slate-600">¥</span>
-              <div className="w-32">
+              <div className="w-36">
                 <RupiahInput
-                  currency="JPY"
-                  value={value.tarifCustomYen}
-                  onChange={(n) => onChange({ tarifCustomYen: n })}
+                  currency={rupiahTariff ? "IDR" : "JPY"}
+                  value={customTariff}
+                  onChange={(n) => onChange(rupiahTariff ? { tarifCustomRupiah: n } : { tarifCustomYen: n })}
                   className="h-11 text-base sm:text-sm"
                 />
+              </div>
+              <div className="flex h-11 overflow-hidden rounded-input border border-surface-border" role="group" aria-label="Mata uang tarif per kg">
+                {(["JPY", "IDR"] as PricingCurrency[]).map((c) => {
+                  const active = (rupiahTariff ? "IDR" : "JPY") === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => onChange({ tarifCustomMataUang: c })}
+                      aria-pressed={active}
+                      className={`w-11 text-sm font-bold ${active ? "bg-brand-navy text-white" : "bg-white text-slate-600"}`}
+                    >
+                      {c === "JPY" ? "¥" : "Rp"}
+                    </button>
+                  );
+                })}
               </div>
               <span className="text-sm text-slate-600">/ kg</span>
               <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800">custom</span>
             </div>
+            {rupiahTariff && (
+              <p className="mt-1.5 text-xs text-slate-600">Tarif rupiah tidak dikali kurs, jadi ongkos bagasi tidak ikut naik-turun yen.</p>
+            )}
             {std !== null && (
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-slate-600">
-                  {value.tarifCustomYen > 0 && tariffDiff !== 0
+                  {!rupiahTariff && value.tarifCustomYen > 0 && tariffDiff !== 0
                     ? `${tariffDiff < 0 ? "Lebih murah" : "Lebih mahal"} ${yen(Math.abs(tariffDiff))} dari standar`
                     : `Standar ${yen(std)} / kg`}
                 </span>
@@ -393,10 +414,10 @@ export function OrderPriceCalculator({
         <dl className="space-y-1.5 text-sm">
           <div className="flex justify-between gap-3">
             <dt className="text-slate-500">
-              Bagasi {kgText(result.beratDitagih)} × {yen(result.tarifJualYen)}
+              Bagasi {kgText(result.beratDitagih)} × {rupiahTariff ? idr(result.tarifJualRupiah) : yen(result.tarifJualYen)}
               {isCustomTariff && <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-700">custom</span>}
             </dt>
-            <dd className="font-semibold text-slate-800">{yen(result.bagasiYen)}</dd>
+            <dd className="font-semibold text-slate-800">{rupiahTariff ? idr(result.bagasiRupiah) : yen(result.bagasiYen)}</dd>
           </div>
           {pricedItems.filter((b) => b.harga > 0).map((b, i) => (
             <div key={i} className="flex justify-between gap-3">
@@ -404,10 +425,12 @@ export function OrderPriceCalculator({
               <dd className="shrink-0 font-semibold text-slate-800">{b.mataUang === "JPY" ? yen(b.harga) : idr(b.harga)}</dd>
             </div>
           ))}
-          <div className="flex justify-between gap-3 border-t border-surface-border pt-1.5">
-            <dt className="text-slate-500">Yen {yen(result.totalYen)} × kurs {rateText(value.kursTagih)}</dt>
-            <dd className="font-semibold text-slate-800">{idr(result.totalYen * value.kursTagih)}</dd>
-          </div>
+          {(!rupiahTariff || result.totalYen > 0) && (
+            <div className="flex justify-between gap-3 border-t border-surface-border pt-1.5">
+              <dt className="text-slate-500">Yen {yen(result.totalYen)} × kurs {rateText(value.kursTagih)}</dt>
+              <dd className="font-semibold text-slate-800">{idr(result.totalYen * value.kursTagih)}</dd>
+            </div>
+          )}
           {result.barangRupiah > 0 && (
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">Barang dalam rupiah</dt>

@@ -83,6 +83,8 @@ function calcFromDefaults(base: CalcState, d?: CustomerPricingDefaults): CalcSta
     kursMode: d.kursMode ?? base.kursMode,
     tarifMode: d.tarifMode ?? base.tarifMode,
     tarifCustomYen: d.tarifCustomYen ?? base.tarifCustomYen,
+    tarifCustomMataUang: d.tarifCustomMataUang ?? base.tarifCustomMataUang,
+    tarifCustomRupiah: d.tarifCustomRupiah ?? base.tarifCustomRupiah,
     tarifModal: base.tarifModal || d.tarifModal || 0,
     tarifModalMataUang: base.tarifModal ? base.tarifModalMataUang : d.tarifModalMataUang ?? base.tarifModalMataUang,
   };
@@ -90,7 +92,11 @@ function calcFromDefaults(base: CalcState, d?: CustomerPricingDefaults): CalcSta
 
 function describeDefaults(d: CustomerPricingDefaults): string {
   const parts = [
-    d.tarifMode === "custom" && d.tarifCustomYen ? `tarif custom ¥${d.tarifCustomYen.toLocaleString("id-ID")}` : "tarif standar",
+    d.tarifMode === "custom" && d.tarifCustomMataUang === "IDR" && d.tarifCustomRupiah
+      ? `tarif custom Rp ${d.tarifCustomRupiah.toLocaleString("id-ID")}`
+      : d.tarifMode === "custom" && d.tarifCustomYen
+        ? `tarif custom ¥${d.tarifCustomYen.toLocaleString("id-ID")}`
+        : "tarif standar",
     d.pembulatan === 0 ? "berat tidak dibulatkan" : d.pembulatan === 1 ? "dibulatkan ke 1 kg" : "dibulatkan ke ½ kg",
     d.kursMode === "tetap" ? "kurs tetap" : d.kursMode === "custom" && d.kursCustom ? `kurs Rp ${d.kursCustom.toLocaleString("id-ID")}` : "kurs hari ini",
   ];
@@ -275,6 +281,8 @@ export function OrderFormModal({
       return {
         tarifMode: savedPricing.tarifMode,
         tarifCustomYen: savedPricing.tarifCustomYen,
+        tarifCustomMataUang: savedPricing.tarifCustomMataUang,
+        tarifCustomRupiah: savedPricing.tarifCustomRupiah,
         pembulatan: savedPricing.pembulatan,
         barang: savedPricing.barang.length ? savedPricing.barang.map((b) => ({ ...b })) : [{ nama: "", harga: 0, mataUang: "JPY" }],
         kursMode: savedPricing.kursMode,

@@ -279,3 +279,65 @@ test("toast halaman Pesanan memakai container global dari App", async () => {
   assert.doesNotMatch(hook, /useToastManager/);
   assert.match(page, /useAdminOutlet\(\)/);
 });
+
+test("tarif custom rupiah: bagasi tidak dikali kurs dan tidak masuk untung kurs", () => {
+  const input = {
+    ...base,
+    tarifMode: "custom",
+    tarifCustomYen: 1300,
+    tarifCustomMataUang: "IDR",
+    tarifCustomRupiah: 150000,
+    beratTimbang: 2.2, // dibulatkan ke 2,5 kg
+    barang: [{ nama: "Coklat", harga: 1000, mataUang: "JPY" }],
+    tarifModal: 100000,
+    tarifModalMataUang: "IDR",
+  };
+  const r = mod.computePricing(input, S);
+  assert.equal(r.tarifJualYen, 0);
+  assert.equal(r.tarifJualRupiah, 150000);
+  assert.equal(r.bagasiYen, 0);
+  assert.equal(r.bagasiRupiah, 375000);
+  assert.equal(r.hargaOngkirMarkup, 375000);
+  assert.equal(r.totalYen, 1000, "hanya barang yang dalam yen");
+  assert.equal(r.total, 375000 + 115000);
+  assert.equal(r.untungKurs, 1000 * (115 - 114));
+  assert.equal(r.modal, 250000 + 114000);
+  // Kurs naik tidak mengubah ongkos bagasi rupiah.
+  assert.equal(mod.computePricing({ ...input, kursTagih: 130 }, S).hargaOngkirMarkup, 375000);
+});
+
+test("tarif rupiah hanya berlaku untuk tarif custom; pesanan lama tanpa mata uang tetap yen", () => {
+  const standar = mod.computePricing({ ...base, tarifMode: "standar", tarifCustomMataUang: "IDR", tarifCustomRupiah: 150000 }, S);
+  assert.equal(standar.tarifJualYen, S.tarifJepangIndo);
+  assert.equal(standar.tarifJualRupiah, 0);
+  const lama = mod.computePricing({ ...base, tarifMode: "custom", tarifCustomYen: 1300 }, S);
+  assert.equal(lama.tarifJualYen, 1300);
+  assert.equal(lama.bagasiRupiah, 0);
+  assert.equal(lama.hargaOngkirMarkup, Math.round(6.5 * 1300 * 115));
+});
+
+test("tarif rupiah tersimpan di pesanan dan jadi kebiasaan pelanggan", () => {
+  const input = { ...base, tarifMode: "custom", tarifCustomMataUang: "IDR", tarifCustomRupiah: 150000 };
+  const r = mod.computePricing(input, S);
+  assert.equal(mod.buildOrderPricing(input, r).tarifJualRupiah, 150000);
+  assert.equal(mod.buildOrderPricing(base, mod.computePricing(base, S)).tarifJualRupiah, undefined);
+  const d = mod.pricingDefaultsFrom(input);
+  assert.equal(d.tarifCustomMataUang, "IDR");
+  assert.equal(d.tarifCustomRupiah, 150000);
+});
+
+test("booking otomatis memakai kebiasaan tarif rupiah, tanpa butuh kurs", () => {
+  const out = mod.autoBookingPricing({
+    rute: "JEPANG - INDO",
+    totalKg: 3,
+    itemNames: ["Coklat"],
+    defaults: { pembulatan: 0.5, kursMode: "hariIni", tarifMode: "custom", tarifCustomMataUang: "IDR", tarifCustomRupiah: 150000 },
+    standards: S,
+    liveRate: null,
+  });
+  assert.ok(out, "tetap terhitung walau kurs hari ini tidak tersedia");
+  assert.equal(out.result.total, 450000);
+  assert.equal(out.pricing.tarifJualRupiah, 150000);
+  // Tarif yen tetap butuh kurs.
+  assert.equal(mod.autoBookingPricing({ rute: "JEPANG - INDO", totalKg: 3, itemNames: [], standards: S, liveRate: null }), null);
+});

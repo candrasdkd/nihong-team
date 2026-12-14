@@ -84,7 +84,11 @@ function PricingBreakdown({ pricing }: { pricing: NonNullable<ExtendedOrder["pri
   const kgText = `${pricing.beratDitagih.toLocaleString("id-ID")} kg`;
   const rows: [string, string][] = [];
   let yenRowCount = 0;
-  if (pricing.beratDitagih > 0) {
+  // Tarif custom rupiah: bagasi ditulis dalam rupiah dan tidak ikut total yen.
+  const tarifRupiah = pricing.tarifJualRupiah ?? 0;
+  if (pricing.beratDitagih > 0 && tarifRupiah > 0) {
+    rows.push([`Bagasi ${kgText} × ${invIdr(tarifRupiah)}`, invIdr(pricing.beratDitagih * tarifRupiah)]);
+  } else if (pricing.beratDitagih > 0) {
     rows.push([`Bagasi ${kgText} × ${invYen(pricing.tarifJualYen)}`, invYen(pricing.beratDitagih * pricing.tarifJualYen)]);
     yenRowCount += 1;
   }
@@ -94,10 +98,10 @@ function PricingBreakdown({ pricing }: { pricing: NonNullable<ExtendedOrder["pri
       rows.push([b.nama, b.mataUang === "JPY" ? invYen(b.harga) : invIdr(b.harga)]);
     }
   }
-  const hasMixedCurrency = pricing.totalYen > 0 && pricing.totalRupiahBarang > 0;
+  const hasMixedCurrency = pricing.totalYen > 0 && (pricing.totalRupiahBarang > 0 || tarifRupiah > 0);
   if (hasMixedCurrency) {
     rows.push([`Total yen ${invYen(pricing.totalYen)}`, invIdr(pricing.totalYen * pricing.kursTagih)]);
-    rows.push(["Barang dalam rupiah", invIdr(pricing.totalRupiahBarang)]);
+    if (pricing.totalRupiahBarang > 0) rows.push(["Barang dalam rupiah", invIdr(pricing.totalRupiahBarang)]);
   } else if (pricing.totalYen > 0 && yenRowCount > 1) {
     rows.push(["Total yen", invYen(pricing.totalYen)]);
   }
