@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MapPinned, UserRound, X } from "lucide-react";
 import { Jastiper } from "../../types";
 import { Button } from "../ui/Button";
+import { errorMessage } from "../../utils/errors";
 
 interface JastiperFormModalProps {
   initial?: Jastiper | null;
@@ -64,8 +65,8 @@ export function JastiperFormModal({ initial, onClose, onSubmit }: JastiperFormMo
         shareLocationUrl: normalizedLocationUrl,
       });
       onClose();
-    } catch (err: any) {
-      setError(err.message || "Gagal menyimpan.");
+    } catch (err) {
+      setError(errorMessage(err) || "Gagal menyimpan.");
     } finally {
       setLoading(false);
     }

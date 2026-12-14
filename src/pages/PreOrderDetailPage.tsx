@@ -104,7 +104,6 @@ export function PreOrderDetailPage({
     handleSaveItems,
     handleCellSave,
     handleCustomerChange,
-    handleToggleItemCheck,
     handleDelete,
     shareMultipleWA,
     shareAllWA,
@@ -113,11 +112,6 @@ export function PreOrderDetailPage({
   } = usePreOrderDetail(
     schedule,
     schedules,
-    allPreOrders,
-    setShowForm,
-    setEditing,
-    setConvertTarget,
-    handleSubmit,
     showToast,
     isShareMode,
   );
@@ -778,7 +772,6 @@ export function PreOrderDetailPage({
                 po={viewItemsPO}
                 canShare={!isShareMode}
                 onClose={() => { setViewItemsPO(null); setFocusedInput(null); }}
-                onToggleCheck={handleToggleItemCheck}
                 onSaveItems={handleSaveItems}
                 isRotated={isRotated}
               />

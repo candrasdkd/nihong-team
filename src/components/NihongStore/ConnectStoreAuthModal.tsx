@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { loginNihongStoreAdmin } from "../../services/nihongStoreFirebase";
 import { Button } from "../ui/Button";
+import { errorMessage } from "../../utils/errors";
 
 interface ConnectStoreAuthModalProps {
   isOpen: boolean;
@@ -44,9 +45,9 @@ export function ConnectStoreAuthModal({
       await loginNihongStoreAdmin(email.trim(), password);
       onSuccess();
       onClose();
-    } catch (err: any) {
+    } catch (err) {
       console.error("[NihongStore Login Error]", err);
-      setError(err?.message || "Gagal menghubungkan akun admin NihongStore.");
+      setError(errorMessage(err) || "Gagal menghubungkan akun admin NihongStore.");
     } finally {
       setLoading(false);
     }

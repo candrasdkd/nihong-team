@@ -53,12 +53,14 @@ export const formatCurrency = (val: number, currency?: string) => {
   return formatIDR(val);
 };
 
-export const parseSafeDate = (d: any): Date | null => {
+export const parseSafeDate = (d: unknown): Date | null => {
   if (!d) return null;
   try {
     if (d instanceof Date) return isNaN(d.getTime()) ? null : d;
-    if (typeof d === "object" && typeof d.toDate === "function") return d.toDate();
-    if (typeof d === "object" && typeof d.seconds === "number") return new Date(d.seconds * 1000);
+    // Firestore Timestamp (atau objek serupa dari cache/JSON).
+    const ts = d as { toDate?: unknown; seconds?: unknown };
+    if (typeof d === "object" && typeof ts.toDate === "function") return (ts.toDate as () => Date).call(d);
+    if (typeof d === "object" && typeof ts.seconds === "number") return new Date(ts.seconds * 1000);
     if (typeof d === "number") return new Date(d);
     if (typeof d === "string") {
       // "YYYY-MM-DD" dibaca sebagai tanggal lokal; new Date() membacanya sebagai UTC.
@@ -76,13 +78,13 @@ export const parseSafeDate = (d: any): Date | null => {
   }
 };
 
-export const formatDate = (d: any) => {
+export const formatDate = (d: unknown) => {
   const dateObj = parseSafeDate(d);
   if (!dateObj) return "-";
   return dateObj.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 };
 
-export const formatDateTime = (d: any) => {
+export const formatDateTime = (d: unknown) => {
   const dateObj = parseSafeDate(d);
   if (!dateObj) return "-";
   const dateStr = dateObj.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });

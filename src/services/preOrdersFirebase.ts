@@ -256,7 +256,7 @@ export async function deletePreOrder(id: string) {
  */
 export async function convertPreOrderToOrder(
   preOrderId: string,
-  orderPayload: Record<string, any>,
+  orderPayload: Record<string, unknown>,
 ) {
   const totalPembayaran = Number(orderPayload.hargaJastipMarkup || 0) + Number(orderPayload.hargaOngkirMarkup || 0);
   const totalKeuntungan = totalPembayaran - Number(orderPayload.hargaJastip || 0) - Number(orderPayload.hargaOngkir || 0);
@@ -372,9 +372,10 @@ export const EXPIRED_SCHEDULES_LOCK_MS = 5 * 60 * 1000;
  * - Perangkat lain sedang memproses dan kuncinya belum kedaluwarsa → tidak.
  * - Selain itu (termasuk proses kemarin/sebelumnya yang terputus) → ya.
  */
-export function canRunExpiredSchedules(data: Record<string, any>, todayYmd: string, nowMs: number): boolean {
+export function canRunExpiredSchedules(data: Record<string, unknown>, todayYmd: string, nowMs: number): boolean {
   if (data.lastCronRunDate === todayYmd) return false;
-  const lockUntil = Number(data.cronLock?.until) || 0;
+  const lock = data.cronLock as { until?: unknown } | undefined;
+  const lockUntil = Number(lock?.until) || 0;
   return lockUntil <= nowMs;
 }
 

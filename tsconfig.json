@@ -12,6 +12,7 @@
     "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "types": ["vite/client", "vite-plugin-pwa/react", "vite-plugin-pwa/info", "vite-plugin-pwa/client"]
   },
   "include": ["src"]

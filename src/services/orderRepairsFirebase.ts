@@ -6,7 +6,7 @@ import { recalculateAllStats } from "./ordersFirebase";
 
 export type OrderRepairPlan = {
   capturedAt: string;
-  orders: { id: string; before: Record<string, any>; fingerprint: string; patch: Record<string, any>; warnings: string[] }[];
+  orders: { id: string; before: Record<string, unknown>; fingerprint: string; patch: Record<string, unknown>; warnings: string[] }[];
 };
 
 // Firestore query snapshots and transaction reads can enumerate the same map

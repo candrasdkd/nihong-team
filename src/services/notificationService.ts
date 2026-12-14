@@ -56,7 +56,8 @@ export const notificationService = {
         }
 
         // Konfigurasi visual notifikasi menggunakan ikon logo PWA
-        const notificationOptions: any = {
+        // `vibrate` belum ada di tipe NotificationOptions bawaan TypeScript.
+        const notificationOptions: NotificationOptions & { vibrate?: number[] } = {
             icon: "/pwa-192x192.png",
             badge: "/pwa-192x192.png",
             vibrate: [100, 50, 100], // Pola getaran perangkat [getar, jeda, getar]
@@ -96,7 +97,7 @@ export const notificationService = {
      * 
      * @param orders - Array daftar pesanan.
      */
-    checkAndNotifyOrders(orders: any[]) {
+    checkAndNotifyOrders(orders: { status?: string }[]) {
         // Cari order yang statusnya "Belum Membayar" atau "Pending"
         const pendingOrders = orders.filter(o => o.status === "Pending" || o.status === "Belum Membayar");
 

@@ -108,7 +108,7 @@ export async function createOrder(raw: Partial<OrderDoc>, unitPrice: number) {
   await runTransaction(db, async (transaction) => {
     
     // Set timestamp pembuatan
-    (payload as any).createdAt = serverTimestamp();
+    payload.createdAt = serverTimestamp();
     
     // 1. Simpan dokumen pesanan utama
     transaction.set(newDocRef, payload);
@@ -508,7 +508,8 @@ export type ExtendedOrder = OrderDoc & {
 
 export function toExtended(doc: OrderDoc): ExtendedOrder {
   let status = doc.status;
-  if ((status as any) === "Menunggu Pelunasan") {
+  // Status lama yang masih tersimpan di sebagian dokumen.
+  if ((status as string) === "Menunggu Pelunasan") {
     status = "DP Terbayar";
   }
   return {
@@ -639,7 +640,7 @@ export async function updateOrderPayment(
     if (expectedRevision !== undefined && (current.revision || 0) !== expectedRevision) {
       throw new Error("Pembayaran atau pesanan telah berubah. Tutup lalu buka ulang formulir.");
     }
-    const update: Record<string, any> = { updatedAt: serverTimestamp(), revision: (current.revision || 0) + 1 };
+    const update: Record<string, unknown> = { updatedAt: serverTimestamp(), revision: (current.revision || 0) + 1 };
     for (const field of PAYMENT_FIELDS) if (data[field] !== undefined) update[field] = data[field];
     const total = Number(current.hargaJastipMarkup || 0) + Number(current.hargaOngkirMarkup || 0);
     update.status = getPaymentSummary({ ...current, ...update }, total).status;

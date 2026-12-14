@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Customer, ExtendedOrder } from "../../types";
+import { ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
 import { FlagID, FlagJP } from "../ui/Flags";
 import { formatLongDateId } from "../../utils/date";
@@ -24,7 +24,6 @@ export interface MobileOrderCardProps {
   order: ExtendedOrder;
   unitPrice: number;
   isSelected: boolean;
-  customers: Customer[];
   onToggleSelect: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -38,7 +37,6 @@ export function MobileOrderCard({
   order,
   unitPrice,
   isSelected,
-  customers,
   onToggleSelect,
   onEdit,
   onDelete,

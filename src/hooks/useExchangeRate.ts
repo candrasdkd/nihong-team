@@ -1,5 +1,6 @@
 // src/hooks/useExchangeRate.ts
 import { useState, useEffect, useCallback } from "react";
+import { errorMessage } from "../utils/errors";
 
 const CACHE_KEY = "jastip_exchange_rate_jpy_idr";
 const CACHE_TIME_KEY = "jastip_exchange_rate_time";
@@ -70,9 +71,9 @@ export function useExchangeRate() {
       localStorage.setItem(CACHE_KEY, String(idrRate));
       localStorage.setItem(CACHE_TIME_KEY, String(Date.now()));
       localStorage.setItem(SOURCE_TIME_KEY, String(sourceMs));
-    } catch (err: any) {
+    } catch (err) {
       console.error("Exchange rate error:", err);
-      setError(err.message || "Terjadi kesalahan");
+      setError(errorMessage(err) || "Terjadi kesalahan");
 
       // Fallback ke cache walau kedaluwarsa, atau nilai default yang wajar
       const fallback = localStorage.getItem(CACHE_KEY);

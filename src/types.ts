@@ -1,4 +1,11 @@
+import type { FieldValue, Timestamp } from "firebase/firestore";
 import type { CustomerPricingDefaults, OrderPricing } from "./utils/orderPricing";
+
+/**
+ * Nilai waktu di dokumen Firestore: Timestamp saat dibaca, serverTimestamp() (FieldValue)
+ * saat ditulis, atau angka/tanggal pada data lama. Tampilkan lewat parseSafeDate/formatDate.
+ */
+export type FirestoreTime = Timestamp | FieldValue | Date | number | string | null;
 
 export type OrderStatus =
   | "Belum Membayar"
@@ -43,8 +50,8 @@ export interface Order {
   pricing?: OrderPricing | null;
   /** Jadwal keberangkatan asal pesanan (diisi saat booking dipindah ke pesanan). */
   idJadwal?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
 }
 
 export type Customer = {
@@ -56,8 +63,8 @@ export type Customer = {
   alamatPengirimanJepang?: JapanDeliveryAddress;
   /** Kebiasaan harga terakhir pelanggan, dipakai sebagai isian awal kalkulator. */
   pricingDefaults?: CustomerPricingDefaults;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
 };
 
 export type DeliveryCountry = "indonesia" | "japan";
@@ -132,8 +139,8 @@ export type OrderDoc = {
   pelunasanCatatan?: string;
   pricing?: OrderPricing | null;
   idJadwal?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
 };
 
 export type PeriodType = "30d" | "3m" | "12m";
@@ -157,8 +164,8 @@ export interface Jastiper {
   noTelpon: string;
   alamat: string;
   shareLocationUrl?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
 }
 
 // ===== Departure Schedule Types =====
@@ -178,8 +185,8 @@ export interface DepartureSchedule {
   hargaFeeJastiper?: number;   // Fee Jastiper per Kg
   /** Kurs yen yang dipakai jastiper trip ini; kosong/0 = ikut kurs hari ini. */
   kursJastiper?: number;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
 }
 
 // ===== Pre Order Types =====
@@ -210,10 +217,10 @@ export interface PreOrder {
   nihongStoreOrderNo?: string;
   convertedOrderId?: string;
   deliveryAddressShareToken?: string;
-  deliveryAddressShareCreatedAt?: any;
+  deliveryAddressShareCreatedAt?: FirestoreTime;
   productShareToken?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
 }
 
 // ===== NihongStore Inbox Types =====
@@ -256,6 +263,6 @@ export interface NihongStoreOrder {
   assignedOrderId?: string;
   timeline?: Array<{ status: string; note: string; at: string }>;
   source?: string;
-  createdAt?: any;
-  updatedAt?: any;
+  createdAt?: FirestoreTime;
+  updatedAt?: FirestoreTime;
 }

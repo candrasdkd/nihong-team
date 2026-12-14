@@ -33,17 +33,18 @@ import {
 } from "../types";
 import { adjustScheduleWeight } from "./schedulesFirebase";
 import { formatDate } from "../utils/format";
+import { errorCode, errorMessage } from "../utils/errors";
 
 export const COL_NIHONGSTORE = "nihongstore_orders";
 
 // ===== Secondary Firebase Instance (nihongstore-6210b: Storefront & Customer Catalog) =====
 const nihongStoreConfig = {
-  apiKey: (import.meta as any).env?.VITE_NIHONGSTORE_API_KEY || "AIzaSyCv-4I0QEVRF2gtwulTzL2v6hNX4ytn7fA",
-  authDomain: (import.meta as any).env?.VITE_NIHONGSTORE_AUTH_DOMAIN || "nihongstore-6210b.firebaseapp.com",
-  projectId: (import.meta as any).env?.VITE_NIHONGSTORE_PROJECT_ID || "nihongstore-6210b",
-  storageBucket: (import.meta as any).env?.VITE_NIHONGSTORE_STORAGE_BUCKET || "nihongstore-6210b.firebasestorage.app",
-  messagingSenderId: (import.meta as any).env?.VITE_NIHONGSTORE_MESSAGING_SENDER_ID || "777940685146",
-  appId: (import.meta as any).env?.VITE_NIHONGSTORE_APP_ID || "1:777940685146:web:2f32875bcf7e0ed0c32363",
+  apiKey: import.meta.env.VITE_NIHONGSTORE_API_KEY || "AIzaSyCv-4I0QEVRF2gtwulTzL2v6hNX4ytn7fA",
+  authDomain: import.meta.env.VITE_NIHONGSTORE_AUTH_DOMAIN || "nihongstore-6210b.firebaseapp.com",
+  projectId: import.meta.env.VITE_NIHONGSTORE_PROJECT_ID || "nihongstore-6210b",
+  storageBucket: import.meta.env.VITE_NIHONGSTORE_STORAGE_BUCKET || "nihongstore-6210b.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_NIHONGSTORE_MESSAGING_SENDER_ID || "777940685146",
+  appId: import.meta.env.VITE_NIHONGSTORE_APP_ID || "1:777940685146:web:2f32875bcf7e0ed0c32363",
 };
 
 const existingStoreApp = getApps().find((a) => a.name === "nihongStoreApp");
@@ -64,9 +65,9 @@ export async function loginNihongStoreAdmin(email: string, password: string): Pr
         `Login berhasil, tetapi akun ${email} (UID: ${credential.user.uid}) belum terdaftar di koleksi 'admins/${credential.user.uid}' pada Firestore nihongstore-6210b.`
       );
     }
-  } catch (err: any) {
-    if (err?.message?.includes("admins/")) throw err;
-    if (err?.code === "permission-denied" || err?.message?.includes("permission")) {
+  } catch (err) {
+    if (errorMessage(err)?.includes("admins/")) throw err;
+    if (errorCode(err) === "permission-denied" || errorMessage(err)?.includes("permission")) {
       throw new Error(
         `Akses Firestore ditolak untuk ${email} (UID: ${credential.user.uid}). Pastikan UID ini terdaftar di koleksi 'admins' pada Firestore nihongstore-6210b.`
       );
@@ -102,9 +103,9 @@ export async function ensureStoreAuth(): Promise<Auth> {
         `Akun ${user.email} (UID: ${user.uid}) belum terdaftar di koleksi 'admins/${user.uid}' pada Firestore nihongstore-6210b.`
       );
     }
-  } catch (err: any) {
-    if (err?.message?.includes("admins/")) throw err;
-    if (err?.code === "permission-denied" || err?.message?.includes("permission")) {
+  } catch (err) {
+    if (errorMessage(err)?.includes("admins/")) throw err;
+    if (errorCode(err) === "permission-denied" || errorMessage(err)?.includes("permission")) {
       throw new Error(
         `Akses Firestore ditolak untuk ${user.email} (UID: ${user.uid}). Pastikan dokumen 'admins/${user.uid}' ada di Firestore nihongstore-6210b.`
       );
@@ -310,7 +311,7 @@ export async function rejectNihongStoreOrder(id: string, reason?: string) {
     at: new Date().toISOString(),
   };
 
-  const updatePayload: Record<string, any> = {
+  const updatePayload: Record<string, unknown> = {
     status: "rejected" as NihongStoreOrderStatus,
     displayStatus: "Dibatalkan",
     timeline: [...currentTimeline, newTimelineEntry],

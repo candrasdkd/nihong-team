@@ -13,15 +13,14 @@ import {
 import {
   NihongStoreOrder,
   DepartureSchedule,
-  Customer,
 } from "../../types";
 import { Button } from "../ui/Button";
+import { errorMessage } from "../../utils/errors";
 
 interface AssignScheduleModalProps {
   isOpen: boolean;
   orders: NihongStoreOrder[];
   schedules: DepartureSchedule[];
-  customers: Customer[];
   onClose: () => void;
   onConfirm: (
     scheduleId: string,
@@ -66,7 +65,6 @@ export function AssignScheduleModal({
   isOpen,
   orders,
   schedules,
-  customers,
   onClose,
   onConfirm,
 }: AssignScheduleModalProps) {
@@ -146,8 +144,8 @@ export function AssignScheduleModal({
         pic: pic.trim() || undefined,
         notes: notes.trim() || undefined,
       });
-    } catch (err: any) {
-      setError(err.message || "Gagal meng-assign pesanan ke jadwal");
+    } catch (err) {
+      setError(errorMessage(err) || "Gagal meng-assign pesanan ke jadwal");
     } finally {
       setLoading(false);
     }

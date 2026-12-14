@@ -168,13 +168,16 @@ async function legacyLink(id: string) {
   if (incoming.docs[0]) return { id: incoming.docs[0].id, role: "return" as const };
   return null;
 }
+/** Field dokumen capitalAdvances yang dibaca saat menghitung pengembalian modal. */
+type CapitalAdvanceData = DocumentData & { returnedAmount?: number; status: string; jumlah: number };
+
 async function readCapital(transaction: Transaction, row: DocumentData, legacy: Awaited<ReturnType<typeof legacyLink>>) {
   const link = row.capitalAdvanceId ? { id: row.capitalAdvanceId as string, role: row.capitalRole as "expense" | "return" } : legacy;
   if (!link) return null;
   const ref = doc(db, "capitalAdvances", link.id);
   const snap = await transaction.get(ref);
   if (!snap.exists()) throw new Error("Catatan modal terkait tidak ditemukan. Periksa riwayat kas.");
-  return { ...link, ref, data: snap.data() };
+  return { ...link, ref, data: snap.data() as CapitalAdvanceData };
 }
 
 /** Entry, initial capital and global totals are created atomically. */
@@ -216,11 +219,11 @@ export async function updateLedgerEntry(id: string, payload: Partial<LedgerUpser
     const capital = await readCapital(transaction, before, legacy);
     if (capital?.role === "return") throw new Error("Batalkan pengembalian modal melalui riwayat, lalu catat ulang untuk mengoreksinya.");
     if ((capital || opts?.trackAsCapital) && clean.tipe !== "Keluar") throw new Error("Transaksi modal harus tetap berupa pengeluaran.");
-    if (capital && clean.jumlah < getReturnedAmount(capital.data as any)) throw new Error("Nominal modal tidak boleh kurang dari jumlah yang sudah kembali.");
+    if (capital && clean.jumlah < getReturnedAmount(capital.data)) throw new Error("Nominal modal tidak boleh kurang dari jumlah yang sudah kembali.");
     const capitalId = capital?.id || (opts?.trackAsCapital ? id : null);
     const after = { ...before, ...clean, updatedAt: Date.now(), revision: (before.revision || 0) + 1, capitalAdvanceId: capitalId, capitalRole: capitalId ? "expense" : null };
     if (capital) {
-      const returnedAmount = getReturnedAmount(capital.data as any);
+      const returnedAmount = getReturnedAmount(capital.data);
       transaction.update(capital.ref, {
         jumlah: clean.jumlah, tanggalKeluar: clean.tanggal, keterangan: clean.keterangan,
         returnedAmount, status: returnedAmount === clean.jumlah ? "sudah_kembali" : "belum_kembali", updatedAt: Date.now(),
@@ -260,7 +263,7 @@ export async function voidLedgerEntries(ids: string[]) {
     const capitalUpdates = new Map<string, { ref: NonNullable<typeof entries[number]["capital"]>["ref"]; data: DocumentData }>();
     for (const { before, capital } of entries) {
       if (!capital) continue;
-      const data = capitalUpdates.get(capital.id)?.data || { ...capital.data, returnedAmount: getReturnedAmount(capital.data as any) };
+      const data = capitalUpdates.get(capital.id)?.data || { ...capital.data, returnedAmount: getReturnedAmount(capital.data) };
       if (capital.role === "return") data.returnedAmount -= before.jumlah;
       capitalUpdates.set(capital.id, { ref: capital.ref, data });
     }
@@ -299,7 +302,7 @@ export async function restoreLedgerEntry(id: string) {
     const before = snap.data();
     if (!before.voidedAt) return;
     const capital = await readCapital(transaction, before, legacy);
-    let returnedAmount = capital ? getReturnedAmount(capital.data as any) : 0;
+    let returnedAmount = capital ? getReturnedAmount(capital.data) : 0;
     if (capital?.role === "return") {
       const original = await transaction.get(doc(db, "ledger", capital.data.ledgerEntryIdKeluar));
       if (!original.exists() || original.data().voidedAt) throw new Error("Pulihkan pengeluaran modal asal terlebih dahulu.");
@@ -329,12 +332,12 @@ export async function recordCapitalReturn(advanceId: string, input?: CapitalRetu
       return;
     }
     if (!snap.exists() || snap.data().status === "dibatalkan") throw new Error("Modal tidak tersedia atau sudah dibatalkan.");
-    const advance = snap.data();
+    const advance = snap.data() as CapitalAdvanceData;
     const originalRef = doc(db, "ledger", advance.ledgerEntryIdKeluar);
     const original = await transaction.get(originalRef);
     if (!original.exists() || original.data().voidedAt || original.data().tipe !== "Keluar") throw new Error("Pengeluaran modal asal tidak aktif. Periksa riwayat kas.");
     if (original.data().jumlah !== advance.jumlah) throw new Error("Nominal modal berbeda dengan pengeluaran asal. Edit transaksi asal untuk menyelaraskannya.");
-    const returned = getReturnedAmount(advance as any);
+    const returned = getReturnedAmount(advance);
     const amount = input?.jumlah ?? advance.jumlah - returned;
     validateAmount(amount);
     if (amount > advance.jumlah - returned) throw new Error("Pengembalian melebihi sisa modal yang belum kembali.");

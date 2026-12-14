@@ -4,6 +4,7 @@ import { createOrder, deleteOrder, fromExtended, updateOrder } from "../services
 import { useOrdersQuery } from "./useOrdersQuery";
 import { useOrdersSelection } from "./useOrdersSelection";
 import type { ShowToast } from "./useAdminOutlet";
+import { errorMessage } from "../utils/errors";
 
 interface UseOrdersProps {
   customers: Customer[];
@@ -79,6 +80,9 @@ export function useOrders({ customers, unitPrice, showToast }: UseOrdersProps) {
     });
   };
 
+  // `any` sementara: form mengirim `Order` (types.ts), sedangkan fromExtended menerima
+  // ExtendedOrder versi ordersFirebase (OrderDoc + total). Dua tipe ini perlu disatukan dulu.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleSubmitOrder = async (val: any) => {
     try {
       const dto = fromExtended(val);
@@ -92,8 +96,8 @@ export function useOrders({ customers, unitPrice, showToast }: UseOrdersProps) {
       query.retry();
       setShowForm(false);
       setEditing(null);
-    } catch (err: any) {
-      showToast(err.message || "Gagal menyimpan pesanan", "error");
+    } catch (err) {
+      showToast(errorMessage(err) || "Gagal menyimpan pesanan", "error");
       throw err;
     }
   };

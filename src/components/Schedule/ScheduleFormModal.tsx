@@ -6,6 +6,7 @@ import { FlagID, FlagJP } from "../ui/Flags";
 import { RupiahInput } from "../ui/RupiahInput";
 import { Button } from "../ui/Button";
 import { DecimalInput } from "../Order/OrderPriceCalculator";
+import { errorMessage } from "../../utils/errors";
 
 interface ScheduleFormModalProps {
   initial?: DepartureSchedule | null;
@@ -91,8 +92,8 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
         kursJastiper: kursJastiper > 0 ? kursJastiper : 0,
       });
       onClose();
-    } catch (err: any) {
-      setError(err.message || "Gagal menyimpan.");
+    } catch (err) {
+      setError(errorMessage(err) || "Gagal menyimpan.");
     } finally {
       setLoading(false);
     }

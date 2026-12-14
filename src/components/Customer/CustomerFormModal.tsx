@@ -17,6 +17,7 @@ import {
   IndonesiaDeliveryAddressFields,
   JapanDeliveryAddressFields,
 } from "./DeliveryAddressFields";
+import { errorMessage } from "../../utils/errors";
 
 export interface CustomerFormValues {
   id?: string;
@@ -160,8 +161,8 @@ export function CustomerFormModal({ initial, onClose, onSubmit }: CustomerFormMo
         alamatPengirimanIndonesia: indonesiaIsEmpty ? undefined : cleanedIndonesiaAddress,
         alamatPengirimanJepang: japanIsEmpty ? undefined : cleanedJapanAddress,
       });
-    } catch (err: any) {
-      setErrorMsg(err?.message || "Gagal menyimpan data.");
+    } catch (err) {
+      setErrorMsg(errorMessage(err) || "Gagal menyimpan data.");
     } finally {
       setSubmitting(false);
     }

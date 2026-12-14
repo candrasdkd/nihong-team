@@ -13,6 +13,7 @@ import {
   createDeliveryAddressToken,
 } from "../services/deliveryAddressFirebase";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp";
+import { errorMessage } from "../utils/errors";
 
 type ShowToast = (message: string, type: "success" | "error" | "info" | "warning") => void;
 
@@ -114,9 +115,9 @@ export function useBookingDeliveryAddress({
         window.location.assign(whatsappUrl);
       }
       showToast?.("WhatsApp form alamat dibuka.", "success");
-    } catch (error: any) {
+    } catch (error) {
       if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
-      showToast?.(error?.message || "Gagal membuat link form alamat.", "error");
+      showToast?.(errorMessage(error) || "Gagal membuat link form alamat.", "error");
     }
   }
 

@@ -61,7 +61,7 @@ export function WhatsAppTemplateModal({
       .join("\n");
 
     const oosSummary = oosItems
-      .map((it, i) => `• ${it.namaBarang} (x${it.jumlah || 1})`)
+      .map((it) => `• ${it.namaBarang} (x${it.jumlah || 1})`)
       .join("\n");
 
     const totalEst = order.totalEstimasiHargaIdr || 0;

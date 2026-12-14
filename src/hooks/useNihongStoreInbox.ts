@@ -5,7 +5,6 @@ import {
   NihongStoreOrderStatus,
   NihongStoreItem,
   DepartureSchedule,
-  Customer,
 } from "../types";
 import {
   listenNihongStoreOrders,
@@ -17,9 +16,9 @@ import {
   batchAssignNihongStoreOrdersToSchedule,
 } from "../services/nihongStoreFirebase";
 import { listenSchedules } from "../services/schedulesFirebase";
-import { listenCustomers } from "../services/customersFirebase";
 import { generateShoppingListText } from "../utils/nihongStoreExport";
 import { compareDepartureDates } from "../utils/format";
+import { errorMessage } from "../utils/errors";
 
 export type InboxSortOption = "newest" | "oldest" | "price_desc" | "price_asc" | "weight_desc";
 
@@ -31,7 +30,6 @@ export function useNihongStoreInbox(
 ) {
   const [orders, setOrders] = useState<NihongStoreOrder[]>([]);
   const [schedules, setSchedules] = useState<DepartureSchedule[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Filters & Search & Pagination Limit
@@ -112,8 +110,8 @@ export function useNihongStoreInbox(
         setError(null);
       },
       limitCount,
-      (err: any) => {
-        setError(err?.message || "Gagal memuat pesanan dari Firebase NihongStore.");
+      (err: unknown) => {
+        setError(errorMessage(err) || "Gagal memuat pesanan dari Firebase NihongStore.");
         setLoading(false);
       }
     );
@@ -128,10 +126,8 @@ export function useNihongStoreInbox(
       );
       setSchedules(sorted);
     });
-    const unsubC = listenCustomers((rows) => setCustomers(rows));
     return () => {
       unsubS();
-      unsubC();
     };
   }, []);
 
@@ -274,9 +270,9 @@ export function useNihongStoreInbox(
       toast("Status ketersediaan barang berhasil diperbarui!");
       setManageItemsModalOpen(false);
       setManagingOrder(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast(err?.message || "Gagal menyimpan ketersediaan item", "error");
+      toast(errorMessage(err) || "Gagal menyimpan ketersediaan item", "error");
     }
   };
 
@@ -329,9 +325,9 @@ export function useNihongStoreInbox(
       toast(`Status berhasil diubah menjadi: "${displayStatus}"`);
       setUpdateStatusModalOpen(false);
       setStatusTargetOrder(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast(err?.message || "Gagal mengubah status pesanan", "error");
+      toast(errorMessage(err) || "Gagal mengubah status pesanan", "error");
     }
   };
 
@@ -371,9 +367,9 @@ export function useNihongStoreInbox(
       setAssignModalOpen(false);
       setAssignTargetOrders([]);
       clearSelection();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast(err.message || "Gagal meng-assign pesanan", "error");
+      toast(errorMessage(err) || "Gagal meng-assign pesanan", "error");
     }
   };
 
@@ -389,9 +385,9 @@ export function useNihongStoreInbox(
         try {
           await rejectNihongStoreOrder(order.id);
           toast("Pesanan telah ditandai ditolak");
-        } catch (err: any) {
+        } catch (err) {
           console.error("Error rejecting order:", err);
-          toast(err?.message || "Gagal menolak pesanan", "error");
+          toast(errorMessage(err) || "Gagal menolak pesanan", "error");
         }
       },
     });
@@ -409,9 +405,9 @@ export function useNihongStoreInbox(
         try {
           await deleteNihongStoreOrder(order.id);
           toast("Pesanan berhasil dihapus dari Inbox");
-        } catch (err: any) {
+        } catch (err) {
           console.error("Error deleting order:", err);
-          toast(err?.message || "Gagal menghapus pesanan", "error");
+          toast(errorMessage(err) || "Gagal menghapus pesanan", "error");
         }
       },
     });
@@ -428,7 +424,6 @@ export function useNihongStoreInbox(
     filteredOrders,
     schedules,
     openSchedules,
-    customers,
     loading,
     error,
     statusFilter,

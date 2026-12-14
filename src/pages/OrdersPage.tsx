@@ -572,7 +572,6 @@ export function OrdersPage({
                 order={o}
                 unitPrice={unitPrice}
                 isSelected={selectedIds.includes(o.id || "")}
-                customers={customers}
                 onToggleSelect={() =>
                   setSelectedIds((prev) => {
                     const id = o.id || "";
@@ -633,7 +632,6 @@ export function OrdersPage({
           initial={editing || undefined}
           onClose={() => setShowForm(false)}
           onSubmit={handleSubmitOrder}
-          existing={orders}
           unitPrice={unitPrice}
         />
       )}

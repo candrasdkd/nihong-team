@@ -11,6 +11,7 @@ import SearchableSelect from "../ui/SearchableSelect";
 import { addCustomer } from "../../services/customersFirebase";
 import { CustomerFormModal } from "../Customer/CustomerFormModal";
 import { UNSCHEDULED_SCHEDULE_ID } from "../../hooks/usePreOrders";
+import { errorMessage } from "../../utils/errors";
 
 /** Berat terpakai jadwal tanpa sisa pembulatan float (80.97999… → 81). */
 const formatKg = (kg: number) => Number((Number(kg) || 0).toFixed(1));
@@ -367,7 +368,7 @@ export function PreOrderFormModal({
     setTimeout(onClose, 50);
   };
 
-  const handleBackdropClick = (e: React.MouseEvent) => {
+  const handleBackdropClick = () => {
     const activeEl = document.activeElement;
     const isInputActive = activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA");
     if (isInputActive) {
@@ -486,8 +487,8 @@ export function PreOrderFormModal({
         catatan: catatan.trim(),
       });
       handleClose();
-    } catch (err: any) {
-      setError(err.message || "Gagal menyimpan.");
+    } catch (err) {
+      setError(errorMessage(err) || "Gagal menyimpan.");
     } finally {
       setLoading(false);
     }

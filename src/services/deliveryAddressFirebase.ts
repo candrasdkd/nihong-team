@@ -18,6 +18,7 @@ import {
   cleanJapanDeliveryAddress,
   validateJapanDeliveryAddress,
 } from "../utils/deliveryAddress";
+import type { FirestoreTime } from "../types";
 
 const LINK_COLLECTION = "delivery_address_links";
 const CUSTOMER_COLLECTION = "customer";
@@ -28,8 +29,8 @@ interface DeliveryAddressLinkRecord {
   customerId: string;
   route: string;
   country: DeliveryCountry;
-  createdAt: any;
-  usedAt?: any;
+  createdAt: FirestoreTime;
+  usedAt?: FirestoreTime;
   submittedAddress?: IndonesiaDeliveryAddress | JapanDeliveryAddress;
 }
 

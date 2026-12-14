@@ -1,0 +1,36 @@
+// Lapisan data (services, utils, lib, hooks) tidak boleh memakai `any`;
+// error yang tertangkap dibaca lewat utils/errors.
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import test from "node:test";
+import ts from "typescript";
+
+const ANY = /:\s*any\b|as any\b|<any>|any\[\]|, any>/;
+// Satu pengecualian yang tercatat: dua tipe ExtendedOrder (types.ts vs ordersFirebase) belum disatukan.
+const ALLOWED = new Set(["hooks/useOrders.ts"]);
+
+test("services, utils, lib, dan hooks bebas any", async () => {
+  for (const dir of ["services", "utils", "lib", "hooks"]) {
+    for (const file of await readdir(new URL(`../src/${dir}/`, import.meta.url), { recursive: true })) {
+      if (!/\.tsx?$/.test(file) || ALLOWED.has(`${dir}/${file}`)) continue;
+      const src = await readFile(new URL(`../src/${dir}/${file}`, import.meta.url), "utf8");
+      const hit = src.split("\n").findIndex((line) => !line.trim().startsWith("//") && ANY.test(line));
+      assert.equal(hit, -1, `src/${dir}/${file}:${hit + 1} memakai any`);
+    }
+  }
+});
+
+test("errorMessage dan errorCode membaca error apa pun tanpa melempar", async () => {
+  const src = await readFile(new URL("../src/utils/errors.ts", import.meta.url), "utf8");
+  const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const { errorMessage, errorCode } = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+  assert.equal(errorMessage(new Error("gagal")), "gagal");
+  assert.equal(errorMessage("teks"), "teks");
+  assert.equal(errorMessage({ message: "objek" }), "objek");
+  assert.equal(errorMessage(null), undefined);
+  assert.equal(errorMessage(new Error("")) || "cadangan", "cadangan");
+  const firebaseLike = Object.assign(new Error("x"), { code: "permission-denied" });
+  assert.equal(errorCode(firebaseLike), "permission-denied");
+  assert.equal(errorCode({ code: 42 }), undefined);
+  assert.equal(errorCode(undefined), undefined);
+});

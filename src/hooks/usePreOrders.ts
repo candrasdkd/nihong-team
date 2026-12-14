@@ -12,6 +12,7 @@ import {
 import { listenSchedules } from "../services/schedulesFirebase";
 import { listenCustomers } from "../services/customersFirebase";
 import { formatDate, formatIDR, compareDepartureDates } from "../utils/format";
+import { errorMessage } from "../utils/errors";
 
 export const PREORDER_PAGE_SIZE = 25;
 
@@ -363,8 +364,8 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
       await updatePreOrder(po.id, { items: updatedItems });
       toast("Status check barang berhasil diubah");
       refreshBookings();
-    } catch (err: any) {
-      toast(err.message || "Gagal mengubah status barang", "error");
+    } catch (err) {
+      toast(errorMessage(err) || "Gagal mengubah status barang", "error");
     }
   }
 

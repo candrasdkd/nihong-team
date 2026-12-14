@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { X, Check } from "lucide-react";
 import { PreOrder, Customer } from "../../types";
@@ -26,7 +26,7 @@ export function CustomerPickerModal({
         (c.telpon || "").toLowerCase().includes(q)
     );
   }, [customers, query]);
-  const handleBackdropClick = (e: React.MouseEvent) => {
+  const handleBackdropClick = () => {
     const activeEl = document.activeElement;
     const isInputActive = activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA");
     if (isInputActive) {

@@ -9,7 +9,7 @@ import {
 
 // ---- helpers ENV ----
 function must(key: string): string {
-  const v = (import.meta as any).env?.[key];
+  const v = import.meta.env[key];
   if (!v) throw new Error(`[ENV] Missing ${key}`);
   return String(v);
 }
@@ -43,7 +43,7 @@ export const db: Firestore = initializeFirestore(app, {
 });
 
 // (Opsional) Emulator lokal: set VITE_FB_EMULATOR=true di .env.local
-if ((import.meta as any).env?.VITE_FB_EMULATOR) {
+if (import.meta.env.VITE_FB_EMULATOR) {
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
 }
 

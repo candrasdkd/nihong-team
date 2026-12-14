@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { NihongStoreOrder, NihongStoreOrderStatus } from "../../types";
 import { Button } from "../ui/Button";
+import { errorMessage } from "../../utils/errors";
 
 interface UpdateOrderStatusModalProps {
   isOpen: boolean;
@@ -137,9 +138,9 @@ export function UpdateOrderStatusModal({
         noteToSave
       );
       onClose();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal memperbarui status pesanan");
+      setError(errorMessage(err) || "Gagal memperbarui status pesanan");
     } finally {
       setLoading(false);
     }

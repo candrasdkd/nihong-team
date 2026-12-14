@@ -45,6 +45,7 @@ import {
   type PricingInput,
   type PricingItem,
 } from "../../utils/orderPricing";
+import { errorMessage } from "../../utils/errors";
 
 /** Data awal saat form dibuka dari booking (pindah booking ke pesanan). */
 export interface OrderFormPrefill {
@@ -106,7 +107,6 @@ export function OrderFormModal({
   initial,
   onClose,
   onSubmit,
-  existing,
   unitPrice,
   prefill,
   title,
@@ -116,7 +116,6 @@ export function OrderFormModal({
   initial?: Order;
   onClose: () => void;
   onSubmit: (order: Order) => void | Promise<void>;
-  existing: Order[];
   unitPrice: number;
   prefill?: OrderFormPrefill;
   title?: string;
@@ -135,7 +134,7 @@ export function OrderFormModal({
   const [tempCustomerName, setTempCustomerName] = useState("");
 
   // Status and Style Helpers for Inputs
-  const renderLabel = (text: string, value?: any, isRequired: boolean = false) => {
+  const renderLabel = (text: string, isRequired: boolean = false) => {
     return (
       <div className="flex justify-between items-center mb-1.5 select-none">
         <span className="text-xs font-semibold text-slate-700 flex items-center gap-1">
@@ -146,12 +145,12 @@ export function OrderFormModal({
     );
   };
 
-  const getInputClass = (value: any, isRequired: boolean = false, extraClasses: string = "") => {
+  const getInputClass = () => {
     const borderStyle = "border-slate-200 hover:border-slate-350 focus:border-indigo-500";
     const backgroundStyle = "bg-white text-slate-800 shadow-2xs";
     const focusStyle = "focus:ring-4 focus:ring-indigo-500/10 focus:outline-hidden";
 
-    return `w-full rounded-xl transition-all duration-300 py-2.5 px-3 border text-sm ${borderStyle} ${backgroundStyle} ${focusStyle} ${extraClasses}`;
+    return `w-full rounded-xl transition-all duration-300 py-2.5 px-3 border text-sm ${borderStyle} ${backgroundStyle} ${focusStyle}`;
   };
 
   // State Mata Uang
@@ -553,8 +552,8 @@ export function OrderFormModal({
           console.warn("Gagal menyimpan kebiasaan harga pelanggan:", err)
         );
       }
-    } catch (err: any) {
-      alert(`Gagal menyimpan: ${err?.message || err}`);
+    } catch (err) {
+      alert(`Gagal menyimpan: ${errorMessage(err) || err}`);
     } finally {
       setLoading(false);
     }
@@ -727,7 +726,7 @@ export function OrderFormModal({
                           autoFocus={index === autoFocusIndex}
                           required
                           placeholder={`Nama barang #${index + 1}...`}
-                          className={getInputClass(name, true)}
+                          className={getInputClass()}
                         />
                       </div>
                       {namaBarangList.length > 1 && (
@@ -746,13 +745,13 @@ export function OrderFormModal({
                 )}
 
                 <div className="pt-2 border-t border-slate-100">
-                  {renderLabel("Status Pesanan", status, true)}
+                  {renderLabel("Status Pesanan", true)}
                   <div className="flex gap-2.5">
                     <div className="flex-1">
                       <Select
                         value={status}
                         onChange={(e) => setStatus(e.target.value)}
-                        className={getInputClass(status, true)}
+                        className={getInputClass()}
                       >
                         {ORDER_STATUSES.map((s) => (
                           <option key={s} value={s}>
@@ -795,7 +794,7 @@ export function OrderFormModal({
 
                 <div className="space-y-4">
                   <div>
-                    {renderLabel("Nama Pelanggan", namaPelanggan, true)}
+                    {renderLabel("Nama Pelanggan", true)}
                     <SearchableSelect
                       value={idPelanggan}
                       onChange={id => {
@@ -808,24 +807,24 @@ export function OrderFormModal({
                       disabled={loading}
                       onAddOption={handleAddCustomer}
                       placeholder="Cari atau pilih pelanggan..."
-                      buttonClassName={getInputClass(namaPelanggan, true)}
+                      buttonClassName={getInputClass()}
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      {renderLabel("Tanggal Pesanan", tanggal, true)}
+                      {renderLabel("Tanggal Pesanan", true)}
                       <Input
                         type="date"
                         value={tanggal}
                         onChange={(e) => setTanggal(e.target.value)}
                         required
-                        className={getInputClass(tanggal, true)}
+                        className={getInputClass()}
                       />
                     </div>
 
                     {priceMode === "manual" && <div>
-                      {renderLabel("Berat (Kg)", jumlahKg, true)}
+                      {renderLabel("Berat (Kg)", true)}
                       <div className="relative">
                         <Input
                           type="text"
@@ -836,7 +835,7 @@ export function OrderFormModal({
                           onBlur={handleKgBlur}
                           required
                           placeholder="0.0"
-                          className={`${getInputClass(jumlahKg, true)} pr-20`}
+                          className={`${getInputClass()} pr-20`}
                         />
                         <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] bg-gradient-to-r from-blue-50 to-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg font-bold border border-indigo-100 flex items-center gap-1 shadow-sm select-none">
                           <Scale size={9} /> Dibulatkan: {ceilKg} kg
@@ -846,7 +845,7 @@ export function OrderFormModal({
                   </div>
 
                   {priceMode === "manual" && <div>
-                    {renderLabel("Rute / Lokasi Pengiriman", pengiriman, false)}
+                    {renderLabel("Rute / Lokasi Pengiriman", false)}
                     <div className="flex p-1 bg-slate-150/70 dark:bg-slate-800 rounded-2xl border border-slate-200/50 w-full gap-1 mb-2">
                       <button
                         type="button"
@@ -888,7 +887,7 @@ export function OrderFormModal({
                       value={pengiriman}
                       onChange={(e) => setPengiriman(e.target.value)}
                       placeholder="Masukkan rute pengiriman khusus (misal: SINGAPURA - INDO)..."
-                      className={getInputClass(pengiriman, false)}
+                      className={getInputClass()}
                     />
                   </div>
                 )}
@@ -962,25 +961,25 @@ export function OrderFormModal({
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        {renderLabel("Harga dibelanjakan (asli)", hargaJastipManual, false)}
+                        {renderLabel("Harga dibelanjakan (asli)", false)}
                         <RupiahInput
                           currency={currency}
                           label=""
                           value={hargaJastipManual}
                           onChange={setHargaJastipManual}
                           placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass(hargaJastipManual)}
+                          className={getInputClass()}
                         />
                       </div>
                       <div>
-                        {renderLabel("Harga kita (mark up)", hargaJastipMarkup, false)}
+                        {renderLabel("Harga kita (mark up)", false)}
                         <RupiahInput
                           currency={currency}
                           label=""
                           value={hargaJastipMarkup}
                           onChange={setHargaJastipMarkup}
                           placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass(hargaJastipMarkup)}
+                          className={getInputClass()}
                         />
                       </div>
                     </div>
@@ -995,25 +994,25 @@ export function OrderFormModal({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        {renderLabel("Biaya titip bagasi (asli)", hargaOngkir, false)}
+                        {renderLabel("Biaya titip bagasi (asli)", false)}
                         <RupiahInput
                           currency={currency}
                           label=""
                           value={hargaOngkir}
                           onChange={setHargaOngkir}
                           placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass(hargaOngkir)}
+                          className={getInputClass()}
                         />
                       </div>
                       <div>
-                        {renderLabel("Biaya kita (mark up)", hargaOngkirMarkup, false)}
+                        {renderLabel("Biaya kita (mark up)", false)}
                         <RupiahInput
                           currency={currency}
                           label=""
                           value={hargaOngkirMarkup}
                           onChange={setHargaOngkirMarkup}
                           placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass(hargaOngkirMarkup)}
+                          className={getInputClass()}
                         />
                       </div>
                     </div>

@@ -146,7 +146,7 @@ export async function updateJastiper(
   id: string,
   data: Partial<Omit<Jastiper, "id" | "createdAt">>,
 ) {
-  const payload: any = { ...data, updatedAt: serverTimestamp() };
+  const payload = { ...data, updatedAt: serverTimestamp() };
   if (payload.nama) {
     payload.nama = payload.nama.toUpperCase().trim();
   }

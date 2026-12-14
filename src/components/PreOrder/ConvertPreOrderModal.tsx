@@ -51,7 +51,6 @@ export function ConvertPreOrderModal({
   return (
     <OrderFormModal
       customers={customers}
-      existing={[]}
       unitPrice={unitPrice}
       prefill={prefill}
       title="Pindahkan ke Pesanan"

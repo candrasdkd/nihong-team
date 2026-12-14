@@ -58,7 +58,6 @@ export function InboxPage() {
   const {
     filteredOrders,
     schedules,
-    customers,
     loading,
     error,
     statusFilter,
@@ -483,7 +482,6 @@ export function InboxPage() {
           isOpen={assignModalOpen}
           orders={assignTargetOrders}
           schedules={schedules}
-          customers={customers}
           onClose={() => setAssignModalOpen(false)}
           onConfirm={handleAssignSubmit}
         />

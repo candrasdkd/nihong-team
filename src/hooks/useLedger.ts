@@ -26,7 +26,10 @@ export function useLedger() {
   // ===== Filters =====
   const [q, setQ] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"" | "Masuk" | "Keluar">((params.get("type") as any) || "");
+  const [typeFilter, setTypeFilter] = useState<"" | "Masuk" | "Keluar">(() => {
+    const type = params.get("type");
+    return type === "Masuk" || type === "Keluar" ? type : "";
+  });
   const [categoryFilter, setCategoryFilter] = useState<string>(params.get("category") || "");
 
   const defaultFrom = "";

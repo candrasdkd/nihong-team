@@ -14,6 +14,7 @@ import {
 import { NihongStoreOrder, NihongStoreItem } from "../../types";
 import { formatIDR } from "../../utils/format";
 import { Button } from "../ui/Button";
+import { errorMessage } from "../../utils/errors";
 
 interface ManageOrderItemsModalProps {
   isOpen: boolean;
@@ -95,9 +96,9 @@ export function ManageOrderItemsModal({
       setError(null);
       await onSave(order.id, items);
       onClose();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal menyimpan ketersediaan item");
+      setError(errorMessage(err) || "Gagal menyimpan ketersediaan item");
     } finally {
       setLoading(false);
     }

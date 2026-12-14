@@ -33,6 +33,7 @@ import {
   IndonesiaDeliveryAddressFields,
   JapanDeliveryAddressFields,
 } from "../components/Customer/DeliveryAddressFields";
+import { errorCode, errorMessage } from "../utils/errors";
 
 type LoadState = "loading" | "ready" | "invalid" | "used" | "error";
 
@@ -222,11 +223,11 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
         setIndonesiaAddress(cleanedAddress);
       }
       setLoadState("used");
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof PublicDeliveryAddressLinkError) {
-        setLoadState(error.code === "used" ? "used" : "invalid");
+        setLoadState(errorCode(error) === "used" ? "used" : "invalid");
       } else {
-        setMessage(error?.message || "Alamat belum berhasil disimpan. Silakan coba lagi.");
+        setMessage(errorMessage(error) || "Alamat belum berhasil disimpan. Silakan coba lagi.");
       }
     } finally {
       setSubmitting(false);

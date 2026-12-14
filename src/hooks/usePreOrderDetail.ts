@@ -6,6 +6,7 @@ import { buildPublicUrl } from "../utils/publicUrl";
 import { capacityOverflowKg } from "../utils/bookingWarnings";
 import { UNSCHEDULED_SCHEDULE_ID } from "./usePreOrders";
 import { formatDate, formatIDR } from "../utils/format";
+import { errorMessage } from "../utils/errors";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -26,11 +27,6 @@ interface ConfirmModalState {
 export function usePreOrderDetail(
   schedule: DepartureSchedule,
   schedules: DepartureSchedule[],
-  allPreOrders: PreOrder[],
-  setShowForm: (v: boolean) => void,
-  setEditing: (v: PreOrder | null) => void,
-  setConvertTarget: (v: PreOrder | null) => void,
-  handleSubmit: (data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">) => Promise<void>,
   showToast?: (message: string, type: "success" | "error" | "info" | "warning") => void,
   /** Halaman dibuka lewat share link publik: tidak boleh menulis ke jadwal. */
   isShareMode = false,
@@ -104,8 +100,8 @@ export function usePreOrderDetail(
         } else {
           toast("Berhasil diperbarui");
         }
-      } catch (err: any) {
-        toast(err.message || "Gagal menyimpan", "error");
+      } catch (err) {
+        toast(errorMessage(err) || "Gagal menyimpan", "error");
       } finally {
         setSavingCell(null);
       }
@@ -277,8 +273,8 @@ export function usePreOrderDetail(
           noTelponPelanggan: customer.telpon || "",
         });
         toast(`Pelanggan diubah ke ${customer.nama}`);
-      } catch (err: any) {
-        toast(err.message || "Gagal menyimpan", "error");
+      } catch (err) {
+        toast(errorMessage(err) || "Gagal menyimpan", "error");
       } finally {
         setSavingCell(null);
       }

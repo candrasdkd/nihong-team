@@ -11,6 +11,7 @@ import { RupiahInput } from "../ui/RupiahInput";
 import { DecimalInput } from "./OrderPriceCalculator";
 import { useSettings } from "../../context/settingsContext";
 import { updateSettings } from "../../services/settingsFirebase";
+import { errorMessage } from "../../utils/errors";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -41,8 +42,8 @@ export function PricingSettingsModal({ onClose, onSaved }: { onClose: () => void
       await updateSettings({ tarifJepangIndo, tarifIndoJepang, kursTetap });
       onSaved?.();
       onClose();
-    } catch (err: any) {
-      setError(err?.message || "Gagal menyimpan pengaturan.");
+    } catch (err) {
+      setError(errorMessage(err) || "Gagal menyimpan pengaturan.");
     } finally {
       setSaving(false);
     }

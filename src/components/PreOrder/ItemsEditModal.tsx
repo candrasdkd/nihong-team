@@ -9,14 +9,12 @@ import { BookingProductShare } from "./BookingProductShare";
 export function ItemsEditModal({
   po,
   onClose,
-  onToggleCheck,
   onSaveItems,
   isRotated = false,
   canShare = false,
 }: {
   po: PreOrder;
   onClose: () => void;
-  onToggleCheck: (po: PreOrder, idx: number) => void;
   onSaveItems: (poId: string, items: PreOrderItem[]) => Promise<void>;
   isRotated?: boolean;
   canShare?: boolean;

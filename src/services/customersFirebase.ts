@@ -159,11 +159,12 @@ export function listenCustomers(cb: (rows: Customer[]) => void) {
 export async function addCustomer(
   data: Omit<Customer, "id" | "createdAt" | "updatedAt">,
 ) {
-  const cleanData = {
+  const nama = data.nama.toUpperCase().trim(); // Standarisasi nama agar seragam
+  const cleanData: Record<string, unknown> = {
     ...data,
-    nama: data.nama.toUpperCase().trim(), // Standarisasi nama agar seragam
-  } as any;
-  cleanData[CUSTOMER_NAME_SEARCH_FIELD] = buildNameSearchSubstrings(cleanData.nama);
+    nama,
+    [CUSTOMER_NAME_SEARCH_FIELD]: buildNameSearchSubstrings(nama),
+  };
 
   // Hapus properti bernilai undefined agar tidak menyebabkan error di Firestore
   Object.keys(cleanData).forEach((key) => {
@@ -190,10 +191,11 @@ export async function updateCustomer(
   id: string,
   data: Partial<Omit<Customer, "id" | "createdAt">>,
 ) {
-  const cleanData = { ...data } as any;
-  if (cleanData.nama) {
-    cleanData.nama = cleanData.nama.toUpperCase().trim();
-    cleanData[CUSTOMER_NAME_SEARCH_FIELD] = buildNameSearchSubstrings(cleanData.nama);
+  const cleanData: Record<string, unknown> = { ...data };
+  if (data.nama) {
+    const nama = data.nama.toUpperCase().trim();
+    cleanData.nama = nama;
+    cleanData[CUSTOMER_NAME_SEARCH_FIELD] = buildNameSearchSubstrings(nama);
   }
 
   // Hapus properti bernilai undefined agar tidak menyebabkan error di Firestore

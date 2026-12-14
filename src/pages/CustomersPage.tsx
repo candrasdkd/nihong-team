@@ -35,6 +35,7 @@ import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import { CustomerFormModal } from "../components/Customer/CustomerFormModal";
+import { errorMessage } from "../utils/errors";
 
 // ─── Konstanta ───────────────────────────────────────────────
 const CUSTOMER_PAGE_SIZE = 15;
@@ -240,8 +241,8 @@ export function CustomersPage() {
         try {
           await deleteCustomer(id);
           refreshCustomers();
-        } catch (err: any) {
-          alert("Gagal menghapus: " + (err?.message || err));
+        } catch (err) {
+          alert("Gagal menghapus: " + (errorMessage(err) || err));
         }
       },
     });
@@ -263,8 +264,8 @@ export function CustomersPage() {
         try {
           await clearCustomerDeliveryAddress(c.id!, country);
           refreshCustomers();
-        } catch (err: any) {
-          alert("Gagal menghapus alamat: " + (err?.message || err));
+        } catch (err) {
+          alert("Gagal menghapus alamat: " + (errorMessage(err) || err));
         }
       },
     });
