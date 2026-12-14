@@ -158,6 +158,8 @@ export function OrderPriceCalculator({
   // Tarif custom boleh dalam rupiah; standar selalu yen.
   const rupiahTariff = isCustomTariff && value.tarifCustomMataUang === "IDR";
   const customTariff = rupiahTariff ? value.tarifCustomRupiah ?? 0 : value.tarifCustomYen;
+  // Kurs tagihan hanya perlu dipilih jika ada yang ditagih dalam yen (bagasi yen atau barang berharga yen).
+  const needsBillingRate = !rupiahTariff || value.barang.some((b) => b.mataUang === "JPY" && b.harga > 0);
   const kg = value.beratTimbang;
 
   const setItem = (idx: number, patch: Partial<PricingItem>) =>
@@ -373,38 +375,40 @@ export function OrderPriceCalculator({
         </button>
       </Step>
 
-      <Step n={3} title="Kurs untuk tagihan">
-        <div className="grid grid-cols-3 gap-2">
-          <Choice
-            active={value.kursMode === "hariIni"}
-            onClick={() => setRate("hariIni")}
-            title="Hari ini"
-            sub={todayRate ? `Rp ${rateText(todayRate)}` : "Belum termuat"}
-          />
-          <Choice
-            active={value.kursMode === "tetap"}
-            onClick={() => setRate("tetap")}
-            title="Tetap"
-            sub={`Rp ${rateText(standards.kursTetap)}`}
-          />
-          <Choice
-            active={value.kursMode === "custom"}
-            onClick={() => setRate("custom")}
-            title="Lainnya"
-            sub={kursCustom ? `Rp ${rateText(kursCustom)}` : "Rp …"}
-          />
-        </div>
-        {value.kursMode === "custom" && (
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-sm text-slate-600">Rp</span>
-            <DecimalInput ariaLabel="Kurs custom" value={kursCustom} onChange={onKursCustomChange} placeholder="113" className="w-28" />
-            <span className="text-sm text-slate-600">/ ¥1</span>
+      {needsBillingRate && (
+        <Step n={3} title="Kurs untuk tagihan">
+          <div className="grid grid-cols-3 gap-2">
+            <Choice
+              active={value.kursMode === "hariIni"}
+              onClick={() => setRate("hariIni")}
+              title="Hari ini"
+              sub={todayRate ? `Rp ${rateText(todayRate)}` : "Belum termuat"}
+            />
+            <Choice
+              active={value.kursMode === "tetap"}
+              onClick={() => setRate("tetap")}
+              title="Tetap"
+              sub={`Rp ${rateText(standards.kursTetap)}`}
+            />
+            <Choice
+              active={value.kursMode === "custom"}
+              onClick={() => setRate("custom")}
+              title="Lainnya"
+              sub={kursCustom ? `Rp ${rateText(kursCustom)}` : "Rp …"}
+            />
           </div>
-        )}
-        {value.kursMode === "hariIni" && !todayRate && (
-          <p className="mt-2 text-xs font-medium text-amber-700">Kurs hari ini belum termuat. Pilih kurs tetap atau ketik sendiri.</p>
-        )}
-      </Step>
+          {value.kursMode === "custom" && (
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-sm text-slate-600">Rp</span>
+              <DecimalInput ariaLabel="Kurs custom" value={kursCustom} onChange={onKursCustomChange} placeholder="113" className="w-28" />
+              <span className="text-sm text-slate-600">/ ¥1</span>
+            </div>
+          )}
+          {value.kursMode === "hariIni" && !todayRate && (
+            <p className="mt-2 text-xs font-medium text-amber-700">Kurs hari ini belum termuat. Pilih kurs tetap atau ketik sendiri.</p>
+          )}
+        </Step>
+      )}
 
       <section className="-mx-1 rounded-card border-2 border-brand-navy/15 bg-white p-3 sm:mx-0 sm:p-4">
         <div className="mb-2 flex items-center gap-2">

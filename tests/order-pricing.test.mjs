@@ -341,3 +341,9 @@ test("booking otomatis memakai kebiasaan tarif rupiah, tanpa butuh kurs", () => 
   // Tarif yen tetap butuh kurs.
   assert.equal(mod.autoBookingPricing({ rute: "JEPANG - INDO", totalKg: 3, itemNames: [], standards: S, liveRate: null }), null);
 });
+
+test("langkah kurs tagihan disembunyikan jika tarif rupiah dan tidak ada barang berharga yen", async () => {
+  const ui = await readFile(new URL("../src/components/Order/OrderPriceCalculator.tsx", import.meta.url), "utf8");
+  assert.match(ui, /const needsBillingRate = !rupiahTariff \|\| value\.barang\.some\(\(b\) => b\.mataUang === "JPY" && b\.harga > 0\);/);
+  assert.match(ui, /\{needsBillingRate && \(\s*<Step n=\{3\} title="Kurs untuk tagihan">/);
+});
