@@ -6,16 +6,20 @@ const preOrderDetailPage = await readFile(
   new URL("../src/pages/PreOrderDetailPage.tsx", import.meta.url),
   "utf8",
 );
+const deliveryAddressHook = await readFile(
+  new URL("../src/hooks/useBookingDeliveryAddress.ts", import.meta.url),
+  "utf8",
+);
 const deliveryAddressStatusIcon = await readFile(
   new URL("../src/components/PreOrder/DeliveryAddressStatusIcon.tsx", import.meta.url),
   "utf8",
 );
 
 function deliveryAddressShareHandlerSource() {
-  const start = preOrderDetailPage.indexOf("async function handleDeliveryAddressShare");
-  const end = preOrderDetailPage.indexOf("\n  function ", start + 1);
+  const start = deliveryAddressHook.indexOf("async function handleDeliveryAddressShare");
+  const end = deliveryAddressHook.indexOf("\n  function ", start + 1);
   assert.notEqual(start, -1, "handleDeliveryAddressShare must exist");
-  return preOrderDetailPage.slice(start, end === -1 ? undefined : end);
+  return deliveryAddressHook.slice(start, end === -1 ? undefined : end);
 }
 
 test("link and WhatsApp icons use separate delivery-address actions", () => {

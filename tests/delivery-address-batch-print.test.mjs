@@ -6,6 +6,10 @@ const detailPage = await readFile(
   new URL("../src/pages/PreOrderDetailPage.tsx", import.meta.url),
   "utf8",
 );
+const deliveryAddressHook = await readFile(
+  new URL("../src/hooks/useBookingDeliveryAddress.ts", import.meta.url),
+  "utf8",
+);
 const deliveryAddressUtils = await readFile(
   new URL("../src/utils/deliveryAddress.ts", import.meta.url),
   "utf8",
@@ -16,9 +20,10 @@ const bottomTabBar = await readFile(
 );
 
 test("uses one batch print action instead of a print button on every booking row", () => {
-  assert.match(detailPage, /function handleDeliveryAddressBatchPrint\(\)/);
-  assert.match(detailPage, /printDeliveryAddressBatch\(printItems, schedule\.rute\)/);
+  assert.match(deliveryAddressHook, /function handleDeliveryAddressBatchPrint\(\)/);
+  assert.match(deliveryAddressHook, /printDeliveryAddressBatch\(printItems, schedule\.rute\)/);
   assert.doesNotMatch(detailPage, /handleDeliveryAddressPrint\(po\)/);
+  assert.match(detailPage, /onClick=\{handleDeliveryAddressBatchPrint\}/);
   assert.match(detailPage, /Cetak \{pos\.length\} Alamat · A4 2 Kolom/);
   assert.match(detailPage, /group fixed/);
 });

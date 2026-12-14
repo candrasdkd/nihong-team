@@ -123,7 +123,8 @@ test("print view scales label text and flags incomplete addresses", async () => 
   assert.match(source, /Alamat belum diisi pelanggan\./);
 
   const page = await readFile(join(projectDir, "src/pages/PreOrderDetailPage.tsx"), "utf8");
-  assert.match(page, /buildDeliveryAddressPrintItems\(pos, customers, selectedIds\)/);
-  assert.match(page, /setPrintReview\(printItems\)/);
+  const hook = await readFile(join(projectDir, "src/hooks/useBookingDeliveryAddress.ts"), "utf8");
+  assert.match(hook, /buildDeliveryAddressPrintItems\(pos, customers, selectedIds\)/);
+  assert.match(hook, /setPrintReview\(printItems\)/);
   assert.match(page, /confirmText="Tetap cetak"/);
 });

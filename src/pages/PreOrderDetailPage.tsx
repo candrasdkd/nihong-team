@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -24,20 +24,9 @@ import { ConvertPreOrderModal } from "../components/PreOrder/ConvertPreOrderModa
 import { ScheduleOrdersSummary } from "../components/Schedule/ScheduleOrdersSummary";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { usePreOrderDetail } from "../hooks/usePreOrderDetail";
-import { updatePreOrder } from "../services/preOrdersFirebase";
-import { setScheduleUsedWeight } from "../services/schedulesFirebase";
-import {
-  buildDeliveryAddressPrintItems,
-  DeliveryAddressBatchPrintItem,
-  inferDeliveryCountry,
-  isDeliveryAddressComplete,
-  printDeliveryAddressBatch,
-} from "../utils/deliveryAddress";
-import { buildPublicUrl } from "../utils/publicUrl";
-import {
-  createDeliveryAddressLink,
-  createDeliveryAddressToken,
-} from "../services/deliveryAddressFirebase";
+import { useBookingDeliveryAddress } from "../hooks/useBookingDeliveryAddress";
+import { useRotatedKeyboard } from "../hooks/useRotatedKeyboard";
+import { inferDeliveryCountry, isDeliveryAddressComplete } from "../utils/deliveryAddress";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp";
 import {
   useBookingColumnWidths,
@@ -94,231 +83,6 @@ export function PreOrderDetailPage({
   isRotated: propIsRotated,
   onToggleRotate,
 }: Props) {
-  const [linkCopied, setLinkCopied] = useState(false);
-  const [deliveryLinkCopied, setDeliveryLinkCopied] = useState<string | null>(null);
-  const [tableFontSize, setTableFontSize] = useState<number>(10);
-  const [localIsRotated, setLocalIsRotated] = useState(false);
-  const [focusedInput, setFocusedInput] = useState<HTMLInputElement | HTMLTextAreaElement | null>(null);
-  const [customerPickPO, setCustomerPickPO] = useState<PreOrder | null>(null);
-  const [printReview, setPrintReview] = useState<DeliveryAddressBatchPrintItem[] | null>(null);
-  const reconciledScheduleIdRef = useRef<string | null>(null);
-  const {
-    columnWidths,
-    tableWidth,
-    startResizing,
-    resetColumnWidth,
-    resetAllColumnWidths,
-  } = useBookingColumnWidths();
-
-  const isRotated = propIsRotated !== undefined ? propIsRotated : localIsRotated;
-  const setIsRotated = (v: boolean) => {
-    if (onToggleRotate) {
-      onToggleRotate(v);
-    } else {
-      setLocalIsRotated(v);
-    }
-  };
-
-  // Close keyboard when clicking outside it (any area that's not the keyboard)
-  useEffect(() => {
-    if (!focusedInput || !isRotated) return;
-
-    const handleMouseDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      // If clicked another input/textarea, do not close the keyboard (let focusin listener transfer focus)
-      if (target && (target.nodeName === "INPUT" || target.nodeName === "TEXTAREA")) return;
-
-      const kbEl = document.querySelector('[data-vkeyboard]');
-      // If clicked inside keyboard, let keyboard handle it
-      if (kbEl && kbEl.contains(target)) return;
-      // Otherwise, close keyboard
-      setFocusedInput(null);
-      focusedInput.blur();
-    };
-
-    document.addEventListener('mousedown', handleMouseDown);
-    return () => document.removeEventListener('mousedown', handleMouseDown);
-  }, [focusedInput, isRotated]);
-
-  // Global focus interception for Rotated Layout
-  useEffect(() => {
-    if (!isRotated) {
-      setFocusedInput(null);
-      return;
-    }
-
-    const handleFocusIn = (e: FocusEvent) => {
-      const target = e.target as HTMLInputElement | HTMLTextAreaElement;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
-        target.setAttribute("inputmode", "none");
-        setFocusedInput(target);
-      }
-    };
-
-    const active = document.activeElement as HTMLInputElement | HTMLTextAreaElement;
-    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
-      active.setAttribute("inputmode", "none");
-      setFocusedInput(active);
-    }
-
-    document.addEventListener("focusin", handleFocusIn);
-    return () => {
-      document.removeEventListener("focusin", handleFocusIn);
-    };
-  }, [isRotated]);
-
-  // Restore inputmode when returning to portrait mode
-  useEffect(() => {
-    if (!isRotated) {
-      const inputs = document.querySelectorAll("input, textarea");
-      inputs.forEach(el => el.removeAttribute("inputmode"));
-    }
-  }, [isRotated]);
-
-  const handleShareLink = () => {
-    const shareUrl = buildPublicUrl(
-      window.location.origin,
-      `/?share=${encodeURIComponent(schedule.id)}`,
-      import.meta.env.VITE_PUBLIC_APP_URL,
-    );
-    // Fallback untuk non-HTTPS (dev via IP, dll)
-    const doCopy = () => {
-      if (navigator.clipboard && window.isSecureContext) {
-        return navigator.clipboard.writeText(shareUrl);
-      }
-      // Fallback: execCommand
-      const el = document.createElement("textarea");
-      el.value = shareUrl;
-      el.style.position = "fixed";
-      el.style.opacity = "0";
-      document.body.appendChild(el);
-      el.focus();
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
-      return Promise.resolve();
-    };
-    doCopy()
-      .then(() => {
-        setLinkCopied(true);
-        setTimeout(() => setLinkCopied(false), 2500);
-      })
-      .catch(() => {
-        // Kalau semua gagal, buka prompt manual
-        prompt("Salin link berikut:", shareUrl);
-      });
-  };
-
-  async function handleDeliveryAddressShare(
-    po: PreOrder,
-    action: "copy" | "whatsapp",
-  ) {
-    if (!po.idPelanggan) {
-      showToast?.("Booking belum terhubung ke customer.", "warning");
-      return;
-    }
-
-    const country = inferDeliveryCountry(po.rute);
-    const destination = country === "japan" ? "Jepang" : "Indonesia";
-    const shareToken = createDeliveryAddressToken();
-    const shareUrl = buildPublicUrl(
-      window.location.origin,
-      `/?delivery=${encodeURIComponent(shareToken)}`,
-      import.meta.env.VITE_PUBLIC_APP_URL,
-    );
-
-    const customer = customers.find((c) => c.id === po.idPelanggan);
-    const customerPhone = customer?.telpon || po.noTelponPelanggan || "";
-    const whatsappPhone = normalizeWhatsAppPhone(customerPhone);
-    if (action === "whatsapp" && !whatsappPhone) {
-      showToast?.("No. WhatsApp customer belum diisi.", "warning");
-      return;
-    }
-
-    const hasExistingAddress = isDeliveryAddressComplete(customer, country);
-
-    const whatsappMessage = hasExistingAddress
-      ? `Halo ${po.namaPelanggan} \u{1F44B}\n\nKami ingin memastikan data alamat pengiriman domestik di ${destination} kamu sudah benar.\n\nSilakan cek melalui link berikut, dan update jika ada yang perlu diperbaiki:\n\n${shareUrl}\n\nTerima kasih! \u{1F64F}`
-      : `Halo ${po.namaPelanggan} \u{1F44B}\n\nSilakan lengkapi alamat penerima untuk pengiriman domestik di ${destination} melalui link berikut:\n\n${shareUrl}\n\nLink ini hanya dapat digunakan satu kali. Terima kasih! \u{1F64F}`;
-    const whatsappUrl = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(whatsappMessage)}`;
-
-    // Popup atau clipboard harus dimulai langsung dari klik agar tidak diblokir browser.
-    const whatsappWindow = action === "whatsapp"
-      ? window.open("about:blank", "_blank")
-      : null;
-    const clipboardResultPromise = action === "copy" ? (() => {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          return navigator.clipboard.writeText(shareUrl).then(() => true, () => false);
-        }
-
-        const element = document.createElement("textarea");
-        element.value = shareUrl;
-        element.style.position = "fixed";
-        element.style.opacity = "0";
-        document.body.appendChild(element);
-        element.focus();
-        element.select();
-        const copied = document.execCommand("copy");
-        document.body.removeChild(element);
-        return Promise.resolve(copied);
-      } catch {
-        return Promise.resolve(false);
-      }
-    })() : null;
-
-    const createLinkPromise = createDeliveryAddressLink(po, country, shareToken);
-    try {
-      await createLinkPromise;
-      if (action === "copy") {
-        const copied = await clipboardResultPromise;
-        if (copied) {
-          setDeliveryLinkCopied(po.id);
-          window.setTimeout(() => setDeliveryLinkCopied(null), 2500);
-          showToast?.("Link form alamat berhasil disalin.", "success");
-        } else {
-          window.prompt("Salin link form alamat berikut:", shareUrl);
-          showToast?.("Clipboard tidak tersedia. Salin link secara manual.", "warning");
-        }
-        return;
-      }
-
-      if (whatsappWindow && !whatsappWindow.closed) {
-        whatsappWindow.location.replace(whatsappUrl);
-        whatsappWindow.opener = null;
-      } else {
-        window.location.assign(whatsappUrl);
-      }
-      showToast?.("WhatsApp form alamat dibuka.", "success");
-    } catch (error: any) {
-      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
-      showToast?.(error?.message || "Gagal membuat link form alamat.", "error");
-    }
-  }
-
-  function openDeliveryAddressPrint(printItems: DeliveryAddressBatchPrintItem[]) {
-    const opened = printDeliveryAddressBatch(printItems, schedule.rute);
-    if (!opened) showToast?.("Izinkan pop-up browser untuk membuka tampilan cetak.", "warning");
-  }
-
-  /** Mencetak booking yang dicentang; tanpa centang, seluruh batch dicetak. */
-  function handleDeliveryAddressBatchPrint() {
-    if (!pos.length) {
-      showToast?.("Belum ada booking pada batch ini untuk dicetak.", "warning");
-      return;
-    }
-
-    const printItems = buildDeliveryAddressPrintItems(pos, customers, selectedIds);
-    if (!printItems.length) {
-      showToast?.("Booking yang dicentang tidak ditemukan pada batch ini.", "warning");
-      return;
-    }
-    if (printItems.some((item) => item.incomplete)) {
-      setPrintReview(printItems);
-      return;
-    }
-    openDeliveryAddressPrint(printItems);
-  }
   const {
     pos,
     loading,
@@ -331,6 +95,9 @@ export function PreOrderDetailPage({
     setConfirmModal,
     viewItemsPO,
     setViewItemsPO,
+    linkCopied,
+    handleShareLink,
+    handleSaveItems,
     handleCellSave,
     handleCustomerChange,
     handleToggleItemCheck,
@@ -347,29 +114,32 @@ export function PreOrderDetailPage({
     setEditing,
     setConvertTarget,
     handleSubmit,
-    showToast
+    showToast,
+    isShareMode,
   );
+  const {
+    deliveryLinkCopied,
+    printReview,
+    setPrintReview,
+    handleDeliveryAddressShare,
+    openDeliveryAddressPrint,
+    handleDeliveryAddressBatchPrint,
+  } = useBookingDeliveryAddress({ schedule, customers, pos, selectedIds, showToast });
+  const { isRotated, setIsRotated, focusedInput, setFocusedInput } = useRotatedKeyboard(
+    propIsRotated,
+    onToggleRotate,
+  );
+  const [tableFontSize, setTableFontSize] = useState<number>(10);
+  const [customerPickPO, setCustomerPickPO] = useState<PreOrder | null>(null);
+  const {
+    columnWidths,
+    tableWidth,
+    startResizing,
+    resetColumnWidth,
+    resetAllColumnWidths,
+  } = useBookingColumnWidths();
 
   const remainingCapacityKg = Math.max(0, schedule.slotBeratKg - totalBeratPOs);
-
-  useEffect(() => {
-    if (
-      isShareMode
-      || loading
-      || schedule.id === "__unscheduled__"
-      || reconciledScheduleIdRef.current === schedule.id
-    ) {
-      return;
-    }
-
-    reconciledScheduleIdRef.current = schedule.id;
-    if (Math.abs(Number(schedule.beratTerpakai || 0) - totalBeratPOs) < 0.001) return;
-
-    setScheduleUsedWeight(schedule.id, totalBeratPOs).catch((error) => {
-      reconciledScheduleIdRef.current = null;
-      console.error("Gagal menyinkronkan kapasitas jadwal:", error);
-    });
-  }, [isShareMode, loading, schedule.id, schedule.beratTerpakai, totalBeratPOs]);
 
   return (
     <div className="min-h-screen bg-transparent pb-28 font-sans text-slate-900">
@@ -986,11 +756,7 @@ export function PreOrderDetailPage({
                 canShare={!isShareMode}
                 onClose={() => { setViewItemsPO(null); setFocusedInput(null); }}
                 onToggleCheck={handleToggleItemCheck}
-                onSaveItems={async (poId, items) => {
-                  await updatePreOrder(poId, { items });
-                  // Sync viewItemsPO state
-                  setViewItemsPO((prev) => prev ? { ...prev, items } : prev);
-                }}
+                onSaveItems={handleSaveItems}
                 isRotated={isRotated}
               />
             )}

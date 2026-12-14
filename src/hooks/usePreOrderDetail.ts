@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import { DepartureSchedule, PreOrder, Customer } from "../types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DepartureSchedule, PreOrder, PreOrderItem, Customer } from "../types";
 import { listenPreOrders, listenPreOrdersBySchedule, updatePreOrder, deletePreOrder } from "../services/preOrdersFirebase";
+import { setScheduleUsedWeight } from "../services/schedulesFirebase";
+import { buildPublicUrl } from "../utils/publicUrl";
 import { UNSCHEDULED_SCHEDULE_ID } from "./usePreOrders";
 import { formatDate, formatIDR } from "../utils/format";
 
@@ -28,7 +30,9 @@ export function usePreOrderDetail(
   setEditing: (v: PreOrder | null) => void,
   setConvertTarget: (v: PreOrder | null) => void,
   handleSubmit: (data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">) => Promise<void>,
-  showToast?: (message: string, type: "success" | "error" | "info" | "warning") => void
+  showToast?: (message: string, type: "success" | "error" | "info" | "warning") => void,
+  /** Halaman dibuka lewat share link publik: tidak boleh menulis ke jadwal. */
+  isShareMode = false,
 ) {
   const [pos, setPOs] = useState<PreOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,6 +46,8 @@ export function usePreOrderDetail(
     onConfirm: () => {},
   });
   const [viewItemsPO, setViewItemsPO] = useState<PreOrder | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const reconciledScheduleIdRef = useRef<string | null>(null);
 
   // ─── Live listener ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -108,6 +114,48 @@ export function usePreOrderDetail(
       return { ...prev, items: updated };
     });
   }
+
+  // ─── Save items (dari modal daftar barang) ────────────────────────────────
+  async function handleSaveItems(poId: string, items: PreOrderItem[]) {
+    await updatePreOrder(poId, { items });
+    // Sync viewItemsPO state
+    setViewItemsPO((prev) => prev ? { ...prev, items } : prev);
+  }
+
+  // ─── Share link jadwal (publik) ───────────────────────────────────────────
+  const handleShareLink = () => {
+    const shareUrl = buildPublicUrl(
+      window.location.origin,
+      `/?share=${encodeURIComponent(schedule.id)}`,
+      import.meta.env.VITE_PUBLIC_APP_URL,
+    );
+    // Fallback untuk non-HTTPS (dev via IP, dll)
+    const doCopy = () => {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(shareUrl);
+      }
+      // Fallback: execCommand
+      const el = document.createElement("textarea");
+      el.value = shareUrl;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.focus();
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      return Promise.resolve();
+    };
+    doCopy()
+      .then(() => {
+        setLinkCopied(true);
+        setTimeout(() => setLinkCopied(false), 2500);
+      })
+      .catch(() => {
+        // Kalau semua gagal, buka prompt manual
+        prompt("Salin link berikut:", shareUrl);
+      });
+  };
 
   // ─── Delete ───────────────────────────────────────────────────────────────
   function handleDelete(po: PreOrder) {
@@ -230,6 +278,26 @@ export function usePreOrderDetail(
   // ─── Derived ─────────────────────────────────────────────────────────────
   const totalBeratPOs = pos.reduce((s, p) => s + (p.totalKg || 0), 0);
 
+  // ─── Sinkron berat terpakai jadwal dari total booking live ────────────────
+  useEffect(() => {
+    if (
+      isShareMode
+      || loading
+      || schedule.id === "__unscheduled__"
+      || reconciledScheduleIdRef.current === schedule.id
+    ) {
+      return;
+    }
+
+    reconciledScheduleIdRef.current = schedule.id;
+    if (Math.abs(Number(schedule.beratTerpakai || 0) - totalBeratPOs) < 0.001) return;
+
+    setScheduleUsedWeight(schedule.id, totalBeratPOs).catch((error) => {
+      reconciledScheduleIdRef.current = null;
+      console.error("Gagal menyinkronkan kapasitas jadwal:", error);
+    });
+  }, [isShareMode, loading, schedule.id, schedule.beratTerpakai, totalBeratPOs]);
+
   return {
     // state
     pos,
@@ -243,7 +311,10 @@ export function usePreOrderDetail(
     setConfirmModal,
     viewItemsPO,
     setViewItemsPO,
+    linkCopied,
     // actions
+    handleShareLink,
+    handleSaveItems,
     handleCellSave,
     handleCustomerChange,
     handleToggleItemCheck,

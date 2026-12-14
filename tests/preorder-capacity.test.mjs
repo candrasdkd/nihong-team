@@ -6,6 +6,10 @@ const detailPage = await readFile(
   new URL("../src/pages/PreOrderDetailPage.tsx", import.meta.url),
   "utf8",
 );
+const preOrderDetailHook = await readFile(
+  new URL("../src/hooks/usePreOrderDetail.ts", import.meta.url),
+  "utf8",
+);
 const preOrderService = await readFile(
   new URL("../src/services/preOrdersFirebase.ts", import.meta.url),
   "utf8",
@@ -39,5 +43,6 @@ test("changing a booking to Selesai does not release its schedule weight", () =>
 
 test("legacy stored schedule weight is reconciled from the live booking total", () => {
   assert.match(scheduleService, /export async function setScheduleUsedWeight/);
-  assert.match(detailPage, /setScheduleUsedWeight\(schedule\.id, totalBeratPOs\)/);
+  assert.match(preOrderDetailHook, /setScheduleUsedWeight\(schedule\.id, totalBeratPOs\)/);
+  assert.match(preOrderDetailHook, /isShareMode\n?\s*\|\| loading/, "link publik tidak boleh menulis kapasitas jadwal");
 });
