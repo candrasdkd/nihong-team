@@ -12,34 +12,7 @@ import { capacityBalanceLabel } from "../utils/bookingWarnings";
 import { DepartureSchedule } from "../types";
 import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { PreOrderDetailPage } from "./PreOrderDetailPage";
-
-function parseHighlightDate(dateStr?: string) {
-  if (!dateStr) {
-    return { day: "—", month: "TANPA", year: "", dayName: "Info" };
-  }
-  const parts = dateStr.split("-");
-  if (parts.length === 3) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    const day = parts[2].padStart(2, "0");
-    const d = new Date(parseInt(year, 10), monthIndex, parseInt(day, 10));
-    const monthNames = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
-    const month = monthNames[monthIndex] || parts[1];
-    const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    const dayName = !isNaN(d.getDay()) ? dayNames[d.getDay()] : "";
-    return { day, month, year, dayName };
-  }
-
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) {
-    return { day: "—", month: "TGL", year: "", dayName: "" };
-  }
-  const day = d.getDate().toString().padStart(2, "0");
-  const month = d.toLocaleDateString("id-ID", { month: "short" }).toUpperCase();
-  const year = d.getFullYear().toString();
-  const dayName = d.toLocaleDateString("id-ID", { weekday: "short" });
-  return { day, month, year, dayName };
-}
+import { departureDateParts } from "../utils/format";
 
 export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { formTrigger?: number; onFormTriggerConsumed?: () => void }) {
   const [searchParams] = useSearchParams();
@@ -300,7 +273,7 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                         ? (sch.beratTerpakai || 0)
                         : (group.allPreOrders ?? group.preOrders).reduce((s, p) => s + (p.totalKg || 0), 0);
                       const pendingCount = group.preOrders.filter((p) => p.status === "Pending").length;
-                      const dateInfo = parseHighlightDate(sch?.tanggalBerangkat);
+                      const dateInfo = departureDateParts(sch?.tanggalBerangkat);
 
                       return (
                         <motion.div

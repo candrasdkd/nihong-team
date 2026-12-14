@@ -12,6 +12,37 @@ export const MONTHS_ID_SHORT = [
   "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ] as const;
 
+/**
+ * Pecahan tanggal keberangkatan untuk kartu jadwal: hari (2 digit), singkatan bulan kapital,
+ * tahun, dan nama hari. "YYYY-MM-DD" dibaca sebagai tanggal lokal agar tidak bergeser zona waktu.
+ */
+export function departureDateParts(dateStr?: string) {
+  if (!dateStr) {
+    return { day: "—", month: "TANPA", year: "", dayName: "Info" };
+  }
+  const parts = dateStr.split("-");
+  if (parts.length === 3) {
+    const year = parts[0];
+    const monthIndex = parseInt(parts[1], 10) - 1;
+    const day = parts[2].padStart(2, "0");
+    const d = new Date(parseInt(year, 10), monthIndex, parseInt(day, 10));
+    const month = MONTHS_ID_SHORT[monthIndex]?.toUpperCase() || parts[1];
+    const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const dayName = !isNaN(d.getDay()) ? dayNames[d.getDay()] : "";
+    return { day, month, year, dayName };
+  }
+
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) {
+    return { day: "—", month: "TGL", year: "", dayName: "" };
+  }
+  const day = d.getDate().toString().padStart(2, "0");
+  const month = d.toLocaleDateString("id-ID", { month: "short" }).toUpperCase();
+  const year = d.getFullYear().toString();
+  const dayName = d.toLocaleDateString("id-ID", { weekday: "short" });
+  return { day, month, year, dayName };
+}
+
 export const formatIDR = (n: number) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",

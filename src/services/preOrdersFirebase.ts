@@ -73,21 +73,6 @@ export async function getPreOrderCounts() {
 }
 
 /**
- * Mendengarkan semua Pre Order secara real-time.
- * Diurutkan berdasarkan tanggal pembuatan terbaru.
- */
-export function listenPreOrders(cb: (rows: PreOrder[]) => void) {
-  const q = query(collection(db, COL), orderBy("createdAt", "desc"));
-  return onSnapshot(q, (snap) => {
-    const rows = snap.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
-    })) as PreOrder[];
-    cb(rows);
-  });
-}
-
-/**
  * Mendengarkan Pre Order berdasarkan ID Jadwal tertentu.
  */
 export function listenPreOrdersBySchedule(scheduleId: string, cb: (rows: PreOrder[]) => void) {

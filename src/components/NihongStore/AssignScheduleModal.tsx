@@ -16,6 +16,7 @@ import {
 } from "../../types";
 import { Button } from "../ui/Button";
 import { errorMessage } from "../../utils/errors";
+import { departureDateParts } from "../../utils/format";
 
 interface AssignScheduleModalProps {
   isOpen: boolean;
@@ -31,34 +32,6 @@ interface AssignScheduleModalProps {
       notes?: string;
     }
   ) => Promise<void>;
-}
-
-function parseHighlightDate(dateStr?: string) {
-  if (!dateStr) {
-    return { day: "—", month: "TANPA", year: "", dayName: "Info" };
-  }
-  const parts = dateStr.split("-");
-  if (parts.length === 3) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    const day = parts[2].padStart(2, "0");
-    const d = new Date(parseInt(year, 10), monthIndex, parseInt(day, 10));
-    const monthNames = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
-    const month = monthNames[monthIndex] || parts[1];
-    const dayNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    const dayName = !isNaN(d.getDay()) ? dayNames[d.getDay()] : "";
-    return { day, month, year, dayName };
-  }
-
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) {
-    return { day: "—", month: "TGL", year: "", dayName: "" };
-  }
-  const day = d.getDate().toString().padStart(2, "0");
-  const month = d.toLocaleDateString("id-ID", { month: "short" }).toUpperCase();
-  const year = d.getFullYear().toString();
-  const dayName = d.toLocaleDateString("id-ID", { weekday: "short" });
-  return { day, month, year, dayName };
 }
 
 export function AssignScheduleModal({
@@ -289,7 +262,7 @@ export function AssignScheduleModal({
                     const isSelected = selectedScheduleId === sch.id;
                     const availableKg = Math.max(0, sch.slotBeratKg - sch.beratTerpakai);
                     const fillPercent = Math.min(100, (sch.beratTerpakai / sch.slotBeratKg) * 100);
-                    const dateInfo = parseHighlightDate(sch.tanggalBerangkat);
+                    const dateInfo = departureDateParts(sch.tanggalBerangkat);
 
                     return (
                       <div

@@ -3,7 +3,6 @@ import {
   collection,
   addDoc,
   updateDoc,
-  deleteDoc,
   doc,
   onSnapshot,
   orderBy,
@@ -14,6 +13,7 @@ import {
   documentId,
   getDocsFromServer,
   getCountFromServer,
+  writeBatch,
   serverTimestamp,
   increment,
   type DocumentData,
@@ -126,8 +126,24 @@ export async function updateSchedule(
 /**
  * Menghapus Jadwal Keberangkatan secara permanen.
  */
+/**
+ * Menghapus jadwal. Booking di jadwal ini dipindah ke "Belum ada jastiper" (idJadwal "")
+ * agar tetap terlihat di grup "Lainnya / Tanpa Jadwal" dan tidak menunjuk ke jadwal yang hilang.
+ * Rute booking dipertahankan karena menentukan negara alamat pengiriman.
+ */
 export async function deleteSchedule(id: string) {
-  await deleteDoc(doc(db, COL, id));
+  const bookings = await getDocsFromServer(query(collection(db, "pre_orders"), where("idJadwal", "==", id)));
+  const detach = { idJadwal: "", namaJastiper: "", tanggalBerangkat: "", updatedAt: Date.now() };
+  // Batch Firestore maksimal 500 operasi; jadwal ikut dihapus di batch terakhir.
+  const BATCH_LIMIT = 450;
+  const docs = bookings.docs;
+  for (let start = 0; start < docs.length || start === 0; start += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    for (const booking of docs.slice(start, start + BATCH_LIMIT)) batch.update(booking.ref, detach);
+    if (start + BATCH_LIMIT >= docs.length) batch.delete(doc(db, COL, id));
+    await batch.commit();
+  }
+  return { detachedBookings: docs.length };
 }
 
 /**

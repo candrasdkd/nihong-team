@@ -67,7 +67,7 @@ export async function fetchLedger(p: FetchParams = {}): Promise<LedgerEntry[]> {
 export async function getLedgerPage(
   p: LedgerPageParams = {},
   cursor?: QueryDocumentSnapshot<DocumentData>,
-  pageSize = 50,
+  pageSize = 15,
 ): Promise<LedgerPageResult> {
   const constraints: QueryConstraint[] = [];
   if (p.from) constraints.push(where("tanggal", ">=", p.from));

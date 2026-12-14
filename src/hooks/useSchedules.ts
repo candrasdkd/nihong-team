@@ -201,11 +201,13 @@ export function useSchedules(showToast?: (message: string, type: "success" | "er
     setConfirmModal({
       isOpen: true,
       title: "Hapus Jadwal",
-      message: `Yakin ingin menghapus jadwal "${s.rute}" tanggal ${s.tanggalBerangkat}?`,
+      message: `Yakin ingin menghapus jadwal "${s.rute}" tanggal ${s.tanggalBerangkat}? Booking di jadwal ini akan dipindah ke "Belum ada jastiper".`,
       onConfirm: async () => {
         try {
-          await deleteSchedule(s.id);
-          toast("Jadwal berhasil dihapus");
+          const { detachedBookings } = await deleteSchedule(s.id);
+          toast(detachedBookings
+            ? `Jadwal dihapus. ${detachedBookings} booking dipindah ke "Belum ada jastiper".`
+            : "Jadwal berhasil dihapus");
           setRefreshKey((value) => value + 1);
         } catch {
           toast("Gagal menghapus jadwal", "error");

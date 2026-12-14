@@ -50,7 +50,7 @@ import {
   type ShoppingNoteStatus,
 } from "../services/shoppingNotesFirebase";
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 15;
 const FILTERS: ShoppingNoteFilter[] = ["Semua", "Belum", "Selesai"];
 const ACTIVE_FILTERS: ShoppingNoteActiveFilter[] = ["Aktif", "Nonaktif"];
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DepartureSchedule, PreOrder, PreOrderItem, Customer } from "../types";
-import { listenPreOrders, listenPreOrdersBySchedule, updatePreOrder, deletePreOrder } from "../services/preOrdersFirebase";
+import { listenPreOrdersBySchedule, updatePreOrder, deletePreOrder } from "../services/preOrdersFirebase";
 import { setScheduleUsedWeight } from "../services/schedulesFirebase";
 import { capacityOverflowKg } from "../utils/bookingWarnings";
 import { UNSCHEDULED_SCHEDULE_ID } from "./usePreOrders";
@@ -43,23 +43,18 @@ export function usePreOrderDetail(
   const reconciledScheduleIdRef = useRef<string | null>(null);
 
   // ─── Live listener ────────────────────────────────────────────────────────
+  // Grup "Lainnya / Tanpa Jadwal" = booking dengan idJadwal "" ("Belum ada jastiper").
+  // Hapus jadwal memindahkan booking-nya ke "" (lihat deleteSchedule), jadi tidak perlu
+  // mendengarkan seluruh koleksi pre_orders untuk mencari booking yatim.
   useEffect(() => {
     setLoading(true);
-    if (schedule.id === UNSCHEDULED_SCHEDULE_ID) {
-      const unsub = listenPreOrders((rows) => {
-        const orphanRows = rows.filter((p) => !schedules.some((s) => s.id === p.idJadwal));
-        setPOs(orphanRows);
-        setLoading(false);
-      });
-      return () => unsub();
-    } else {
-      const unsub = listenPreOrdersBySchedule(schedule.id, (rows) => {
-        setPOs(rows);
-        setLoading(false);
-      });
-      return () => unsub();
-    }
-  }, [schedule.id, schedules]);
+    const scheduleId = schedule.id === UNSCHEDULED_SCHEDULE_ID ? "" : schedule.id;
+    const unsub = listenPreOrdersBySchedule(scheduleId, (rows) => {
+      setPOs(rows);
+      setLoading(false);
+    });
+    return () => unsub();
+  }, [schedule.id]);
 
   // ─── Toast helper ─────────────────────────────────────────────────────────
   const toast = (message: string, type: "success" | "error" | "info" | "warning" = "success") => {

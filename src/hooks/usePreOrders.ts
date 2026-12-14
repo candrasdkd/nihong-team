@@ -14,7 +14,7 @@ import { listenCustomers } from "../services/customersFirebase";
 import { formatDate, formatIDR, compareDepartureDates } from "../utils/format";
 import { errorMessage } from "../utils/errors";
 
-export const PREORDER_PAGE_SIZE = 25;
+export const PREORDER_PAGE_SIZE = 15;
 
 export const UNSCHEDULED_SCHEDULE_ID = "__unscheduled__";
 
