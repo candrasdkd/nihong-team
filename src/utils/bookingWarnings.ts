@@ -19,6 +19,39 @@ export function localYmd(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+/**
+ * Label sisa kapasitas jadwal. Saat booking melebihi kapasitas, tampilkan
+ * kelebihannya ("Lebih 31.0 Kg") alih-alih "Sisa 0.0 Kg" agar overbooking terlihat.
+ */
+export function capacityBalanceLabel(slotKg: number, usedKg: number): {
+  label: string;
+  tone: "over" | "full" | "low" | "ok";
+} {
+  const balance = Math.round(((Number(slotKg) || 0) - (Number(usedKg) || 0)) * 10) / 10;
+  if (balance < 0) return { label: `Lebih ${Math.abs(balance).toFixed(1)} Kg`, tone: "over" };
+  if (balance === 0) return { label: "Penuh · Sisa 0.0 Kg", tone: "full" };
+  return { label: `Sisa ${balance.toFixed(1)} Kg`, tone: balance <= 5 ? "low" : "ok" };
+}
+
+/**
+ * Kelebihan berat jadwal (Kg) jika berat satu booking diganti menjadi `newKg`.
+ * 0 berarti masih muat. Booking tanpa jadwal tidak punya kapasitas.
+ */
+export function capacityOverflowKg(
+  schedule: { id: string; slotBeratKg: number },
+  bookings: { id: string; totalKg: number }[],
+  changedId: string,
+  newKg: number,
+): number {
+  if (schedule.id === "__unscheduled__") return 0;
+  const total = bookings.reduce(
+    (sum, p) => sum + (p.id === changedId ? newKg : Number(p.totalKg) || 0),
+    0,
+  );
+  const over = Math.round((total - (Number(schedule.slotBeratKg) || 0)) * 10) / 10;
+  return over > 0 ? over : 0;
+}
+
 const kg = (n: number) => `${(Math.round(n * 100) / 100).toLocaleString("id-ID")} kg`;
 
 export interface BookingWarningInput {

@@ -105,6 +105,7 @@ Fitur daftar yang berpotensi memuat banyak dokumen wajib memakai pagination di q
 1. **Istilah domain**:
    - **Booking** dan **PreOrder** adalah hal yang sama (koleksi Firestore `pre_orders`). Nama komponen/halaman admin memakai `PreOrder*`, sedangkan fitur produk titipan dan link publik memakai `booking*`. Jangan menambah istilah ketiga.
    - **Order/Pesanan** adalah pesanan yang sudah dikonversi dari booking (koleksi `orders`).
+   - Booking dengan `idJadwal: ""` berarti **"Belum ada jastiper"** (diparkir sementara). Booking ini tidak memakai kapasitas jadwal mana pun dan tampil di grup "Lainnya / Tanpa Jadwal". Jangan menitipkan booking ke jadwal jastiper lain hanya sebagai tempat parkir.
 2. **`src/components/`**:
    - Folder **PascalCase** untuk komponen per domain: `Capital/`, `Customer/`, `Dashboard/`, `Jastiper/`, `Ledger/`, `NihongStore/`, `Order/`, `PreOrder/`, `Schedule/`, `ShoppingNote/`.
    - Folder **huruf kecil** untuk komponen generik: `ui/` (primitif yang dipakai lintas domain, termasuk `ConfirmModal` dan `Skeleton`) dan `layout/` (kerangka aplikasi: `Sidebar`, `BottomTabBar`, `LogoutModal`, prompt PWA).

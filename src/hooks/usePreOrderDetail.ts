@@ -3,6 +3,7 @@ import { DepartureSchedule, PreOrder, PreOrderItem, Customer } from "../types";
 import { listenPreOrders, listenPreOrdersBySchedule, updatePreOrder, deletePreOrder } from "../services/preOrdersFirebase";
 import { setScheduleUsedWeight } from "../services/schedulesFirebase";
 import { buildPublicUrl } from "../utils/publicUrl";
+import { capacityOverflowKg } from "../utils/bookingWarnings";
 import { UNSCHEDULED_SCHEDULE_ID } from "./usePreOrders";
 import { formatDate, formatIDR } from "../utils/format";
 
@@ -91,14 +92,25 @@ export function usePreOrderDetail(
       setSavingCell(poId + field);
       try {
         await updatePreOrder(poId, { [field]: newVal });
-        toast("Berhasil diperbarui");
+        const overKg = field === "totalKg"
+          ? capacityOverflowKg(schedule, pos, poId, Number(newVal))
+          : 0;
+        if (overKg > 0) {
+          // Sama seperti form booking: kapasitas hanya diperingatkan, tidak diblokir.
+          toast(
+            `Berat tersimpan, tapi jadwal kelebihan ${overKg.toFixed(1)} Kg dari kapasitas ${schedule.slotBeratKg} Kg.`,
+            "warning",
+          );
+        } else {
+          toast("Berhasil diperbarui");
+        }
       } catch (err: any) {
         toast(err.message || "Gagal menyimpan", "error");
       } finally {
         setSavingCell(null);
       }
     },
-    [pos]
+    [pos, schedule]
   );
 
   // ─── Toggle item check ────────────────────────────────────────────────────

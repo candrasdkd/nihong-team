@@ -9,6 +9,13 @@ import { Button } from "../ui/Button";
 import SearchableSelect from "../ui/SearchableSelect";
 import { addCustomer } from "../../services/customersFirebase";
 import { CustomerFormModal } from "../Customer/CustomerFormModal";
+import { UNSCHEDULED_SCHEDULE_ID } from "../../hooks/usePreOrders";
+
+/** Berat terpakai jadwal tanpa sisa pembulatan float (80.97999… → 81). */
+const formatKg = (kg: number) => Number((Number(kg) || 0).toFixed(1));
+
+/** Rute yang bisa dipilih untuk booking yang belum punya jastiper. */
+const ROUTE_OPTIONS = ["Indonesia → Jepang", "Jepang → Indonesia"] as const;
 
 /** Peringatan kapasitas / jadwal tutup / last drop. Tidak memblokir, tapi minta konfirmasi. */
 function BookingWarningBox({
@@ -159,6 +166,7 @@ function ScheduleSelect({
   fieldClass?: string;
   disabled?: boolean;
 }) {
+  const isNoSchedule = value === UNSCHEDULED_SCHEDULE_ID;
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   useOnClickOutside(wrapRef, () => setOpen(false));
@@ -179,7 +187,12 @@ function ScheduleSelect({
         onClick={() => setOpen((o) => !o)}
         className={`${fieldClass} cursor-pointer flex items-center justify-between gap-3 text-left`}
       >
-        {selected ? (
+        {isNoSchedule ? (
+          <div className="flex-1 min-w-0 pr-2">
+            <span className="text-xs font-black text-amber-700 uppercase tracking-tight">Belum ada jastiper</span>
+            <div className="text-[10px] text-slate-400 font-medium mt-1">Tidak memakai kapasitas jadwal mana pun</div>
+          </div>
+        ) : selected ? (
           <div className="flex-1 min-w-0 pr-2">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-black text-slate-800 uppercase tracking-tight">{selected.rute}</span>
@@ -190,7 +203,7 @@ function ScheduleSelect({
             <div className="text-[10px] text-slate-400 font-medium mt-1 flex flex-wrap gap-x-2 gap-y-0.5 items-center">
               <span>Jastiper: <span className="text-blue-600 font-bold">{selected.namaJastiper}</span></span>
               <span>&bull;</span>
-              <span>Terisi: <span className="text-rose-600 font-bold">{selected.beratTerpakai} / {selected.slotBeratKg} Kg</span></span>
+              <span>Terisi: <span className="text-rose-600 font-bold">{formatKg(selected.beratTerpakai)} / {selected.slotBeratKg} Kg</span></span>
               <span>&bull;</span>
               <span>Fee: <span className="text-emerald-600 font-bold">{selected.hargaFeeJastiper ? formatIDR(selected.hargaFeeJastiper) : "Rp 0"} / Kg</span></span>
             </div>
@@ -203,6 +216,20 @@ function ScheduleSelect({
 
       {open && (
         <div className="absolute left-0 right-0 mt-1.5 z-[100] bg-white rounded-2xl border border-slate-200/80 shadow-2xl overflow-hidden max-h-72 overflow-y-auto custom-scrollbar animate-in fade-in slide-in-from-top-1 duration-200">
+          <div className="p-1.5 pb-0">
+            <button
+              type="button"
+              onClick={() => { onChange(UNSCHEDULED_SCHEDULE_ID); setOpen(false); }}
+              className={`w-full text-left p-3 rounded-xl border border-dashed transition-all duration-200 ${
+                isNoSchedule ? "bg-amber-50 border-amber-200" : "border-slate-200 hover:bg-slate-50/80"
+              }`}
+            >
+              <span className="text-xs font-extrabold text-amber-700 uppercase tracking-tight">Belum ada jastiper</span>
+              <div className="text-[10px] text-slate-400 font-medium mt-1">
+                Parkir booking dulu, pindahkan ke jadwal saat jastiper sudah ada.
+              </div>
+            </button>
+          </div>
           {sortedSchedules.length === 0 ? (
             <div className="px-4 py-4 text-xs font-semibold text-slate-400 text-center select-none">Tidak ada jadwal tersedia</div>
           ) : (
@@ -227,7 +254,7 @@ function ScheduleSelect({
                     <div className="flex items-center justify-between mt-1.5 text-[10px] text-slate-400 font-medium gap-2 flex-wrap">
                       <span>Jastiper: <span className="text-blue-600 font-bold">{s.namaJastiper}</span></span>
                       <span>Fee: <span className="text-emerald-600 font-bold">{s.hargaFeeJastiper ? formatIDR(s.hargaFeeJastiper) : "Rp 0"} / Kg</span></span>
-                      <span>Terisi: <span className="text-rose-600 font-bold">{s.beratTerpakai} / {s.slotBeratKg} Kg</span></span>
+                      <span>Terisi: <span className="text-rose-600 font-bold">{formatKg(s.beratTerpakai)} / {s.slotBeratKg} Kg</span></span>
                     </div>
                   </button>
                 );
@@ -236,6 +263,49 @@ function ScheduleSelect({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Pilihan rute untuk booking "Belum ada jastiper" (menentukan negara alamat pengiriman). */
+function NoScheduleRoutePicker({
+  value,
+  onChange,
+  disabled,
+  compact,
+}: {
+  value: string;
+  onChange: (rute: string) => void;
+  disabled?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <div className={`${compact ? "mt-1 p-2 rounded-lg" : "mt-2 p-3 rounded-xl"} bg-amber-50 border border-amber-100 space-y-2`}>
+      <p className={`${compact ? "text-[9px]" : "text-[11px]"} font-bold text-amber-800`}>
+        Booking diparkir tanpa jastiper. Pilih rutenya, lalu pindahkan ke jadwal lewat tombol edit saat jastiper sudah ada.
+      </p>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Rute booking">
+        {ROUTE_OPTIONS.map((rute) => {
+          const active = value === rute;
+          return (
+            <button
+              key={rute}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              disabled={disabled}
+              onClick={() => onChange(rute)}
+              className={`${compact ? "min-h-[32px] text-[10px] rounded-lg" : "min-h-[44px] text-sm rounded-xl"} px-2 font-extrabold border transition-colors ${
+                active
+                  ? "bg-amber-600 border-amber-600 text-white"
+                  : "bg-white border-amber-200 text-amber-800 hover:bg-amber-100"
+              }`}
+            >
+              {rute}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -261,7 +331,13 @@ export function PreOrderFormModal({
   defaultScheduleId?: string;
   isRotated?: boolean;
 }) {
-  const [idJadwal, setIdJadwal] = useState(initial?.idJadwal || defaultScheduleId || "");
+  // Booking tersimpan tanpa jadwal (idJadwal "") ditampilkan sebagai pilihan "Belum ada jastiper".
+  const [idJadwal, setIdJadwal] = useState(
+    initial ? (initial.idJadwal || UNSCHEDULED_SCHEDULE_ID) : (defaultScheduleId || ""),
+  );
+  const [ruteTanpaJadwal, setRuteTanpaJadwal] = useState(
+    initial && ROUTE_OPTIONS.includes(initial.rute as (typeof ROUTE_OPTIONS)[number]) ? initial.rute : "",
+  );
   const [idPelanggan, setIdPelanggan] = useState(initial?.idPelanggan || "");
   const [items, setItems] = useState<PreOrderItem[]>(initial?.items?.length ? initial.items : [{ ...EMPTY_ITEM }]);
   const [status, setStatus] = useState<PreOrderStatus>(initial?.status || "Pending");
@@ -308,7 +384,8 @@ export function PreOrderFormModal({
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
 
-  const selectedSchedule = schedules.find((s) => s.id === idJadwal);
+  const isNoSchedule = idJadwal === UNSCHEDULED_SCHEDULE_ID;
+  const selectedSchedule = isNoSchedule ? undefined : schedules.find((s) => s.id === idJadwal);
   const selectedCustomer = customers.find((c) => c.id === idPelanggan);
   const totalKg = Number(totalKgInput) || 0;
 
@@ -361,18 +438,22 @@ export function PreOrderFormModal({
   async function handleSubmit(e?: React.FormEvent, confirmedWarnings = false) {
     e?.preventDefault();
     if (!idJadwal) { setError("Pilih Jadwal Keberangkatan."); return; }
+    if (isNoSchedule && !ruteTanpaJadwal) { setError("Pilih rute untuk booking yang belum ada jastipernya."); return; }
+    const savedScheduleId = isNoSchedule ? "" : idJadwal;
     if (!idPelanggan) { setError("Pilih Pelanggan."); return; }
     if (items.some((i) => !i.namaBarang.trim())) { setError("Nama barang wajib diisi di setiap baris."); return; }
     if (totalKg < 0) { setError("Total berat tidak boleh kurang dari 0 Kg."); return; }
 
     const duplicate = preOrders.find(
       (p) =>
-        p.idJadwal === idJadwal &&
+        (p.idJadwal || "") === savedScheduleId &&
         p.idPelanggan === idPelanggan &&
         p.id !== initial?.id
     );
     if (duplicate) {
-      setError(`Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah memiliki pre-order pada jadwal ini.`);
+      setError(isNoSchedule
+        ? `Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah punya booking yang belum ada jastipernya.`
+        : `Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah memiliki pre-order pada jadwal ini.`);
       return;
     }
     if (bookingWarnings.length > 0 && !confirmedWarnings) {
@@ -388,9 +469,9 @@ export function PreOrderFormModal({
     setLoading(true);
     try {
       await onSubmit({
-        idJadwal,
+        idJadwal: savedScheduleId,
         namaJastiper: selectedSchedule?.namaJastiper || "",
-        rute: selectedSchedule?.rute || "",
+        rute: isNoSchedule ? ruteTanpaJadwal : selectedSchedule?.rute || "",
         tanggalBerangkat: selectedSchedule?.tanggalBerangkat || "",
         idPelanggan,
         namaPelanggan: selectedCustomer?.nama || "",
@@ -458,6 +539,9 @@ export function PreOrderFormModal({
                     disabled={loading}
                     placeholder="— Pilih Jadwal —"
                   />
+                  {isNoSchedule && (
+                    <NoScheduleRoutePicker value={ruteTanpaJadwal} onChange={setRuteTanpaJadwal} disabled={loading} compact />
+                  )}
                   {selectedSchedule && (
                     <div className="flex items-center gap-1.5 text-[9px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded-lg select-none">
                       <span className="text-blue-600">📅 Last Drop: {formatLongDate(selectedSchedule.tanggalLastDrop)}</span>
@@ -719,6 +803,9 @@ export function PreOrderFormModal({
                   fieldClass={fieldClass}
                   disabled={loading}
                 />
+                {isNoSchedule && (
+                  <NoScheduleRoutePicker value={ruteTanpaJadwal} onChange={setRuteTanpaJadwal} disabled={loading} />
+                )}
                 {selectedSchedule && (
                   <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-100 px-3 py-2 rounded-xl mt-2 select-none">
                     <span className="text-blue-600 font-extrabold flex items-center gap-1">

@@ -26,6 +26,27 @@ test("tanggal panjang bahasa Indonesia tanpa geser zona waktu", () => {
   assert.equal(w.formatLongDate(""), "-");
 });
 
+test("label kapasitas menampilkan kelebihan, bukan Sisa 0", () => {
+  assert.deepEqual(w.capacityBalanceLabel(50, 81), { label: "Lebih 31.0 Kg", tone: "over" });
+  assert.deepEqual(w.capacityBalanceLabel(50, 50), { label: "Penuh · Sisa 0.0 Kg", tone: "full" });
+  assert.deepEqual(w.capacityBalanceLabel(50, 46), { label: "Sisa 4.0 Kg", tone: "low" });
+  assert.deepEqual(w.capacityBalanceLabel(46, 5.8), { label: "Sisa 40.2 Kg", tone: "ok" });
+});
+
+test("edit berat di tabel menghitung kelebihan kapasitas jadwal", () => {
+  const rows = [{ id: "a", totalKg: 30 }, { id: "b", totalKg: 15 }];
+  assert.equal(w.capacityOverflowKg({ id: "s1", slotBeratKg: 50 }, rows, "b", 20), 0);
+  assert.equal(w.capacityOverflowKg({ id: "s1", slotBeratKg: 50 }, rows, "b", 21.5), 1.5);
+  assert.equal(w.capacityOverflowKg({ id: "__unscheduled__", slotBeratKg: 0 }, rows, "b", 99), 0);
+});
+
+test("form booking punya pilihan belum ada jastiper yang menyimpan idJadwal kosong", async () => {
+  const form = await readFile(new URL("../src/components/PreOrder/PreOrderFormModal.tsx", import.meta.url), "utf8");
+  assert.match(form, /Belum ada jastiper/);
+  assert.match(form, /const savedScheduleId = isNoSchedule \? "" : idJadwal/);
+  assert.match(form, /rute: isNoSchedule \? ruteTanpaJadwal/);
+});
+
 test("booking melebihi sisa kapasitas memberi peringatan", () => {
   const out = w.getBookingWarnings({ schedule, totalKg: 8, isNewOnSchedule: true, today: "2026-12-13" });
   assert.equal(out.length, 1);

@@ -24,6 +24,7 @@ import { ConvertPreOrderModal } from "../components/PreOrder/ConvertPreOrderModa
 import { ScheduleOrdersSummary } from "../components/Schedule/ScheduleOrdersSummary";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { usePreOrderDetail } from "../hooks/usePreOrderDetail";
+import { capacityBalanceLabel } from "../utils/bookingWarnings";
 import { useBookingDeliveryAddress } from "../hooks/useBookingDeliveryAddress";
 import { useRotatedKeyboard } from "../hooks/useRotatedKeyboard";
 import { inferDeliveryCountry, isDeliveryAddressComplete } from "../utils/deliveryAddress";
@@ -139,7 +140,8 @@ export function PreOrderDetailPage({
     resetAllColumnWidths,
   } = useBookingColumnWidths();
 
-  const remainingCapacityKg = Math.max(0, schedule.slotBeratKg - totalBeratPOs);
+  const capacity = capacityBalanceLabel(schedule.slotBeratKg, totalBeratPOs);
+  // Saldo kapasitas: negatif berarti jadwal kelebihan muatan (schedule.slotBeratKg - totalBeratPOs).
 
   return (
     <div className="min-h-screen bg-transparent pb-28 font-sans text-slate-900">
@@ -343,13 +345,19 @@ export function PreOrderDetailPage({
                         Total: {totalBeratPOs.toFixed(1)} Kg
                       </span>
                       {schedule.id !== "__unscheduled__" && (
-                        <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md font-extrabold ${remainingCapacityKg <= 0
-                            ? "bg-red-50 text-red-600 border border-red-100"
-                            : remainingCapacityKg <= 5
-                              ? "bg-amber-50 text-amber-600 border border-amber-100"
-                              : "bg-emerald-50 text-emerald-600 border border-emerald-100"
-                          }`}>
-                          Sisa {remainingCapacityKg.toFixed(1)} Kg
+                        <span
+                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md font-extrabold ${capacity.tone === "over"
+                            ? "bg-red-600 text-white border border-red-600"
+                            : capacity.tone === "full"
+                              ? "bg-red-50 text-red-600 border border-red-100"
+                              : capacity.tone === "low"
+                                ? "bg-amber-50 text-amber-600 border border-amber-100"
+                                : "bg-emerald-50 text-emerald-600 border border-emerald-100"
+                            }`}
+                          title={`${capacity.label} · kapasitas ${schedule.slotBeratKg} Kg`}
+                        >
+                          {capacity.tone === "over" && <AlertCircle size={10} />}
+                          {capacity.label}
                         </span>
                       )}
                       <span>{pos.length} baris</span>

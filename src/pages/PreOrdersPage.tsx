@@ -9,6 +9,7 @@ import { PreOrderFormModal } from "../components/PreOrder/PreOrderFormModal";
 import { Button } from "../components/ui/Button";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import { formatDate } from "../utils/format";
+import { capacityBalanceLabel } from "../utils/bookingWarnings";
 import { DepartureSchedule, PreOrder } from "../types";
 import { PreOrderDetailPage } from "./PreOrderDetailPage";
 
@@ -409,8 +410,8 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                                       )}
                                     </div>
                                     {sch && !isUnscheduled && (
-                                      <div className="text-[10px] text-slate-400 font-semibold mt-1">
-                                        Sisa {Math.max(0, sch.slotBeratKg - totalBeratGroup).toFixed(1)} Kg
+                                      <div className={`text-[10px] font-semibold mt-1 ${capacityBalanceLabel(sch.slotBeratKg, totalBeratGroup).tone === "over" ? "text-red-600 font-extrabold" : "text-slate-400"}`}>
+                                        {capacityBalanceLabel(sch.slotBeratKg, totalBeratGroup).label}
                                       </div>
                                     )}
                                   </div>
@@ -433,8 +434,8 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                                   </span>
                                 )}
                                 {sch && !isUnscheduled && (
-                                  <span className="ml-auto text-[10px] font-semibold text-slate-400">
-                                    Sisa {Math.max(0, sch.slotBeratKg - totalBeratGroup).toFixed(1)} Kg
+                                  <span className={`ml-auto text-[10px] font-semibold ${capacityBalanceLabel(sch.slotBeratKg, totalBeratGroup).tone === "over" ? "text-red-600 font-extrabold" : "text-slate-400"}`}>
+                                    {capacityBalanceLabel(sch.slotBeratKg, totalBeratGroup).label}
                                   </span>
                                 )}
                               </div>

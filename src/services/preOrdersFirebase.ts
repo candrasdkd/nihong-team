@@ -107,7 +107,9 @@ export function listenPreOrdersBySchedule(scheduleId: string, cb: (rows: PreOrde
 
 /**
  * Membuat Pre Order baru dan memperbarui berat terpakai di Jadwal secara atomik.
- * 
+ * Booking tanpa jadwal (`idJadwal` kosong, "Belum ada jastiper") tidak mengubah
+ * kapasitas jadwal mana pun.
+ *
  * @param data - Data Pre Order baru tanpa ID dan timestamps.
  */
 export async function addPreOrder(
@@ -126,6 +128,12 @@ export async function addPreOrder(
     updatedAt: Date.now(),
   };
   const ref = doc(collection(db, COL));
+  if (!data.idJadwal) {
+    await runTransaction(db, async (transaction) => {
+      transaction.set(ref, { ...payload, idJadwal: "" });
+    });
+    return ref.id;
+  }
   const scheduleRef = doc(db, "departure_schedules", data.idJadwal);
 
   await runTransaction(db, async (transaction) => {
@@ -158,20 +166,25 @@ export async function updatePreOrder(
     const oldTotalKg = Number(oldData.totalKg || 0);
     const oldScheduleId = oldData.idJadwal;
     const newTotalKg = typeof data.totalKg === "number" ? data.totalKg : oldTotalKg;
-    const newScheduleId = data.idJadwal || oldScheduleId;
+    // idJadwal "" berarti booking dipindah ke "Belum ada jastiper".
+    const newScheduleId = data.idJadwal !== undefined ? data.idJadwal : oldScheduleId;
     if (!Number.isFinite(newTotalKg) || newTotalKg < 0) {
       throw new Error("Berat booking harus nol atau lebih");
     }
 
-    const oldScheduleRef = doc(db, "departure_schedules", oldScheduleId);
-    const newScheduleRef = doc(db, "departure_schedules", newScheduleId);
-    const oldScheduleSnap = await transaction.get(oldScheduleRef);
-    const newScheduleSnap = oldScheduleId === newScheduleId
-      ? oldScheduleSnap
-      : await transaction.get(newScheduleRef);
-    if (!oldScheduleSnap.exists() || !newScheduleSnap.exists()) {
+    const oldScheduleRef = oldScheduleId ? doc(db, "departure_schedules", oldScheduleId) : null;
+    const newScheduleRef = newScheduleId ? doc(db, "departure_schedules", newScheduleId) : null;
+    const oldScheduleSnap = oldScheduleRef ? await transaction.get(oldScheduleRef) : null;
+    const newScheduleSnap = !newScheduleRef
+      ? null
+      : oldScheduleId === newScheduleId
+        ? oldScheduleSnap
+        : await transaction.get(newScheduleRef);
+    if (newScheduleRef && !newScheduleSnap?.exists()) {
       throw new Error("Jadwal booking tidak ditemukan");
     }
+    // Jadwal lama yang sudah dihapus tidak perlu (dan tidak bisa) dikurangi beratnya.
+    const oldScheduleExists = Boolean(oldScheduleSnap?.exists());
 
     transaction.update(docRef, {
       ...data,
@@ -182,21 +195,25 @@ export async function updatePreOrder(
     // Status Pending/Selesai tidak mengubah kapasitas; hanya perubahan booking yang dihitung.
     if (oldScheduleId === newScheduleId) {
       const delta = newTotalKg - oldTotalKg;
-      if (delta !== 0) {
+      if (delta !== 0 && oldScheduleRef && oldScheduleExists) {
         transaction.update(oldScheduleRef, {
           beratTerpakai: increment(delta),
           updatedAt: serverTimestamp(),
         });
       }
     } else {
-      transaction.update(oldScheduleRef, {
-        beratTerpakai: increment(-oldTotalKg),
-        updatedAt: serverTimestamp(),
-      });
-      transaction.update(newScheduleRef, {
-        beratTerpakai: increment(newTotalKg),
-        updatedAt: serverTimestamp(),
-      });
+      if (oldScheduleRef && oldScheduleExists) {
+        transaction.update(oldScheduleRef, {
+          beratTerpakai: increment(-oldTotalKg),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      if (newScheduleRef) {
+        transaction.update(newScheduleRef, {
+          beratTerpakai: increment(newTotalKg),
+          updatedAt: serverTimestamp(),
+        });
+      }
     }
   });
 }
@@ -211,11 +228,12 @@ export async function deletePreOrder(id: string) {
     if (!snap.exists()) return;
 
     const data = snap.data() as PreOrder;
-    const scheduleRef = doc(db, "departure_schedules", data.idJadwal);
-    const scheduleSnap = await transaction.get(scheduleRef);
-    if (!scheduleSnap.exists()) throw new Error("Jadwal booking tidak ditemukan");
+    const scheduleRef = data.idJadwal ? doc(db, "departure_schedules", data.idJadwal) : null;
+    const scheduleSnap = scheduleRef ? await transaction.get(scheduleRef) : null;
 
     transaction.delete(docRef);
+    // Booking tanpa jadwal / jadwal sudah dihapus: tidak ada berat yang perlu dikembalikan.
+    if (!scheduleRef || !scheduleSnap?.exists()) return;
     transaction.update(scheduleRef, {
       beratTerpakai: increment(-Number(data.totalKg || 0)),
       updatedAt: serverTimestamp(),

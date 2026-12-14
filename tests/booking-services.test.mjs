@@ -60,6 +60,45 @@ test("booking baru, edit berat, pindah jadwal, dan hapus menjaga berat terpakai 
   assert.equal(h.records.has(`pre_orders/${id}`), false);
 });
 
+test("booking tanpa jastiper tidak memakai kapasitas jadwal dan bisa dipindah ke jadwal", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule({ beratTerpakai: 10 }));
+
+  const id = await h.po.addPreOrder(booking({ idJadwal: "", namaJastiper: "", tanggalBerangkat: "", totalKg: 39.9 }));
+  assert.equal(rec(h, `pre_orders/${id}`).idJadwal, "");
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 10, "parkir tanpa jadwal tidak menambah berat jadwal");
+
+  await h.po.updatePreOrder(id, { totalKg: 40 });
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 10);
+
+  await h.po.updatePreOrder(id, { idJadwal: "s1", namaJastiper: "NAJMI" });
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 50, "pindah ke jadwal menambah beratnya");
+
+  await h.po.updatePreOrder(id, { idJadwal: "", namaJastiper: "" });
+  assert.equal(rec(h, `pre_orders/${id}`).idJadwal, "", "kembali ke belum ada jastiper");
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 10);
+
+  await h.po.deletePreOrder(id);
+  assert.equal(h.records.has(`pre_orders/${id}`), false);
+  assert.equal(rec(h, "departure_schedules/s1").beratTerpakai, 10);
+});
+
+test("booking yang jadwalnya sudah dihapus tetap bisa dipindah dan dihapus", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule());
+  h.seed("departure_schedules/s2", schedule());
+  const id = await h.po.addPreOrder(booking({ totalKg: 3 }));
+  h.records.delete("departure_schedules/s1");
+
+  await h.po.updatePreOrder(id, { idJadwal: "s2" });
+  assert.equal(rec(h, "departure_schedules/s2").beratTerpakai, 3);
+
+  const orphan = await h.po.addPreOrder(booking({ idJadwal: "s2", idPelanggan: "c2", totalKg: 1 }));
+  h.records.delete("departure_schedules/s2");
+  await h.po.deletePreOrder(orphan);
+  assert.equal(h.records.has(`pre_orders/${orphan}`), false);
+});
+
 test("booking ditolak jika jadwal tidak ada atau beratnya negatif", async () => {
   const h = setup();
   h.seed("departure_schedules/s1", schedule());
