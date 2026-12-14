@@ -2,10 +2,17 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const templatesPageSource = await readFile(
-  new URL("../src/pages/WhatsAppTemplatesPage.tsx", import.meta.url),
-  "utf8",
-);
+// Halaman template dipecah: data template, preview balon, dan kalkulator ongkir ada di components/WhatsAppTemplate.
+const templatesPageSource = (
+  await Promise.all(
+    [
+      "../src/pages/WhatsAppTemplatesPage.tsx",
+      "../src/components/WhatsAppTemplate/templates.ts",
+      "../src/components/WhatsAppTemplate/WhatsAppBubblePreview.tsx",
+      "../src/components/WhatsAppTemplate/ShippingCalculators.tsx",
+    ].map((path) => readFile(new URL(path, import.meta.url), "utf8")),
+  )
+).join("\n");
 
 const orderModalSource = await readFile(
   new URL("../src/components/Order/OrderWhatsAppModal.tsx", import.meta.url),
