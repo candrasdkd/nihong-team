@@ -335,41 +335,6 @@ export async function deleteNihongStoreOrder(id: string) {
 }
 
 /**
- * Sinkronisasi pembaruan status dan catatan linimasa dari tahapan operasional NihongTeam
- * ke dokumen pesanan customer di database nihongstore-6210b.
- */
-export async function syncNihongStoreOrderStatusAndTimeline(
-  nihongStoreOrderId: string,
-  status: string,
-  note: string,
-  additionalFields?: Record<string, any>
-) {
-  if (!nihongStoreOrderId) return;
-  try {
-    await ensureStoreAuth();
-    const docRef = doc(storeDb, COL_NIHONGSTORE, nihongStoreOrderId);
-    const snap = await getDoc(docRef);
-    if (!snap.exists()) return;
-
-    const currentTimeline = snap.data().timeline || [];
-    const newTimelineEntry = {
-      status,
-      note,
-      at: new Date().toISOString(),
-    };
-
-    await updateDoc(docRef, {
-      displayStatus: status,
-      ...additionalFields,
-      timeline: [...currentTimeline, newTimelineEntry],
-      updatedAt: Date.now(),
-    });
-  } catch (err) {
-    console.error("Failed to sync NihongStore order timeline:", err);
-  }
-}
-
-/**
  * Memperbarui status custom dan status pembayaran pesanan NihongStore secara manual oleh admin,
  * serta menyisipkan catatan baru ke linimasa pelacakan customer.
  */

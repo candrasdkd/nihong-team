@@ -255,16 +255,6 @@ export async function createShoppingNotes(payloads: ShoppingNotePayload[]): Prom
   await batch.commit();
 }
 
-export async function updateShoppingNote(id: string, payload: ShoppingNotePayload): Promise<void> {
-  const actor = currentActor();
-  const clean = cleanPayload(payload);
-  await updateDoc(doc(shoppingNotesCollection(), id), {
-    ...clean,
-    updatedAt: serverTimestamp(),
-    updatedBy: actor,
-  });
-}
-
 export async function updateShoppingNoteStatus(id: string, status: ShoppingNoteStatus): Promise<void> {
   const actor = currentActor();
   if (status !== "Belum" && status !== "Selesai") throw new Error("Status belanja tidak valid.");

@@ -138,16 +138,6 @@ export type OrderDoc = {
 
 export type PeriodType = "30d" | "3m" | "12m";
 
-export type MonthPoint = {
-  key: string;
-  label: string;
-  total: number;
-  count: number;
-  profit: number;
-};
-
-
-
 export type Option = { label: string; value: string };
 
 export interface AppSettings {

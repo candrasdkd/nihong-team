@@ -1,23 +1,9 @@
-import { ExtendedOrder, Order, OrderDoc } from "../types";
-
-export const STORAGE_KEYS = {
-  orders: "jastip_orders_v1",
-  customers: "jastip_customers_v1",
-  unitPrice: "jastip_unit_price_v1",
-};
-export const computeTotal = (kg: number, unitPrice: number) =>
-  (Math.ceil(Math.max(0, kg) * 2) / 2) * unitPrice;
+import { ExtendedOrder, OrderDoc } from "../types";
 /** Tanggal hari ini (zona waktu lokal perangkat) dalam format YYYY-MM-DD. */
 export const todayStr = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const monthKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-export function genOrderNo(existing: Order[]) {
-  const d = new Date();
-  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const countToday = existing.filter((o) => o.no.includes(ymd)).length + 1;
-  return `ORD-${ymd}-${String(countToday).padStart(3, "0")}`;
-}
 
 export const formatAndAddYear = (dateString: string) => {
   // 1. Buat objek Date dari string input
@@ -34,16 +20,6 @@ export const formatAndAddYear = (dateString: string) => {
     year: "numeric" as const,
   };
 
-  return new Intl.DateTimeFormat("id-ID", options).format(date);
-};
-
-export const formatDateDayMonth = (dateString: string) => {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  const options = {
-    day: "numeric" as const,
-    month: "long" as const,
-  };
   return new Intl.DateTimeFormat("id-ID", options).format(date);
 };
 
@@ -123,16 +99,3 @@ export const compute = (o: ExtendedOrder, unitPrice: number) => {
     currency,
   };
 };
-
-export function getOrderRevenue(o: any) {
-  return Number(o?.totalPembayaran ?? o?.totalHarga ?? 0) || 0;
-}
-export function getOrderProfit(o: any) {
-  return Number(o?.totalKeuntungan ?? o?.profit ?? 0) || 0;
-}
-export function getMonthKey(dateStr?: string) {
-  if (!dateStr) return null;
-  const norm = dateStr.replace(/\//g, "-");
-  const m = norm.match(/^(\d{4})-(\d{2})/);
-  return m ? `${m[1]}-${m[2]}` : null;
-}

@@ -3,7 +3,6 @@ import {
   collection,
   doc,
   DocumentData,
-  getDocs,
   getDocsFromServer,
   getDocFromServer,
   limit as qLimit,
@@ -20,7 +19,6 @@ import {
   getDoc,
   getCountFromServer,
   documentId,
-  writeBatch,
   type Unsubscribe,
   type QueryConstraint,
   type QueryDocumentSnapshot,
@@ -277,19 +275,6 @@ export async function updateOrder(
       }
     }
   });
-}
-
-/**
- * Menyimpan data pesanan (Insert jika baru, Update jika sudah memiliki ID).
- */
-export async function upsertOrder(
-  id: string | undefined,
-  raw: Partial<OrderDoc>,
-  unitPrice: number,
-) {
-  if (!id) return createOrder(raw, unitPrice);
-  await updateOrder(id, raw, unitPrice);
-  return id;
 }
 
 /**
@@ -578,32 +563,6 @@ export function fromExtended(ui: ExtendedOrder): OrderDoc {
   };
 }
 
-/**
- * Utilitas migrasi untuk menambahkan default field 'tipeNominal' pada semua data pesanan lama.
- */
-export async function addTipeNominalToAllOrders(tipeNominal: string) {
-  const snap = await getDocs(ORDERS);
-  const docs = snap.docs;
-  const BATCH_LIMIT = 500;
-
-  for (let i = 0; i < docs.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(db);
-    const chunk = docs.slice(i, i + BATCH_LIMIT);
-
-    chunk.forEach((d) => {
-      const ref = doc(db, "orders", d.id);
-      batch.set(ref, {
-        tipeNominal,
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
-    });
-
-    await batch.commit();
-  }
-
-  console.log(`✔ ${snap.size} orders berhasil ditambahkan tipeNominal`);
-}
-
 /* ===================== Aggregation Helpers & Queries ===================== */
 
 /**
@@ -663,48 +622,6 @@ export async function recalculateAllStats() {
     }
   }
   throw new Error("Pesanan sedang berubah. Coba sinkronisasi lagi setelah aktivitas penyimpanan selesai.");
-}
-
-export function subscribeMonthlySummaries(onData: (rows: any[]) => void) {
-  const colRef = collection(db, "orders_monthly_summaries");
-  const qy = query(colRef, orderBy("__name__", "asc"));
-  return onSnapshot(qy, (snap) => {
-    const rows = snap.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
-    }));
-    onData(rows);
-
-    // Jika data ringkasan kosong tetapi data order di database ada, lakukan inisialisasi sync otomatis
-    if (snap.empty) {
-      const ordersCol = collection(db, "orders");
-      getDocs(query(ordersCol, qLimit(1))).then((ordersSnap) => {
-        if (!ordersSnap.empty) {
-          console.log("[Dashboard] Menginisialisasi statistik bulanan secara otomatis...");
-          recalculateAllStats();
-        }
-      });
-    }
-  });
-}
-
-
-/**
- * Mendengarkan pesanan aktif saja (status "Belum Membayar", "DP Terbayar") secara real-time.
- * Digunakan pada boot-up aplikasi (App.tsx) untuk notifikasi lokal.
- */
-export function subscribeActiveOrders(cb: (rows: OrderDoc[]) => void): Unsubscribe {
-  const qy = query(
-    ORDERS,
-    where("status", "in", ["Belum Membayar", "DP Terbayar"])
-  );
-  return onSnapshot(qy, (snap) => {
-    const rows: OrderDoc[] = snap.docs.map((d) => ({
-      ...(d.data() as OrderDoc),
-      id: d.id,
-    }));
-    cb(rows);
-  });
 }
 
 /**

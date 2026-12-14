@@ -85,9 +85,6 @@ export async function getLedgerPage(
     hasMore: snap.docs.length > pageSize,
   };
 }
-export function subscribeLedger(p: FetchParams, onRows: (rows: LedgerEntry[]) => void, onError?: (err: Error) => void) {
-  return onSnapshot(query(collection(db, "ledger"), ...buildConstraints(p)), snap => onRows(snap.docs.map(mapDoc)), onError);
-}
 
 const summaryRef = () => doc(db, "metadata", "ledger_summary");
 const summarySignature = (value: DocumentData | undefined) => JSON.stringify(value ? [value.revision || 0, value.totalMasuk, value.totalKeluar, value.totalSaldo, value.lastUpdated] : null);

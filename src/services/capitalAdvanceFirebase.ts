@@ -1,4 +1,4 @@
-import { collection, getDocs, onSnapshot, query, where, orderBy } from "firebase/firestore";
+import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { recordCapitalReturn, type CapitalReturnInput } from "./ledgerFirebase";
 
@@ -17,10 +17,6 @@ export type CapitalAdvance = {
 };
 function advanceQuery(status?: CapitalAdvance["status"]) {
   return query(collection(db, "capitalAdvances"), ...(status ? [where("status", "==", status)] : []), orderBy("tanggalKeluar", "desc"));
-}
-export async function fetchCapitalAdvances(status?: CapitalAdvance["status"]) {
-  const snap = await getDocs(advanceQuery(status));
-  return snap.docs.map(d => ({ ...d.data(), id: d.id } as CapitalAdvance));
 }
 export function subscribeCapitalAdvances(status: CapitalAdvance["status"] | undefined, onRows: (rows: CapitalAdvance[]) => void, onError?: (error: Error) => void) {
   return onSnapshot(advanceQuery(status), snap => onRows(snap.docs.map(d => ({ ...d.data(), id: d.id } as CapitalAdvance))), onError);

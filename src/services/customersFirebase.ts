@@ -20,7 +20,6 @@ import {
   startAfter,
   updateDoc,
   where,
-  writeBatch,
 } from "firebase/firestore";
 
 import { db } from "../lib/firebase";
@@ -29,7 +28,6 @@ import { Customer } from "../types";
 // Nama koleksi di Firestore untuk menyimpan data pelanggan
 const COL = "customer";
 const CUSTOMER_NAME_SEARCH_FIELD = "namaSearchSubstrings";
-const CUSTOMER_MIGRATION_PAGE_SIZE = 400;
 
 /** Store each normalized name substring so Firestore can do case-insensitive contains search. */
 function buildNameSearchSubstrings(name: string): string[] {
@@ -235,66 +233,4 @@ export async function clearCustomerDeliveryAddress(
     [field]: deleteField(),
     updatedAt: serverTimestamp(),
   });
-}
-
-/**
- * Utilitas Migrasi Data untuk mengubah semua nama pelanggan (customer)
- * dan nama pelanggan di data pesanan (orders) menjadi HURUF KAPITAL.
- * Berguna untuk menstandarkan data lama yang diinput sebelum standarisasi huruf kapital diterapkan.
- */
-export async function migrateCustomersAndOrdersToUppercase() {
-  // 1. Migrasi Koleksi Customer
-  const customerCol = collection(db, COL);
-  let customerCursor: QueryDocumentSnapshot<DocumentData> | undefined;
-  let hasMoreCustomers = true;
-
-  while (hasMoreCustomers) {
-    const constraints: QueryConstraint[] = [orderBy(documentId()), limit(CUSTOMER_MIGRATION_PAGE_SIZE)];
-    if (customerCursor) constraints.push(startAfter(customerCursor));
-
-    const customerSnap = await getDocs(query(customerCol, ...constraints));
-    if (customerSnap.empty) break;
-
-    const batch = writeBatch(db);
-    let customerUpdateCount = 0;
-    customerSnap.docs.forEach((customerDoc) => {
-      const data = customerDoc.data();
-      const cleanNama = String(data.nama ?? "").toUpperCase().trim();
-      const searchSubstrings = buildNameSearchSubstrings(cleanNama);
-      const existingSearchSubstrings = data[CUSTOMER_NAME_SEARCH_FIELD];
-      const searchIndexIsCurrent = Array.isArray(existingSearchSubstrings)
-        && existingSearchSubstrings.length === searchSubstrings.length
-        && searchSubstrings.every((value, index) => existingSearchSubstrings[index] === value);
-
-      if (data.nama === cleanNama && searchIndexIsCurrent) return;
-
-      batch.update(customerDoc.ref, {
-        nama: cleanNama,
-        [CUSTOMER_NAME_SEARCH_FIELD]: searchSubstrings,
-        ...(data.nama !== cleanNama ? { updatedAt: serverTimestamp() } : {}),
-      });
-      customerUpdateCount += 1;
-    });
-    if (customerUpdateCount > 0) await batch.commit();
-
-    customerCursor = customerSnap.docs[customerSnap.docs.length - 1];
-    hasMoreCustomers = customerSnap.size === CUSTOMER_MIGRATION_PAGE_SIZE;
-  }
-
-  // 2. Migrasi Koleksi Orders (Nama pelanggan di order juga disesuaikan)
-  const orderCol = collection(db, "orders");
-  const orderSnap = await getDocs(orderCol);
-  const orderPromises = orderSnap.docs.map((d) => {
-    const data = d.data();
-    const cleanNamaPelanggan = String(data.namaPelanggan ?? "").toUpperCase().trim();
-    if (data.namaPelanggan !== cleanNamaPelanggan) {
-      return updateDoc(doc(db, "orders", d.id), {
-        namaPelanggan: cleanNamaPelanggan,
-        updatedAt: serverTimestamp(),
-      });
-    }
-    return Promise.resolve();
-  });
-
-  await Promise.all(orderPromises);
 }
