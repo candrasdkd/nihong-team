@@ -1,6 +1,6 @@
 // src/components/NihongStore/WhatsAppTemplateModal.tsx
-import React, { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
 import {
   X,
   MessageCircle,
@@ -12,10 +12,9 @@ import {
   Plane,
   PackageCheck,
   Edit3,
-  User,
 } from "lucide-react";
 import { NihongStoreOrder } from "../../types";
-import { formatIDR, formatDate } from "../../utils/format";
+import { formatIDR } from "../../utils/format";
 import { Button } from "../ui/Button";
 
 interface WhatsAppTemplateModalProps {

@@ -1,19 +1,19 @@
 import { useState, useCallback } from "react";
 import { Customer, ExtendedOrder } from "../types";
 import { createOrder, deleteOrder, fromExtended, updateOrder } from "../services/ordersFirebase";
-import { useToastManager } from "../components/ui/Toast";
 import { useOrdersQuery } from "./useOrdersQuery";
 import { useOrdersSelection } from "./useOrdersSelection";
+
+type ToastFn = (message: string, type?: "success" | "error" | "info" | "warning") => void;
 
 interface UseOrdersProps {
   customers: Customer[];
   unitPrice: number;
+  /** Toast global dari App (outlet context), sama seperti halaman lain. */
+  showToast: ToastFn;
 }
 
-export function useOrders({ customers, unitPrice }: UseOrdersProps) {
-  // 1. Toast Hook
-  const { toasts, showToast, removeToast } = useToastManager();
-
+export function useOrders({ customers, unitPrice, showToast }: UseOrdersProps) {
   // 2. Selection states (shared with selection hook)
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -136,9 +136,7 @@ export function useOrders({ customers, unitPrice }: UseOrdersProps) {
     handleInvoiceClick: selection.handleInvoiceClick,
 
     // Toast states
-    toasts,
     showToast,
-    removeToast,
 
     // UI states
     editing,

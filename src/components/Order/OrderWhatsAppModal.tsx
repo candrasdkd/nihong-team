@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
 import {
   X,
   MessageCircle,
@@ -14,9 +14,8 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { Customer, ExtendedOrder } from "../../types";
-import { formatCurrency, formatIDR } from "../../utils/format";
+import { formatCurrency } from "../../utils/format";
 import { compute } from "../../utils/orderPricing";
-import { getPaymentSummary } from "../../utils/payment";
 import { normalizeWhatsAppPhone } from "../../utils/whatsapp";
 import { Button } from "../ui/Button";
 
@@ -59,11 +58,6 @@ export function OrderWhatsAppModal({
     if (!order) return null;
     return compute(order, unitPrice);
   }, [order, unitPrice]);
-
-  const payment = useMemo(() => {
-    if (!order || !d) return null;
-    return getPaymentSummary(order, d.totalPembayaran);
-  }, [order, d]);
 
   // Generate templates for this order
   const templates = useMemo(() => {

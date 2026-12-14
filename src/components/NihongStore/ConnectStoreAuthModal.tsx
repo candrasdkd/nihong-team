@@ -5,10 +5,8 @@ import {
   X,
   KeyRound,
   AlertCircle,
-  CheckCircle2,
   Lock,
   Mail,
-  ExternalLink,
 } from "lucide-react";
 import { loginNihongStoreAdmin } from "../../services/nihongStoreFirebase";
 import { Button } from "../ui/Button";

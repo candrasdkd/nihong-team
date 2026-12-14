@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";

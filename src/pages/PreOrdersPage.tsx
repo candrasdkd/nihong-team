@@ -1,16 +1,15 @@
 import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
-  ShoppingBag, Plus, Search, Plane, Package, Weight, CalendarDays, User, ChevronRight, AlertCircle,
+  ShoppingBag, Plus, Search, Package, Weight, ChevronRight, AlertCircle,
 } from "lucide-react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { usePreOrders } from "../hooks/usePreOrders";
 import { PreOrderFormModal } from "../components/PreOrder/PreOrderFormModal";
 import { Button } from "../components/ui/Button";
 import { FAB_COLOR_CLASS } from "../utils/constants";
-import { formatDate } from "../utils/format";
 import { capacityBalanceLabel } from "../utils/bookingWarnings";
-import { DepartureSchedule, PreOrder } from "../types";
+import { DepartureSchedule } from "../types";
 import { PreOrderDetailPage } from "./PreOrderDetailPage";
 
 function parseHighlightDate(dateStr?: string) {
@@ -63,7 +62,6 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
     convertTarget,
     setConvertTarget,
     counts,
-    groupedBySchedule,
     groupedByJastiper,
     loadingMore,
     hasMore,
@@ -72,8 +70,6 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
     isSearching,
     loadMore,
     handleSubmit,
-    handleDelete,
-    handleToggleItemCheck,
   } = usePreOrders(showToast);
 
   const STATUS_FILTERS = ["", "Pending", "Selesai"];
@@ -299,10 +295,6 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                     {jastiperGroup.schedules.map((group, sIdx) => {
                       const sch = group.schedule;
                       const isUnscheduled = sch?.id === "__unscheduled__";
-                      const slotFill = sch
-                        ? Math.min(100, (sch.beratTerpakai / sch.slotBeratKg) * 100)
-                        : 0;
-                      const isFull = slotFill >= 100;
                       const totalBeratGroup = sch && !isUnscheduled
                         ? (sch.beratTerpakai || 0)
                         : (group.allPreOrders ?? group.preOrders).reduce((s, p) => s + (p.totalKg || 0), 0);

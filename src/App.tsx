@@ -39,7 +39,7 @@ import UpdatePrompt from "./components/layout/UpdatePrompt";
 
 // Context Providers
 import { AuthProvider, useAuth } from "./context/authContext";
-import { SettingsProvider, useSettings } from "./context/settingsContext";
+import { SettingsProvider } from "./context/settingsContext";
 
 // Types & Services
 import { Customer } from "./types";
@@ -130,7 +130,6 @@ function InboxRoute() {
 function AppShell() {
   const location = useLocation();
   const { user, logout } = useAuth();
-  const { unitPrice, setUnitPrice } = useSettings();
   const shouldReduceMotion = useReducedMotion();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);

@@ -3,10 +3,6 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Package,
-  Calendar,
-  User,
-  Phone,
-  MapPin,
   Weight,
   MessageCircle,
   Plane,
@@ -16,16 +12,12 @@ import {
   Layers,
   Trash2,
   XCircle,
-  CheckCircle2,
-  Tag,
   Check,
   AlertCircle,
   RefreshCw,
-  Clock,
   Copy,
   ClipboardList,
   Eye,
-  ExternalLink,
   ChevronRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";

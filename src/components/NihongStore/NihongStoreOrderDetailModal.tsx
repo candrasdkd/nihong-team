@@ -1,32 +1,25 @@
 // src/components/NihongStore/NihongStoreOrderDetailModal.tsx
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   X,
   Package,
-  Calendar,
   User,
-  Phone,
   MapPin,
-  Weight,
   MessageCircle,
   Plane,
   Layers,
   RefreshCw,
   Clock,
-  CheckCircle2,
-  AlertCircle,
   Copy,
   Check,
-  Tag,
   ExternalLink,
   ClipboardList,
-  Sparkles,
   ChevronRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { NihongStoreOrder } from "../../types";
-import { formatDate, formatDateTime, formatIDR } from "../../utils/format";
+import { formatDateTime, formatIDR } from "../../utils/format";
 import { generateShoppingListText } from "../../utils/nihongStoreExport";
 import { Button } from "../ui/Button";
 
@@ -62,7 +55,6 @@ export function NihongStoreOrderDetailModal({
   const isRejected = order.status === "rejected";
 
   const totalItemCount = order.items.reduce((sum, it) => sum + (it.jumlah || 1), 0);
-  const availableItems = order.items.filter((it) => it.status !== "Stok habis");
   const oosItems = order.items.filter((it) => it.status === "Stok habis");
 
   const handleCopyOrderNo = () => {

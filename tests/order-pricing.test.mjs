@@ -263,3 +263,19 @@ test("compute dan computeDerived memakai rumus yang sama", () => {
   assert.equal(mod.compute({ ...order, tipeNominal: undefined, hargaOngkir: 0 }, 1000).baseOngkir, 0);
   assert.equal(mod.compute({}, 1000).currency, "IDR");
 });
+
+test("invoice pelanggan hanya menghitung tagihan, tanpa keuntungan", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const invoice = await readFile(new URL("../src/components/Order/InvoiceModal.tsx", import.meta.url), "utf8");
+  assert.match(invoice, /function invoiceLine\(o: ExtendedOrder\)/);
+  // Modal/keuntungan tidak boleh ikut dihitung untuk tagihan pelanggan.
+  assert.doesNotMatch(invoice, /const keuntungan|totalKeuntungan|baseJastip/);
+});
+
+test("toast halaman Pesanan memakai container global dari App", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hook = await readFile(new URL("../src/hooks/useOrders.ts", import.meta.url), "utf8");
+  const page = await readFile(new URL("../src/pages/OrdersPage.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(hook, /useToastManager/);
+  assert.match(page, /useOutletContext/);
+});

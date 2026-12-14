@@ -1,4 +1,3 @@
-import React from "react";
 
 export function Shimmer({ className = "" }: { className?: string }) {
   return (

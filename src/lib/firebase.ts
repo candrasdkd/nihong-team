@@ -3,8 +3,6 @@ import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import {
   initializeFirestore,
   persistentLocalCache,
-  persistentMultipleTabManager,
-  setLogLevel,
   connectFirestoreEmulator,
   type Firestore,
 } from "firebase/firestore";

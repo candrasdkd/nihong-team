@@ -3,6 +3,7 @@ import { Customer, ExtendedOrder } from "../../types";
 import { invoiceSelectionError, summarizeInvoice } from "../../utils/orders";
 import { formatLedgerDate } from "../../utils/ledger";
 import { formatCurrency } from "../../utils/format";
+import { ceilKg } from "../../utils/orderPricing";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Download, Loader2, Mail, MapPin, Phone, Plane, User } from "lucide-react";
@@ -19,18 +20,15 @@ const BANK_ACCOUNTS = [
 ];
 
 // --- HELPER FUNCTIONS ---
-function compute(o: ExtendedOrder, unitPrice: number) {
+/**
+ * Satu baris tagihan di invoice pelanggan. Hanya berisi angka yang ditagih;
+ * modal dan keuntungan sengaja tidak dihitung di sini.
+ */
+function invoiceLine(o: ExtendedOrder) {
   // Pesanan dari kalkulator menampilkan berat yang benar-benar ditagih.
-  const kg = o.pricing ? o.pricing.beratDitagih : Math.ceil(Number(o.jumlahKg ?? 0) * 2) / 2;
-  const baseJastip =
-    typeof o.hargaJastip === "number" ? o.hargaJastip : kg * unitPrice;
-  const jastipMarkup = Number(o.hargaJastipMarkup ?? 0);
-  const baseOngkir = Number(o.hargaOngkir ?? 0);
-  const ongkirMarkup = Number(o.hargaOngkirMarkup ?? 0);
-  const currency = o.tipeNominal || "IDR";
-  const lineTotal = jastipMarkup + ongkirMarkup;
-  const keuntungan = jastipMarkup + ongkirMarkup - (baseJastip + baseOngkir);
-  return { kg, jastipMarkup, ongkirMarkup, lineTotal, keuntungan, currency };
+  const kg = o.pricing ? o.pricing.beratDitagih : ceilKg(o.jumlahKg);
+  const lineTotal = Number(o.hargaJastipMarkup ?? 0) + Number(o.hargaOngkirMarkup ?? 0);
+  return { kg, lineTotal, currency: o.tipeNominal || "IDR" };
 }
 
 const getStatusBadge = (remaining: number, total: number) => total > 0 && remaining === 0
@@ -127,7 +125,6 @@ function sanitizeText(value?: string | null): string {
 // --- BRAND COLORS ---
 const NAVY = "#0c2a4a";
 const GOLD = "#f59e0b";
-const GOLD_LIGHT = "#fef3c7";
 
 function parseInvoiceItems(rawText?: string | null): string[] {
   if (!rawText) return [];
@@ -147,7 +144,7 @@ function parseInvoiceItems(rawText?: string | null): string[] {
 
 // --- SUB-COMPONENT: Invoice Paper (Pure UI) ---
 const InvoicePaper = React.forwardRef(
-  ({ order, items, customer, totals, grandTotal, badge, unitPrice }: any, ref: any) => {
+  ({ order, items, customer, totals, grandTotal, badge }: any, ref: any) => {
     const invoiceNo = `INV/${(order as any).no || "NEW"}/${new Date().getFullYear()}`;
     const invoiceDate = order.tanggal
       ? formatLedgerDate(order.tanggal)
@@ -372,7 +369,7 @@ const InvoicePaper = React.forwardRef(
             {/* Table Rows */}
             <div style={{ border: "1px solid #e2e8f0", borderTop: "none", borderRadius: "0 0 2mm 2mm", overflow: "hidden" }}>
               {items.map((item: any, idx: number) => {
-                const d = compute(item, unitPrice);
+                const d = invoiceLine(item);
                 const isEven = idx % 2 === 1;
                 return (
                   <div
@@ -870,7 +867,6 @@ export function InvoiceModal({
     totals: { ...totals, currency: displayCurrency },
     grandTotal,
     badge,
-    unitPrice,
   };
 
   if (selectionError) return <Modal title="Invoice tidak dapat dibuat" onClose={onClose}><p role="alert" className="text-sm text-rose-700">{selectionError}</p></Modal>;

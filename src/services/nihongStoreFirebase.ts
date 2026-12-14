@@ -27,7 +27,6 @@ import {
   NihongStoreOrder,
   NihongStoreOrderStatus,
   NihongStoreItem,
-  Customer,
   DepartureSchedule,
   PreOrder,
   PreOrderItem,

@@ -1,20 +1,17 @@
 // src/pages/InboxPage.tsx
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Inbox,
   Search,
   Plane,
-  Package,
   CheckSquare,
   Square,
   ShoppingBag,
   ChevronDown,
   Filter,
-  ArrowUpDown,
   ClipboardList,
   RotateCcw,
-  Sparkles,
 } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 import { useNihongStoreInbox, InboxSortOption } from "../hooks/useNihongStoreInbox";
@@ -64,7 +61,6 @@ export function InboxPage() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   const {
-    orders,
     filteredOrders,
     schedules,
     customers,

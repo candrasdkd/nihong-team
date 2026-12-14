@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { Customer } from "../../types";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 

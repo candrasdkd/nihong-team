@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { X, Check } from "lucide-react";
+import { X } from "lucide-react";
 
 // ─── Virtual Keyboard ─────────────────────────────────────────────────────────
 

@@ -22,7 +22,7 @@ import {
   type QueryConstraint,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { PreOrder, PreOrderItem, PreOrderStatus } from "../types";
+import { PreOrder, PreOrderStatus } from "../types";
 import { storeDb } from "./nihongStoreFirebase";
 import { autoBookingPricing, readPricingStandards, type CustomerPricingDefaults } from "../utils/orderPricing";
 import { getJpyIdrRate } from "../hooks/useExchangeRate";

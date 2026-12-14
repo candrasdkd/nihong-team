@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Customer, ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
 import { FlagID, FlagJP } from "../ui/Flags";
-import { Button } from "../ui/Button";
 import { formatLongDateId } from "../../utils/date";
 import { compute, needsPriceCheck } from "../../utils/orderPricing";
 import { AnimatePresence, motion } from "framer-motion";

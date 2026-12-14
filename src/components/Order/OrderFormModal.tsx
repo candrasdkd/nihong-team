@@ -15,10 +15,8 @@ import { ORDER_STATUSES } from "../../utils/constants";
 import {
   ImageIcon,
   Loader2,
-  X,
   Upload,
   Coins,
-  TrendingUp,
   Package,
   User,
   Scale,
@@ -98,7 +96,6 @@ function describeDefaults(d: CustomerPricingDefaults): string {
   return `Mengikuti pesanan terakhir pelanggan ini: ${parts.join(", ")}.`;
 }
 
-const toStr = (v: number) => (Number.isFinite(v) ? String(v) : "");
 const num = (v: any) => {
   const n = parseFloat(String(v));
   return Number.isFinite(n) ? n : 0;

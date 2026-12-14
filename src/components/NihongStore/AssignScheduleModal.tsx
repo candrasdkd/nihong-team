@@ -2,7 +2,6 @@
 import React, { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Calendar,
   Plane,
   User,
   Weight,
@@ -10,15 +9,12 @@ import {
   X,
   AlertCircle,
   Package,
-  Layers,
-  ChevronRight,
 } from "lucide-react";
 import {
   NihongStoreOrder,
   DepartureSchedule,
   Customer,
 } from "../../types";
-import { formatDate, formatIDR } from "../../utils/format";
 import { Button } from "../ui/Button";
 
 interface AssignScheduleModalProps {

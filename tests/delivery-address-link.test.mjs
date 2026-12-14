@@ -45,8 +45,6 @@ test("Japan delivery form validates separate Romaji and Kanji addresses", () => 
   assert.match(deliveryAddressFields, /normalizeJapanPostalCode\(event\.target\.value\)/);
   assert.match(deliveryAddressFields, /No\. HP Aktif \(No\. Telepon Jepang\)/);
   assert.doesNotMatch(deliveryAddressFields, /No\. kamar|No\. Room/);
-  assert.match(deliveryAddressUtils, /ROMAJI_ADDRESS_PATTERN/);
-  assert.match(deliveryAddressUtils, /JAPANESE_ADDRESS_PATTERN/);
   assert.match(deliveryAddressUtils, /Domestic Shipping in Japan/);
   assert.match(deliveryAddressUtils, /Package Receiving Time/);
   assert.doesNotMatch(deliveryAddressUtils, /No Kamar \(Jika Ada\)/);

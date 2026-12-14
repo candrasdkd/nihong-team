@@ -1,5 +1,5 @@
 import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { Calendar, Plus, Search, CheckCircle2, Pencil, Trash2, Plane, User } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 import { useSchedules } from "../hooks/useSchedules";

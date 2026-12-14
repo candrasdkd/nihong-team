@@ -11,10 +11,6 @@ import { localDateInput } from "../utils/ledger";
 import { LedgerHistoryModal } from "../components/Ledger/LedgerHistoryModal";
 import { LedgerShareModal } from "../components/Ledger/LedgerShareModal";
 import { CapitalReturnModal } from "../components/Capital/CapitalReturnModal";
-import {
-  type LedgerEntry,
-  type LedgerUpsert,
-} from "../services/ledgerFirebase";
 import { LEDGER_PAGE_SIZE, useLedger } from "../hooks/useLedger";
 import { LedgerFormModal } from "../components/Ledger/LedgerFormModal";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
@@ -25,8 +21,8 @@ import { FAB_COLOR_CLASS } from "../utils/constants";
 import {
   TrendingUp, TrendingDown, Wallet, Search, Filter,
   Plus, Trash2, Pencil, ArrowUpRight, ArrowDownLeft,
-  X, FileText, Download, Check, Coins, CreditCard, Landmark, CircleDollarSign,
-  Activity, BarChart3, Eye, EyeOff, RotateCw, Share2, History
+  X, FileText, Download, Coins, CreditCard, Landmark, CircleDollarSign,
+  Activity, BarChart3, RotateCw, Share2, History
 } from "lucide-react";
 import { exportLedgerToExcel } from "../utils/exportExcelLazy";
 import {
@@ -45,12 +41,6 @@ function toInputDate(d: Date) {
     d.getTime() - d.getTimezoneOffset() * 60000,
   ).toISOString();
   return iso.slice(0, 10);
-}
-function startOfMonth(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
-function endOfMonth(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth() + 1, 0);
 }
 function formatGroupDate(dateStr: string) {
   const today = localDateInput();
@@ -336,7 +326,6 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
     showCharts,
     setShowCharts,
     filtered,
-    displayedRows,
     categories,
     totalMasuk,
     totalKeluar,

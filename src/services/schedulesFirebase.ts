@@ -15,14 +15,13 @@ import {
   getDocsFromServer,
   getCountFromServer,
   serverTimestamp,
-  runTransaction,
   increment,
   type DocumentData,
   type QueryDocumentSnapshot,
   type QueryConstraint,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { DepartureSchedule, ScheduleStatus } from "../types";
+import { DepartureSchedule } from "../types";
 
 const COL = "departure_schedules";
 

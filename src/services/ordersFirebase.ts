@@ -10,13 +10,11 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   startAfter,
   WithFieldValue,
   where,
   runTransaction,
   increment,
-  getDoc,
   getCountFromServer,
   documentId,
   type Unsubscribe,
@@ -346,8 +344,8 @@ export function subscribeOrders(
   const hasOpts = typeof optsOrCb === "object";
   const cb = (hasOpts ? maybeCb : optsOrCb) as (rows: OrderDoc[]) => void;
 
+  // opts.q tidak dipakai di query server (di-filter client-side untuk kecocokan substring)
   const {
-    q, // tidak digunakan langsung di query server (di-filter client-side untuk kecocokan substring)
     status,
     fromInput = defaultFrom,
     toInput = defaultTo,

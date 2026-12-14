@@ -1,5 +1,5 @@
 // src/pages/SharedPreOrderPage.tsx
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link2, AlertTriangle, Loader2, Copy, Check, ExternalLink } from "lucide-react";
 import { doc, getDoc, collection, query, where, orderBy, onSnapshot } from "firebase/firestore";

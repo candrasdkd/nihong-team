@@ -223,7 +223,6 @@ export function usePreOrderDetail(
     const feeJastiper = schedule.hargaFeeJastiper
       ? formatIDR(schedule.hargaFeeJastiper)
       : "Rp 0";
-    const totalBeratTerpilih = bookings.reduce((sum, po) => sum + po.totalKg, 0);
     const header =
       `*Jastiper:* ${schedule.namaJastiper}\n` +
       `*Rute:* ${schedule.rute}\n` +

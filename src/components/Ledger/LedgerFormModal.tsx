@@ -1,6 +1,6 @@
 // src/components/Ledger/LedgerFormModal.tsx
 
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
@@ -12,19 +12,14 @@ import { localDateInput } from "../../utils/ledger";
 import { formatIDR } from "../../utils/format";
 import {
   Calendar,
-  Tag,
   Coins,
-  CreditCard,
   FileText,
   Calculator,
   Loader2,
   AlertCircle,
-  HelpCircle,
   TrendingUp,
   TrendingDown,
   X,
-  Plus,
-  Bookmark
 } from "lucide-react";
 
 function formatReadableDate(dateString: string): string {

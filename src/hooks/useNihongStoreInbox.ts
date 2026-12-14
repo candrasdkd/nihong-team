@@ -9,7 +9,6 @@ import {
 } from "../types";
 import {
   listenNihongStoreOrders,
-  updateNihongStoreOrder,
   updateNihongStoreCustomStatus,
   deleteNihongStoreOrder,
   rejectNihongStoreOrder,

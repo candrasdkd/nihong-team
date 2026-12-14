@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import { useSettings } from "../context/settingsContext";
 import { Customer, ExtendedOrder } from "../types";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
@@ -45,6 +45,7 @@ export function OrdersPage({
   formTrigger?: number;
   onFormTriggerConsumed?: () => void;
 }) {
+  const { showToast: toast } = useOutletContext<{ showToast: (msg: string, type?: "success" | "error" | "info" | "warning") => void }>();
   const { unitPrice } = useSettings();
   const {
     q,
@@ -87,18 +88,15 @@ export function OrdersPage({
     setShowInvoice,
     expandedRows,
     setExpandedRows,
-    toasts,
-    selectedOrders,
     sortedOrders,
     displayedOrders,
     metrics,
     openPreview,
     showToast,
-    removeToast,
     handleDelete,
     handleInvoiceClick,
     handleSubmitOrder,
-  } = useOrders({ customers, unitPrice });
+  } = useOrders({ customers, unitPrice, showToast: toast });
 
   // Jumlah pesanan yang belum punya harga, dihitung ulang setiap daftar dimuat ulang.
   const [needsPriceCount, setNeedsPriceCount] = useState(0);

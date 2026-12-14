@@ -120,9 +120,6 @@ export type JapanDeliveryAddressErrors = Partial<
   >
 >;
 
-const ROMAJI_ADDRESS_PATTERN = /^[\p{Script=Latin}\p{Mark}\d\s.,'’/#()\-]+$/u;
-const JAPANESE_ADDRESS_PATTERN = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Latin}\p{Mark}\d\s.,、。''/#()\-々〆ヵヶー・〒「」【】〔〕]+$/u;
-
 export function validateJapanDeliveryAddress(
   value: JapanDeliveryAddress,
 ): JapanDeliveryAddressErrors {
