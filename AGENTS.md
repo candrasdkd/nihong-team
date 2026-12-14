@@ -6,7 +6,7 @@ Dokumen ini berisi pedoman arsitektur, aturan keamanan, standar format, dan konv
 
 ## 1. 🛡️ Keamanan Link Publik (Public Share Token Rules)
 
-Fitur link publik (`/?products=<token>`, `/?delivery=<token>`, `/?share=<scheduleId>`) memungkinkan pelanggan mengakses data pesanan mereka tanpa login. Aturan berikut wajib ditegakkan:
+Fitur link publik (`/?products=<token>`, `/?delivery=<token>`, `/?share_ledger=<token>`) memungkinkan pelanggan mengakses data pesanan mereka tanpa login. Aturan berikut wajib ditegakkan:
 
 1. **Format Token**:
    - Token wajib menggunakan 48-karakter heksadesimal acak (`crypto.getRandomValues`) dan divalidasi dengan regex `/^[a-f0-9]{48}$/`.
@@ -21,6 +21,8 @@ Fitur link publik (`/?products=<token>`, `/?delivery=<token>`, `/?share=<schedul
    - Jika status booking bukan `Pending` (misal sudah `Selesai`), halaman publik otomatis beralih menjadi mode baca-saja (*read-only*).
 5. **No Full Collection Subscription**:
    - Halaman publik dilarang mendengarkan (*listen*) koleksi global `pre_orders` atau `customers`. Hanya listen satu dokumen yang valid berdasarkan token share yang diverifikasi.
+6. **Link jadwal `/?share=<scheduleId>` sudah dihapus**:
+   - Link ini dulu dipakai antar-admin, memakai ID jadwal (bukan token) dan membuka halaman admin penuh tanpa login. URL lama kini jatuh ke aplikasi admin yang wajib login. Jangan menghidupkannya kembali; admin membuka jadwal lewat aplikasi setelah login.
 
 ---
 

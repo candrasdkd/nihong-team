@@ -35,8 +35,6 @@ Aplikasi menyediakan portal mandiri yang dapat diakses langsung oleh pelanggan v
 - **Form Alamat Pengiriman Domestik (`/?delivery=<token>`)**:
   - Pengisian alamat kirim mandiri untuk rute domestik Indonesia maupun Jepang (Romaji, Kanji, Kode Pos, dan pilihan jam pengantaran Yamato).
   - Tautan sekali pakai (*single-use*) dengan perlindungan penulisan ulang.
-- **Jadwal & Pre-Order Bersama (`/?share=<scheduleId>`)**:
-  - Tautan pratinjau publik untuk mengecek detail jadwal tertentu.
 - **Laporan Kas Bersama (`/?share_ledger=<token>`)**:
   - Salinan laporan dengan cakupan tetap, token acak 48 karakter, kedaluwarsa, dan pencabutan akses.
   - Perlu aktivasi setelah aturan akses Firestore dipasang; lihat [panduan Buku Kas](firestore/LEDGER_SETUP.md). Link publik lama tidak lagi berlaku.

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DepartureSchedule, PreOrder, PreOrderItem, Customer } from "../types";
 import { listenPreOrders, listenPreOrdersBySchedule, updatePreOrder, deletePreOrder } from "../services/preOrdersFirebase";
 import { setScheduleUsedWeight } from "../services/schedulesFirebase";
-import { buildPublicUrl } from "../utils/publicUrl";
 import { capacityOverflowKg } from "../utils/bookingWarnings";
 import { UNSCHEDULED_SCHEDULE_ID } from "./usePreOrders";
 import { formatDate, formatIDR } from "../utils/format";
@@ -28,8 +27,6 @@ export function usePreOrderDetail(
   schedule: DepartureSchedule,
   schedules: DepartureSchedule[],
   showToast?: (message: string, type: "success" | "error" | "info" | "warning") => void,
-  /** Halaman dibuka lewat share link publik: tidak boleh menulis ke jadwal. */
-  isShareMode = false,
 ) {
   const [pos, setPOs] = useState<PreOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,7 +40,6 @@ export function usePreOrderDetail(
     onConfirm: () => {},
   });
   const [viewItemsPO, setViewItemsPO] = useState<PreOrder | null>(null);
-  const [linkCopied, setLinkCopied] = useState(false);
   const reconciledScheduleIdRef = useRef<string | null>(null);
 
   // ─── Live listener ────────────────────────────────────────────────────────
@@ -129,41 +125,6 @@ export function usePreOrderDetail(
     // Sync viewItemsPO state
     setViewItemsPO((prev) => prev ? { ...prev, items } : prev);
   }
-
-  // ─── Share link jadwal (publik) ───────────────────────────────────────────
-  const handleShareLink = () => {
-    const shareUrl = buildPublicUrl(
-      window.location.origin,
-      `/?share=${encodeURIComponent(schedule.id)}`,
-      import.meta.env.VITE_PUBLIC_APP_URL,
-    );
-    // Fallback untuk non-HTTPS (dev via IP, dll)
-    const doCopy = () => {
-      if (navigator.clipboard && window.isSecureContext) {
-        return navigator.clipboard.writeText(shareUrl);
-      }
-      // Fallback: execCommand
-      const el = document.createElement("textarea");
-      el.value = shareUrl;
-      el.style.position = "fixed";
-      el.style.opacity = "0";
-      document.body.appendChild(el);
-      el.focus();
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
-      return Promise.resolve();
-    };
-    doCopy()
-      .then(() => {
-        setLinkCopied(true);
-        setTimeout(() => setLinkCopied(false), 2500);
-      })
-      .catch(() => {
-        // Kalau semua gagal, buka prompt manual
-        prompt("Salin link berikut:", shareUrl);
-      });
-  };
 
   // ─── Delete ───────────────────────────────────────────────────────────────
   function handleDelete(po: PreOrder) {
@@ -288,8 +249,7 @@ export function usePreOrderDetail(
   // ─── Sinkron berat terpakai jadwal dari total booking live ────────────────
   useEffect(() => {
     if (
-      isShareMode
-      || loading
+      loading
       || schedule.id === "__unscheduled__"
       || reconciledScheduleIdRef.current === schedule.id
     ) {
@@ -303,7 +263,7 @@ export function usePreOrderDetail(
       reconciledScheduleIdRef.current = null;
       console.error("Gagal menyinkronkan kapasitas jadwal:", error);
     });
-  }, [isShareMode, loading, schedule.id, schedule.beratTerpakai, totalBeratPOs]);
+  }, [loading, schedule.id, schedule.beratTerpakai, totalBeratPOs]);
 
   return {
     // state
@@ -318,9 +278,7 @@ export function usePreOrderDetail(
     setConfirmModal,
     viewItemsPO,
     setViewItemsPO,
-    linkCopied,
     // actions
-    handleShareLink,
     handleSaveItems,
     handleCellSave,
     handleCustomerChange,

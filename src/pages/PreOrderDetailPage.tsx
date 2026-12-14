@@ -62,8 +62,6 @@ interface Props {
   setConvertTarget: (v: PreOrder | null) => void;
   handleSubmit: (data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">) => Promise<void>;
   showToast?: (message: string, type: "success" | "error" | "info" | "warning") => void;
-  /** Jika true, halaman diakses via share link (tanpa login) */
-  isShareMode?: boolean;
   isRotated?: boolean;
   onToggleRotate?: (v: boolean) => void;
 }
@@ -83,7 +81,6 @@ export function PreOrderDetailPage({
   setConvertTarget,
   handleSubmit,
   showToast,
-  isShareMode = false,
   isRotated: propIsRotated,
   onToggleRotate,
 }: Props) {
@@ -99,8 +96,6 @@ export function PreOrderDetailPage({
     setConfirmModal,
     viewItemsPO,
     setViewItemsPO,
-    linkCopied,
-    handleShareLink,
     handleSaveItems,
     handleCellSave,
     handleCustomerChange,
@@ -109,12 +104,7 @@ export function PreOrderDetailPage({
     shareAllWA,
     toggleSelect,
     totalBeratPOs,
-  } = usePreOrderDetail(
-    schedule,
-    schedules,
-    showToast,
-    isShareMode,
-  );
+  } = usePreOrderDetail(schedule, schedules, showToast);
   const {
     deliveryLinkCopied,
     printReview,
@@ -155,18 +145,16 @@ export function PreOrderDetailPage({
             className="flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2 min-w-0">
-              {!isShareMode && (
-                <>
-                  <button
-                    onClick={onBack}
-                    className="flex items-center gap-1.5 text-slate-600 hover:text-rose-600 font-bold text-xs transition-colors group shrink-0"
-                  >
-                    <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
-                    Kembali
-                  </button>
-                  <ChevronRight size={12} className="text-slate-300 shrink-0" />
-                </>
-              )}
+              <>
+                <button
+                  onClick={onBack}
+                  className="flex items-center gap-1.5 text-slate-600 hover:text-rose-600 font-bold text-xs transition-colors group shrink-0"
+                >
+                  <ArrowLeft size={14} className="group-hover:-translate-x-0.5 transition-transform" />
+                  Kembali
+                </button>
+                <ChevronRight size={12} className="text-slate-300 shrink-0" />
+              </>
               <span className="text-sm font-extrabold text-slate-800 truncate">{schedule.rute}</span>
               <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${schedule.id === "__unscheduled__"
                   ? "bg-amber-50 text-amber-700 border border-amber-200"
@@ -179,40 +167,6 @@ export function PreOrderDetailPage({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* Share button — hanya tampil jika bukan share mode */}
-              {!isShareMode && (
-                <button
-                  onClick={handleShareLink}
-                  className="flex items-center gap-1.5 px-2.5 py-2 sm:px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold transition-all active:scale-95"
-                  title="Bagikan link halaman ini"
-                >
-                  <AnimatePresence mode="wait">
-                    {linkCopied ? (
-                      <motion.span
-                        key="copied"
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        className="flex items-center gap-1"
-                      >
-                        <Check size={12} strokeWidth={3} />
-                        <span className="hidden sm:inline">Tersalin!</span>
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key="share"
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        className="flex items-center gap-1"
-                      >
-                        <Link2 size={12} />
-                        <span className="hidden sm:inline">Bagikan</span>
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </button>
-              )}
               {/* Rotate Layout Button */}
               <button
                 onClick={() => setIsRotated(!isRotated)}
@@ -226,15 +180,13 @@ export function PreOrderDetailPage({
                 <span>{isRotated ? "Vertikal" : "Putar Layar"}</span>
               </button>
               {/* Tombol Tambah — tersembunyi di share mode (muncul sebagai FAB di bawah) */}
-              {!isShareMode && (
-                <button
-                  onClick={onOpenCreateForm}
-                  className="flex items-center gap-1.5 px-2.5 py-2 sm:px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-md shadow-rose-500/25 transition-all hover:-translate-y-0.5 active:scale-95"
-                >
-                  <Plus size={13} strokeWidth="3" />
-                  <span className="hidden sm:inline">Tambah</span>
-                </button>
-              )}
+              <button
+                onClick={onOpenCreateForm}
+                className="flex items-center gap-1.5 px-2.5 py-2 sm:px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-md shadow-rose-500/25 transition-all hover:-translate-y-0.5 active:scale-95"
+              >
+                <Plus size={13} strokeWidth="3" />
+                <span className="hidden sm:inline">Tambah</span>
+              </button>
             </div>
           </motion.div>
         )}
@@ -298,7 +250,7 @@ export function PreOrderDetailPage({
                   </div>
                 )}
 
-                {!isShareMode && !isRotated && schedule.id !== "__unscheduled__" && (
+                {!isRotated && schedule.id !== "__unscheduled__" && (
                   <ScheduleOrdersSummary
                     scheduleId={schedule.id}
                     convertedOrderIds={pos.map((po) => po.convertedOrderId || "").filter(Boolean)}
@@ -601,7 +553,47 @@ export function PreOrderDetailPage({
                               <td className="px-1 py-1 text-right align-middle overflow-hidden">
                                 {isSelesai ? (
                                   <div className="flex items-center justify-end gap-0.5">
-                                    {!isShareMode && (
+                                    <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/90 p-0.5 shadow-sm">
+                                      <button
+                                        onClick={() => handleDeliveryAddressShare(po, "copy")}
+                                        className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors`}
+                                        title="Salin link form alamat"
+                                      >
+                                        {deliveryLinkCopied === po.id
+                                          ? <Check size={isRotated ? 11 : 13} strokeWidth={3} />
+                                          : <Link2 size={isRotated ? 11 : 13} />}
+                                      </button>
+                                      <button
+                                        onClick={() => handleDelete(po)}
+                                        className={`${isRotated ? "p-1" : "p-1.5"} rounded-lg text-rose-500 hover:bg-rose-50 transition-colors border border-transparent hover:border-rose-100`}
+                                        title="Hapus"
+                                      >
+                                        <Trash2 size={11} />
+                                      </button>
+                                      {hasWhatsAppPhone && (
+                                        <button
+                                          onClick={() => handleDeliveryAddressShare(po, "whatsapp")}
+                                          className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors`}
+                                          title="Kirim form alamat via WhatsApp"
+                                        >
+                                          <MessageCircle size={isRotated ? 11 : 13} />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-end gap-0.5 flex-wrap">
+                                    <>
+                                      <button
+                                        onClick={() => {
+                                          setEditing(po);
+                                          setShowForm(true);
+                                        }}
+                                        className={`${isRotated ? "p-1" : "p-1.5"} rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200`}
+                                        title="Edit & Ubah Jadwal"
+                                      >
+                                        <Pencil size={isRotated ? 11 : 13} />
+                                      </button>
                                       <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/90 p-0.5 shadow-sm">
                                         <button
                                           onClick={() => handleDeliveryAddressShare(po, "copy")}
@@ -611,13 +603,6 @@ export function PreOrderDetailPage({
                                           {deliveryLinkCopied === po.id
                                             ? <Check size={isRotated ? 11 : 13} strokeWidth={3} />
                                             : <Link2 size={isRotated ? 11 : 13} />}
-                                        </button>
-                                        <button
-                                          onClick={() => handleDelete(po)}
-                                          className={`${isRotated ? "p-1" : "p-1.5"} rounded-lg text-rose-500 hover:bg-rose-50 transition-colors border border-transparent hover:border-rose-100`}
-                                          title="Hapus"
-                                        >
-                                          <Trash2 size={11} />
                                         </button>
                                         {hasWhatsAppPhone && (
                                           <button
@@ -629,44 +614,7 @@ export function PreOrderDetailPage({
                                           </button>
                                         )}
                                       </div>
-                                    )}
-                                  </div>
-                                ) : (
-                                  <div className="flex items-center justify-end gap-0.5 flex-wrap">
-                                    {!isShareMode && (
-                                      <>
-                                        <button
-                                          onClick={() => {
-                                            setEditing(po);
-                                            setShowForm(true);
-                                          }}
-                                          className={`${isRotated ? "p-1" : "p-1.5"} rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200`}
-                                          title="Edit & Ubah Jadwal"
-                                        >
-                                          <Pencil size={isRotated ? 11 : 13} />
-                                        </button>
-                                        <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/90 p-0.5 shadow-sm">
-                                          <button
-                                            onClick={() => handleDeliveryAddressShare(po, "copy")}
-                                            className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors`}
-                                            title="Salin link form alamat"
-                                          >
-                                            {deliveryLinkCopied === po.id
-                                              ? <Check size={isRotated ? 11 : 13} strokeWidth={3} />
-                                              : <Link2 size={isRotated ? 11 : 13} />}
-                                          </button>
-                                          {hasWhatsAppPhone && (
-                                            <button
-                                              onClick={() => handleDeliveryAddressShare(po, "whatsapp")}
-                                              className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors`}
-                                              title="Kirim form alamat via WhatsApp"
-                                            >
-                                              <MessageCircle size={isRotated ? 11 : 13} />
-                                            </button>
-                                          )}
-                                        </div>
-                                      </>
-                                    )}
+                                    </>
 
                                     <button
                                       onClick={() => handleDelete(po)}
@@ -676,26 +624,24 @@ export function PreOrderDetailPage({
                                       <Trash2 size={11} />
                                     </button>
 
-                                    {!isShareMode && (
-                                      <button
-                                        onClick={() => {
-                                          if (!hasJastiper(po)) {
-                                            showToast?.("Pilih jastiper dulu lewat tombol edit sebelum dipindahkan ke pesanan.", "warning");
-                                            return;
-                                          }
-                                          setConvertTarget(po);
-                                        }}
-                                        aria-disabled={!hasJastiper(po)}
-                                        className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg border text-[10px] font-extrabold transition-all shrink-0 ${hasJastiper(po)
-                                          ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 active:scale-95"
-                                          : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed"
-                                          }`}
-                                        title={hasJastiper(po) ? "Pindahkan ke Pesanan" : "Belum ada jastiper — pilih jadwal dulu lewat tombol edit"}
-                                      >
-                                        <ArrowRight size={9} strokeWidth={3} />
-                                        Pindahkan
-                                      </button>
-                                    )}
+                                    <button
+                                      onClick={() => {
+                                        if (!hasJastiper(po)) {
+                                          showToast?.("Pilih jastiper dulu lewat tombol edit sebelum dipindahkan ke pesanan.", "warning");
+                                          return;
+                                        }
+                                        setConvertTarget(po);
+                                      }}
+                                      aria-disabled={!hasJastiper(po)}
+                                      className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-lg border text-[10px] font-extrabold transition-all shrink-0 ${hasJastiper(po)
+                                        ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 active:scale-95"
+                                        : "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed"
+                                        }`}
+                                      title={hasJastiper(po) ? "Pindahkan ke Pesanan" : "Belum ada jastiper — pilih jadwal dulu lewat tombol edit"}
+                                    >
+                                      <ArrowRight size={9} strokeWidth={3} />
+                                      Pindahkan
+                                    </button>
                                   </div>
                                 )}
                               </td>
@@ -770,7 +716,7 @@ export function PreOrderDetailPage({
             {viewItemsPO && (
               <ItemsEditModal
                 po={viewItemsPO}
-                canShare={!isShareMode}
+                canShare
                 onClose={() => { setViewItemsPO(null); setFocusedInput(null); }}
                 onSaveItems={handleSaveItems}
                 isRotated={isRotated}
@@ -863,7 +809,7 @@ export function PreOrderDetailPage({
 
         {/* Cetak seluruh alamat pada batch aktif. */}
         <AnimatePresence>
-          {!isRotated && !isShareMode && pos.length > 0 && selectedIds.length === 0 && (
+          {!isRotated && pos.length > 0 && selectedIds.length === 0 && (
             <motion.button
               initial={{ opacity: 0, scale: 0.9, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -908,20 +854,7 @@ export function PreOrderDetailPage({
               Vertikal
             </button>
 
-            {isShareMode && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.8, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.8, y: 20 }}
-                onClick={onOpenCreateForm}
-                className="pointer-events-auto absolute bottom-6 right-6 h-14 w-14 rounded-full bg-rose-600 hover:bg-rose-500 text-white shadow-2xl shadow-rose-500/40 flex items-center justify-center transition-all active:scale-90"
-                title="Tambah Booking"
-              >
-                <Plus size={22} strokeWidth={2.5} />
-              </motion.button>
-            )}
-
-            {!isShareMode && pos.length > 0 && (
+            {pos.length > 0 && (
               <motion.button
                 initial={{ opacity: 0, scale: 0.8, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -943,22 +876,6 @@ export function PreOrderDetailPage({
             )}
           </div>
         )}
-
-        {/* Share Mode FAB pada tampilan mobile normal (belum diputar). */}
-        <AnimatePresence>
-          {!isRotated && isShareMode && (
-            <motion.button
-              initial={{ opacity: 0, scale: 0.8, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.8, y: 20 }}
-              onClick={onOpenCreateForm}
-              className="fixed bottom-6 right-6 z-40 h-14 w-14 rounded-full bg-rose-600 hover:bg-rose-500 text-white shadow-2xl shadow-rose-500/40 flex items-center justify-center transition-all active:scale-90"
-              title="Tambah Booking"
-            >
-              <Plus size={22} strokeWidth={2.5} />
-            </motion.button>
-          )}
-        </AnimatePresence>
       </div>
     </div>
   );

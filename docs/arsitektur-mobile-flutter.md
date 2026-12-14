@@ -136,7 +136,6 @@ Pertahankan URL yang sudah dibagikan agar link WhatsApp lama tetap berfungsi. `g
 |---|---|
 | `/?products=<token>` | Form daftar/revisi barang booking |
 | `/?delivery=<token>` | Form alamat pengiriman satu kali |
-| `/?share=<scheduleId>` | Pratinjau jadwal dan pre-order terkait |
 | `/?share_ledger=<token>` | Laporan kas snapshot yang dibagikan |
 
 Konfigurasikan Android App Links dan iOS Universal Links untuk domain produksi; browser menjadi fallback bila aplikasi belum terpasang. Token tidak boleh masuk ke analytics, crash logs, atau log navigasi. Halaman publik tidak boleh mewarisi stream admin atau mengaktifkan listener koleksi global.

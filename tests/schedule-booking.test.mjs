@@ -97,5 +97,5 @@ test("form booking, pindah booking, dan halaman jadwal terhubung", async () => {
   assert.match(preorders, /idJadwal: preOrderData\.idJadwal \|\| ""/);
   assert.match(orders, /idJadwal: String\(raw\.idJadwal \?\? ""\)/);
   assert.match(orders, /ui\.idJadwal !== undefined/, "edit pesanan tidak boleh menghapus jadwal asal");
-  assert.match(detail, /!isShareMode && !isRotated && schedule\.id !== "__unscheduled__"/, "ringkasan keuangan tidak tampil di link publik");
+  assert.match(detail, /!isRotated && schedule\.id !== "__unscheduled__"/, "ringkasan keuangan tidak tampil untuk booking tanpa jadwal");
 });

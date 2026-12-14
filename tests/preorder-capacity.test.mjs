@@ -44,5 +44,5 @@ test("changing a booking to Selesai does not release its schedule weight", () =>
 test("legacy stored schedule weight is reconciled from the live booking total", () => {
   assert.match(scheduleService, /export async function setScheduleUsedWeight/);
   assert.match(preOrderDetailHook, /setScheduleUsedWeight\(schedule\.id, totalBeratPOs\)/);
-  assert.match(preOrderDetailHook, /isShareMode\n?\s*\|\| loading/, "link publik tidak boleh menulis kapasitas jadwal");
+  assert.match(preOrderDetailHook, /if \(\s*loading\s*\|\| schedule\.id === "__unscheduled__"/, "sinkron kapasitas menunggu data booking selesai dimuat");
 });
