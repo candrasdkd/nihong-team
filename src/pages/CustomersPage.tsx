@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
-import { ConfirmModal } from "../components/ConfirmModal";
+import { ConfirmModal } from "../components/ui/ConfirmModal";
 
 import { Customer } from "../types";
 import { openWhatsApp } from "../utils/whatsapp";
@@ -34,7 +34,7 @@ import {
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
-import { CustomerFormModal } from "../components/CustomerFormModal";
+import { CustomerFormModal } from "../components/Customer/CustomerFormModal";
 
 // ─── Konstanta ───────────────────────────────────────────────
 const CUSTOMER_PAGE_SIZE = 15;

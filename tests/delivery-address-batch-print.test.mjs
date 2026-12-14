@@ -11,7 +11,7 @@ const deliveryAddressUtils = await readFile(
   "utf8",
 );
 const bottomTabBar = await readFile(
-  new URL("../src/components/BottomTabBar.tsx", import.meta.url),
+  new URL("../src/components/layout/BottomTabBar.tsx", import.meta.url),
   "utf8",
 );
 

@@ -1,10 +1,10 @@
 import { useState } from "react";
 
-import { Input } from "./ui/Input";
-import { TextArea } from "./ui/TextArea";
-import { Button } from "./ui/Button";
-import { Modal } from "./ui/Modal";
-import { IndonesiaDeliveryAddress, JapanDeliveryAddress } from "../types";
+import { Input } from "../ui/Input";
+import { TextArea } from "../ui/TextArea";
+import { Button } from "../ui/Button";
+import { Modal } from "../ui/Modal";
+import { IndonesiaDeliveryAddress, JapanDeliveryAddress } from "../../types";
 import {
   cleanIndonesiaDeliveryAddress,
   cleanJapanDeliveryAddress,
@@ -12,7 +12,7 @@ import {
   getJapanDeliveryAddress,
   JapanDeliveryAddressErrors,
   validateJapanDeliveryAddress,
-} from "../utils/deliveryAddress";
+} from "../../utils/deliveryAddress";
 import {
   IndonesiaDeliveryAddressFields,
   JapanDeliveryAddressFields,

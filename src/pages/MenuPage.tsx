@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { PricingSettingsModal } from "../components/PricingSettingsModal";
+import { PricingSettingsModal } from "../components/Order/PricingSettingsModal";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import {
   UserRound, Calendar, ShoppingBag, Users, Plane,

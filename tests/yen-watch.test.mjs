@@ -24,8 +24,8 @@ test("kunci notifikasi memakai tanggal lokal", () => {
 });
 
 test("dashboard menampilkan pantau yen dan tidak memvonis murah dari kurs default", async () => {
-  const card = await readFile(new URL("../src/components/YenWatchCard.tsx", import.meta.url), "utf8");
-  const dashboard = await readFile(new URL("../src/pages/Dashboard.tsx", import.meta.url), "utf8");
+  const card = await readFile(new URL("../src/components/Dashboard/YenWatchCard.tsx", import.meta.url), "utf8");
+  const dashboard = await readFile(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
   assert.match(dashboard, /<YenWatchCard \/>/);
   assert.match(card, /const hasRealRate = rate !== null && updatedAt !== null;/);
   assert.match(card, /hasRealRate \? evaluateYenRate\(rate\) : null/);

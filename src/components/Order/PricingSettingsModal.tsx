@@ -1,16 +1,16 @@
-// src/components/PricingSettingsModal.tsx
+// src/components/Order/PricingSettingsModal.tsx
 /**
  * Pengaturan tarif bagasi standar dan kurs tetap untuk kalkulator harga pesanan.
  * Perubahan hanya berlaku untuk pesanan baru; pesanan lama menyimpan tarif dan kursnya sendiri.
  */
 import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { Modal } from "./ui/Modal";
-import { Button } from "./ui/Button";
-import { RupiahInput } from "./ui/RupiahInput";
+import { Modal } from "../ui/Modal";
+import { Button } from "../ui/Button";
+import { RupiahInput } from "../ui/RupiahInput";
 import { DecimalInput } from "./OrderPriceCalculator";
-import { useSettings } from "../context/settingsContext";
-import { updateSettings } from "../services/settingsFirebase";
+import { useSettings } from "../../context/settingsContext";
+import { updateSettings } from "../../services/settingsFirebase";
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (

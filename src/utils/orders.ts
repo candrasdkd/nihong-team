@@ -1,5 +1,6 @@
 import type { Customer, ExtendedOrder } from "../types";
-import { compute, formatAndAddYear } from "./helpers";
+import { formatAndAddYear } from "./date";
+import { compute } from "./orderPricing";
 import { formatCurrency } from "./format";
 import { getPaymentSummary } from "./payment";
 

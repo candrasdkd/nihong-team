@@ -57,7 +57,7 @@ test('order status transitions according to payment stage', () => {
 // 3. Test invoice layout maintains required anchors, DP breakdown, and TAGIHAN status
 test('InvoiceModal includes DP breakdown, focuses status on TAGIHAN, and preserves layout contract', async () => {
   const invoiceCode = await readFile(
-    new URL('../src/components/InvoiceModal.tsx', import.meta.url),
+    new URL('../src/components/Order/InvoiceModal.tsx', import.meta.url),
     'utf8'
   );
 

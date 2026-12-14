@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Modal } from "./ui/Modal";
-import { RupiahInput } from "./ui/RupiahInput";
-import { Button } from "./ui/Button";
-import { Input } from "./ui/Input";
-import { returnCapitalAdvance, type CapitalAdvance } from "../services/capitalAdvanceFirebase";
-import { formatIDR } from "../utils/format";
-import { getReturnedAmount, localDateInput } from "../utils/ledger";
+import { Modal } from "../ui/Modal";
+import { RupiahInput } from "../ui/RupiahInput";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
+import { returnCapitalAdvance, type CapitalAdvance } from "../../services/capitalAdvanceFirebase";
+import { formatIDR } from "../../utils/format";
+import { getReturnedAmount, localDateInput } from "../../utils/ledger";
 
 export function CapitalReturnModal({ advance, onClose, onCompleted }: {
   advance: CapitalAdvance; onClose: () => void; onCompleted?: () => void;

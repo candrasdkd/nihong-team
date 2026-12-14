@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { type CapitalAdvance } from "../services/capitalAdvanceFirebase";
-import { formatIDR } from "../utils/format";
-import { formatLedgerDate, getReturnedAmount } from "../utils/ledger";
+import { type CapitalAdvance } from "../../services/capitalAdvanceFirebase";
+import { formatIDR } from "../../utils/format";
+import { formatLedgerDate, getReturnedAmount } from "../../utils/ledger";
 import { Coins, Calendar, FileText, CheckCircle2, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
 
 interface CapitalAdvanceTrackerProps {

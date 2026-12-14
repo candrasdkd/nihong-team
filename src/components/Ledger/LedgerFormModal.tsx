@@ -1,15 +1,15 @@
-// src/components/LedgerFormModal.tsx
+// src/components/Ledger/LedgerFormModal.tsx
 
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Input } from "../components/ui/Input";
-import { Select } from "../components/ui/Select";
-import { Button } from "../components/ui/Button";
-import type { LedgerEntry, LedgerUpsert } from "../services/ledgerFirebase";
-import { RupiahInput } from "./ui/RupiahInput";
-import { calculateProfitFromOrders } from "../services/ordersReport";
-import { localDateInput } from "../utils/ledger";
-import { formatIDR } from "../utils/format";
+import { Input } from "../ui/Input";
+import { Select } from "../ui/Select";
+import { Button } from "../ui/Button";
+import type { LedgerEntry, LedgerUpsert } from "../../services/ledgerFirebase";
+import { RupiahInput } from "../ui/RupiahInput";
+import { calculateProfitFromOrders } from "../../services/ordersReport";
+import { localDateInput } from "../../utils/ledger";
+import { formatIDR } from "../../utils/format";
 import {
   Calendar,
   Tag,

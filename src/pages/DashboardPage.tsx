@@ -4,7 +4,7 @@ import { useSettings } from "../context/settingsContext";
 import { motion } from "framer-motion";
 import { OrderStatus, PeriodType } from "../types";
 import { formatCurrency, formatIDR } from "../utils/format";
-import { compute } from "../utils/helpers";
+import { compute } from "../utils/orderPricing";
 import { dashboardMoney, dashboardRangeLabel, summarizeDashboard } from "../utils/dashboard";
 import { useDashboardData } from "../hooks/useDashboardData";
 import { FlagID, FlagJP } from "../components/ui/Flags";
@@ -29,7 +29,7 @@ import {
   ChevronRight,
   RotateCw,
 } from "lucide-react";
-import { YenWatchCard } from "../components/YenWatchCard";
+import { YenWatchCard } from "../components/Dashboard/YenWatchCard";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { StatCard } from "../components/ui/StatCard";
@@ -498,7 +498,7 @@ function DashboardView({
   );
 }
 
-export function Dashboard({
+export function DashboardPage({
   onSeeAllOrders, setActiveFeature, onRecalculateStats,
 }: {
   onSeeAllOrders: () => void;

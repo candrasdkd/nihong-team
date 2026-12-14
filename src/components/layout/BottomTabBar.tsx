@@ -15,8 +15,8 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { TabId } from "../types";
-import { PricingSettingsModal } from "./PricingSettingsModal";
+import { TabId } from "../../types";
+import { PricingSettingsModal } from "../Order/PricingSettingsModal";
 
 const LEFT_TABS: { id: TabId; label: string; Icon: ElementType }[] = [
   { id: "home", label: "Beranda", Icon: Home },

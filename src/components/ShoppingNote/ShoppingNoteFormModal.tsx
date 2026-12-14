@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { AlertCircle, ShoppingBasket } from "lucide-react";
-import { Button } from "./ui/Button";
-import { Input } from "./ui/Input";
-import { Modal } from "./ui/Modal";
-import { RupiahInput } from "./ui/RupiahInput";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
+import { Modal } from "../ui/Modal";
+import { RupiahInput } from "../ui/RupiahInput";
 import { ShoppingNoteCustomerPickerModal } from "./ShoppingNoteCustomerPickerModal";
-import type { ShoppingNote, ShoppingNoteCustomer, ShoppingNotePayload } from "../services/shoppingNotesFirebase";
-import { SHOPPING_NOTE_CATEGORIES, SHOPPING_NOTE_UNITS } from "../constants/shoppingNotes";
-import type { Customer } from "../types";
+import type { ShoppingNote, ShoppingNoteCustomer, ShoppingNotePayload } from "../../services/shoppingNotesFirebase";
+import { SHOPPING_NOTE_CATEGORIES, SHOPPING_NOTE_UNITS } from "../../utils/constants";
+import type { Customer } from "../../types";
 
 const EMPTY_NOTE: ShoppingNotePayload = {
   kategoriPemilik: SHOPPING_NOTE_CATEGORIES[0],

@@ -1,4 +1,4 @@
-// src/components/OrderPriceCalculator.tsx
+// src/components/Order/OrderPriceCalculator.tsx
 /**
  * Kalkulator harga pesanan 3 langkah (bagasi → barang → kurs) dengan struk tagihan.
  * Komponen ini terkontrol: state disimpan oleh OrderFormModal.
@@ -6,8 +6,8 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Plus, Receipt, Trash2 } from "lucide-react";
-import { RupiahInput } from "./ui/RupiahInput";
-import { formatCurrency } from "../utils/format";
+import { RupiahInput } from "../ui/RupiahInput";
+import { formatCurrency } from "../../utils/format";
 import {
   roundWeight,
   standardTariff,
@@ -19,7 +19,7 @@ import {
   type PricingStandards,
   type RateMode,
   type WeightRounding,
-} from "../utils/orderPricing";
+} from "../../utils/orderPricing";
 
 const idr = (n: number) => formatCurrency(Math.round(n), "IDR");
 const yen = (n: number) => `¥${Math.round(n).toLocaleString("id-ID")}`;

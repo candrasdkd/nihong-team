@@ -8,7 +8,7 @@ import { formatIDR, formatDate, compareDepartureDates } from "../../utils/format
 import { Button } from "../ui/Button";
 import SearchableSelect from "../ui/SearchableSelect";
 import { addCustomer } from "../../services/customersFirebase";
-import { CustomerFormModal } from "../CustomerFormModal";
+import { CustomerFormModal } from "../Customer/CustomerFormModal";
 
 /** Peringatan kapasitas / jadwal tutup / last drop. Tidak memblokir, tapi minta konfirmasi. */
 function BookingWarningBox({

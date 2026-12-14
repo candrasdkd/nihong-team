@@ -97,3 +97,22 @@ Fitur daftar yang berpotensi memuat banyak dokumen wajib memakai pagination di q
    - Jangan menampilkan ringkasan dari halaman pertama seolah-olah mencakup seluruh koleksi. Gunakan aggregate/summary tersendiri, muat cakupan lengkap hanya saat diminta, atau tandai ringkasan sebagai parsial sampai semua halaman dimuat.
    - Refresh halaman aktif setelah mutasi lokal yang memengaruhi daftar. Hindari `onSnapshot` pada seluruh koleksi hanya untuk memperbarui daftar berpaginasi.
    - Ekspor dan laporan yang harus mencakup semua data mengambil cakupan lengkap hanya saat aksi itu dijalankan; jangan membuatnya bergantung pada halaman yang kebetulan sedang terlihat.
+
+---
+
+## 7. 🗂️ Struktur Folder & Penamaan
+
+1. **Istilah domain**:
+   - **Booking** dan **PreOrder** adalah hal yang sama (koleksi Firestore `pre_orders`). Nama komponen/halaman admin memakai `PreOrder*`, sedangkan fitur produk titipan dan link publik memakai `booking*`. Jangan menambah istilah ketiga.
+   - **Order/Pesanan** adalah pesanan yang sudah dikonversi dari booking (koleksi `orders`).
+2. **`src/components/`**:
+   - Folder **PascalCase** untuk komponen per domain: `Capital/`, `Customer/`, `Dashboard/`, `Jastiper/`, `Ledger/`, `NihongStore/`, `Order/`, `PreOrder/`, `Schedule/`, `ShoppingNote/`.
+   - Folder **huruf kecil** untuk komponen generik: `ui/` (primitif yang dipakai lintas domain, termasuk `ConfirmModal` dan `Skeleton`) dan `layout/` (kerangka aplikasi: `Sidebar`, `BottomTabBar`, `LogoutModal`, prompt PWA).
+   - Jangan menaruh komponen baru langsung di root `components/`.
+3. **Penamaan file**:
+   - Halaman di `src/pages/` berakhiran `Page` (contoh: `DashboardPage.tsx`). Halaman publik tanpa login berawalan `Shared`.
+   - Modal berakhiran `Modal` dengan pola `<Objek><Aksi>Modal` (contoh: `LedgerFormModal`, `LogoutModal`).
+   - Akses Firestore ada di `src/services/<domain>Firebase.ts`; logika murni tanpa Firebase ada di `src/utils/`.
+4. **Utilitas bersama** (jangan buat salinan baru):
+   - Tanggal: `utils/date.ts` (tanggal lokal, rentang bulan) dan `utils/format.ts` (format tampilan, `MONTHS_ID_LONG`/`MONTHS_ID_SHORT`).
+   - Harga pesanan: `utils/orderPricing.ts`. WhatsApp: `utils/whatsapp.ts`. Konstanta: `utils/constants.ts`.

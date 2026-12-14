@@ -8,7 +8,7 @@ const rupiahInput = await readFile(
 );
 
 const orderFormModal = await readFile(
-  new URL("../src/components/OrderFormModal.tsx", import.meta.url),
+  new URL("../src/components/Order/OrderFormModal.tsx", import.meta.url),
   "utf8"
 );
 

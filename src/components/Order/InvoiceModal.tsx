@@ -1,16 +1,16 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
-import { Customer, ExtendedOrder } from "../types";
-import { invoiceSelectionError, summarizeInvoice } from "../utils/orders";
-import { formatLedgerDate } from "../utils/ledger";
-import { formatCurrency } from "../utils/format";
-import { Modal } from "./ui/Modal";
-import { Button } from "./ui/Button";
+import { Customer, ExtendedOrder } from "../../types";
+import { invoiceSelectionError, summarizeInvoice } from "../../utils/orders";
+import { formatLedgerDate } from "../../utils/ledger";
+import { formatCurrency } from "../../utils/format";
+import { Modal } from "../ui/Modal";
+import { Button } from "../ui/Button";
 import { Download, Loader2, Mail, MapPin, Phone, Plane, User } from "lucide-react";
-import { FlagID, FlagJP, FlagSG, FlagMY } from "./ui/Flags";
+import { FlagID, FlagJP, FlagSG, FlagMY } from "../ui/Flags";
 
 // --- ASSETS ---
-import stampImage from "../assets/cap.png";
-import logoImage from "../assets/nihong.png";
+import stampImage from "../../assets/cap.png";
+import logoImage from "../../assets/nihong.png";
 
 // --- DATA ---
 const BANK_ACCOUNTS = [

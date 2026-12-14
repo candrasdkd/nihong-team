@@ -18,14 +18,14 @@ import {
   X,
 } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
-import { ConfirmModal } from "../components/ConfirmModal";
-import { ShoppingNoteFormModal } from "../components/ShoppingNoteFormModal";
-import { ShoppingNoteQuickCreateModal } from "../components/ShoppingNoteQuickCreateModal";
-import { ShoppingNoteCustomerPickerModal } from "../components/ShoppingNoteCustomerPickerModal";
+import { ConfirmModal } from "../components/ui/ConfirmModal";
+import { ShoppingNoteFormModal } from "../components/ShoppingNote/ShoppingNoteFormModal";
+import { ShoppingNoteQuickCreateModal } from "../components/ShoppingNote/ShoppingNoteQuickCreateModal";
+import { ShoppingNoteCustomerPickerModal } from "../components/ShoppingNote/ShoppingNoteCustomerPickerModal";
 import { Button } from "../components/ui/Button";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import { formatIDR } from "../utils/format";
-import { SHOPPING_NOTE_CATEGORIES, SHOPPING_NOTE_UNITS } from "../constants/shoppingNotes";
+import { SHOPPING_NOTE_CATEGORIES, SHOPPING_NOTE_UNITS } from "../utils/constants";
 import type { Customer } from "../types";
 import {
   createShoppingNote,

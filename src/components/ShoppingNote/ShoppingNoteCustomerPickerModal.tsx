@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LoaderCircle, Search, UserRound, UserRoundX } from "lucide-react";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
-import { getCustomersPage } from "../services/customersFirebase";
-import type { Customer } from "../types";
-import { Button } from "./ui/Button";
-import { Modal } from "./ui/Modal";
+import { getCustomersPage } from "../../services/customersFirebase";
+import type { Customer } from "../../types";
+import { Button } from "../ui/Button";
+import { Modal } from "../ui/Modal";
 
 const CUSTOMER_PAGE_SIZE = 15;
 

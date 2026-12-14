@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Modal } from "./ui/Modal";
-import { Button } from "./ui/Button";
-import { fetchLedger, restoreLedgerEntry, subscribeLedgerAudit, type LedgerAudit, type LedgerEntry } from "../services/ledgerFirebase";
-import { formatIDR } from "../utils/format";
-import { formatLedgerDate } from "../utils/ledger";
+import { Modal } from "../ui/Modal";
+import { Button } from "../ui/Button";
+import { fetchLedger, restoreLedgerEntry, subscribeLedgerAudit, type LedgerAudit, type LedgerEntry } from "../../services/ledgerFirebase";
+import { formatIDR } from "../../utils/format";
+import { formatLedgerDate } from "../../utils/ledger";
 
 const actions = { create: "Dicatat", update: "Diubah", void: "Dibatalkan", restore: "Dipulihkan" };
 export function LedgerHistoryModal({ onClose, onRestored }: { onClose: () => void; onRestored?: () => void }) {

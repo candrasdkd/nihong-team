@@ -103,10 +103,10 @@ test("rute dinormalisasi dari teks jadwal", () => {
 test("form pesanan, pindah booking, penyimpanan, dan invoice memakai rincian kalkulator", async () => {
   const read = (p) => readFile(new URL(p, import.meta.url), "utf8");
   const [form, convert, orders, invoice] = await Promise.all([
-    read("../src/components/OrderFormModal.tsx"),
+    read("../src/components/Order/OrderFormModal.tsx"),
     read("../src/components/PreOrder/ConvertPreOrderModal.tsx"),
     read("../src/services/ordersFirebase.ts"),
-    read("../src/components/InvoiceModal.tsx"),
+    read("../src/components/Order/InvoiceModal.tsx"),
   ]);
   assert.match(form, /<OrderPriceCalculator/);
   assert.match(form, /pricing: buildOrderPricing\(pricingInput, pricingResult\)/);
@@ -130,7 +130,7 @@ test("pesanan tanpa harga ditandai cek harga", async () => {
 
 test("menu membuka pengaturan tarif dan kurs standar", async () => {
   const menu = await readFile(new URL("../src/pages/MenuPage.tsx", import.meta.url), "utf8");
-  const modal = await readFile(new URL("../src/components/PricingSettingsModal.tsx", import.meta.url), "utf8");
+  const modal = await readFile(new URL("../src/components/Order/PricingSettingsModal.tsx", import.meta.url), "utf8");
   assert.match(menu, /<PricingSettingsModal/);
   assert.match(modal, /updateSettings\(\{ tarifJepangIndo, tarifIndoJepang, kursTetap \}\)/);
 });
@@ -197,7 +197,7 @@ test("pesanan lama memakai kurs tetap dan tarif standar saat disimpan", () => {
 });
 
 test("form pesanan memakai standar pesanan tersimpan", async () => {
-  const form = await readFile(new URL("../src/components/OrderFormModal.tsx", import.meta.url), "utf8");
+  const form = await readFile(new URL("../src/components/Order/OrderFormModal.tsx", import.meta.url), "utf8");
   assert.match(form, /standardsForSavedOrder\(currentStandards, savedPricing\)/);
 });
 
@@ -220,11 +220,11 @@ test("kurs jastiper dari jadwal dipakai untuk modal pindah otomatis", () => {
 test("kurs jastiper tersambung dari jadwal ke kalkulator", async () => {
   const read = (p) => readFile(new URL(p, import.meta.url), "utf8");
   const [form, convert, schedForm, svc, calc] = await Promise.all([
-    read("../src/components/OrderFormModal.tsx"),
+    read("../src/components/Order/OrderFormModal.tsx"),
     read("../src/components/PreOrder/ConvertPreOrderModal.tsx"),
     read("../src/components/Schedule/ScheduleFormModal.tsx"),
     read("../src/services/preOrdersFirebase.ts"),
-    read("../src/components/OrderPriceCalculator.tsx"),
+    read("../src/components/Order/OrderPriceCalculator.tsx"),
   ]);
   assert.match(schedForm, /kursJastiper: kursJastiper > 0 \? kursJastiper : 0/);
   assert.match(convert, /kursJastiper: Number\(schedule\?\.kursJastiper \|\| 0\)/);

@@ -8,7 +8,7 @@ const templatesPageSource = await readFile(
 );
 
 const orderModalSource = await readFile(
-  new URL("../src/components/OrderWhatsAppModal.tsx", import.meta.url),
+  new URL("../src/components/Order/OrderWhatsAppModal.tsx", import.meta.url),
   "utf8",
 );
 

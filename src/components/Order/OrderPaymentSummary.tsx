@@ -1,7 +1,7 @@
 import { CheckCircle2, Clock3, CreditCard, FileText } from "lucide-react";
-import type { ExtendedOrder } from "../types";
-import { formatCurrency } from "../utils/format";
-import { getPaymentSummary } from "../utils/payment";
+import type { ExtendedOrder } from "../../types";
+import { formatCurrency } from "../../utils/format";
+import { getPaymentSummary } from "../../utils/payment";
 
 interface OrderPaymentSummaryProps {
   order: ExtendedOrder;

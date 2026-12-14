@@ -23,7 +23,7 @@ import { PreOrderFormModal } from "../components/PreOrder/PreOrderFormModal";
 import { ConvertPreOrderModal } from "../components/PreOrder/ConvertPreOrderModal";
 import { ScheduleOrdersSummary } from "../components/Schedule/ScheduleOrdersSummary";
 import { BookingProductShare } from "../components/PreOrder/BookingProductShare";
-import { ConfirmModal } from "../components/ConfirmModal";
+import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { usePreOrderDetail, EditingCell } from "../hooks/usePreOrderDetail";
 import { updatePreOrder } from "../services/preOrdersFirebase";
 import { setScheduleUsedWeight } from "../services/schedulesFirebase";

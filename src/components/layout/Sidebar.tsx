@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAuth } from "../context/authContext";
+import { useAuth } from "../../context/authContext";
 import {
   Users,
   Wallet,
@@ -17,8 +17,8 @@ import {
   MessageCircle,
   ShoppingBasket,
 } from "lucide-react";
-import logo from "../assets/nihong.png";
-import { listenUnassignedNihongStoreCount } from "../services/nihongStoreFirebase";
+import logo from "../../assets/nihong.png";
+import { listenUnassignedNihongStoreCount } from "../../services/nihongStoreFirebase";
 
 interface SidebarProps {
   isCollapsed: boolean;

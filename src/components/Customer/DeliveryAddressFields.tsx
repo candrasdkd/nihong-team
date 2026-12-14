@@ -1,12 +1,12 @@
-import { IndonesiaDeliveryAddress, JapanDeliveryAddress } from "../types";
+import { IndonesiaDeliveryAddress, JapanDeliveryAddress } from "../../types";
 import {
   formatJapanPostalCode,
   JAPAN_DELIVERY_TIME_OPTIONS,
   JapanDeliveryAddressErrors,
   normalizeJapanPostalCode,
-} from "../utils/deliveryAddress";
-import { Input } from "./ui/Input";
-import { TextArea } from "./ui/TextArea";
+} from "../../utils/deliveryAddress";
+import { Input } from "../ui/Input";
+import { TextArea } from "../ui/TextArea";
 
 const labelClass = "mb-1.5 block text-[11px] font-extrabold uppercase tracking-wide text-slate-500";
 const inputClass = "rounded-xl border-slate-200 bg-white focus:border-indigo-400 focus:ring-indigo-400/20";

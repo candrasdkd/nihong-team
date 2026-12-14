@@ -60,7 +60,7 @@ test('orders hook loads 15-row Firestore pages and searches the full filtered da
   };
   const source = ts.transpileModule(readFileSync('src/hooks/useOrdersQuery.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   const window = { setTimeout(callback){ callback(); return 1; }, clearTimeout(){}, addEventListener(){}, removeEventListener(){} };
-  vm.runInNewContext(source,{exports,window,URLSearchParams,console,require:name=>name==='react'?react:name==='react-router-dom'?{useSearchParams:()=>[new URLSearchParams(),()=>{}]}:name.endsWith('ordersFirebase')?service:name.endsWith('/orders')?utils:db.load('src/utils/helpers.ts')});
+  vm.runInNewContext(source,{exports,window,URLSearchParams,console,require:name=>name==='react'?react:name==='react-router-dom'?{useSearchParams:()=>[new URLSearchParams(),()=>{}]}:name.endsWith('ordersFirebase')?service:name.endsWith('/orders')?utils:db.load('src/utils/orderPricing.ts')});
   const render=()=>{cursor=0;effects.length=0;return exports.useOrdersQuery({unitPrice:0});};
   render();for(const effect of [...effects]) effect();
   await new Promise(resolve=>setImmediate(resolve));

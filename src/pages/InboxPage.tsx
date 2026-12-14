@@ -25,7 +25,7 @@ import { UpdateOrderStatusModal } from "../components/NihongStore/UpdateOrderSta
 import { WhatsAppTemplateModal } from "../components/NihongStore/WhatsAppTemplateModal";
 import { NihongStoreOrderDetailModal } from "../components/NihongStore/NihongStoreOrderDetailModal";
 import { ConnectStoreAuthModal } from "../components/NihongStore/ConnectStoreAuthModal";
-import { ConfirmModal } from "../components/ConfirmModal";
+import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { Button } from "../components/ui/Button";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 

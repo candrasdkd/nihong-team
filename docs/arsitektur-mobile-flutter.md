@@ -272,7 +272,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 2. Tulis mapper `fromFirestore`/`toFirestore` eksplisit. Jangan mengirim field yang tidak dimiliki form.
 3. Tangani timestamp lama (server timestamp, angka epoch, atau string) dan field opsional tanpa merusak dokumen legacy.
 4. Implementasikan parser tanggal `YYYY-MM-DD` dengan komponen lokal dan formatter nama bulan penuh Bahasa Indonesia.
-5. Port kalkulasi harga/payment dari `src/utils/payment.ts` dan `src/utils/helpers.ts` sebagai fungsi Dart murni.
+5. Port kalkulasi harga/payment dari `src/utils/payment.ts` dan `src/utils/orderPricing.ts` sebagai fungsi Dart murni.
 
 **Checkpoint:** fixture dokumen contoh dari web berhasil di-decode/encode tanpa mengubah nama field, status, mata uang, atau tanggal.
 

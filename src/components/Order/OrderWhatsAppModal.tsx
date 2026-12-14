@@ -13,12 +13,12 @@ import {
   ExternalLink,
   ClipboardList,
 } from "lucide-react";
-import { Customer, ExtendedOrder } from "../types";
-import { formatCurrency, formatIDR } from "../utils/format";
-import { compute } from "../utils/helpers";
-import { getPaymentSummary } from "../utils/payment";
-import { normalizeWhatsAppPhone } from "../utils/whatsapp";
-import { Button } from "./ui/Button";
+import { Customer, ExtendedOrder } from "../../types";
+import { formatCurrency, formatIDR } from "../../utils/format";
+import { compute } from "../../utils/orderPricing";
+import { getPaymentSummary } from "../../utils/payment";
+import { normalizeWhatsAppPhone } from "../../utils/whatsapp";
+import { Button } from "../ui/Button";
 
 interface OrderWhatsAppModalProps {
   isOpen: boolean;

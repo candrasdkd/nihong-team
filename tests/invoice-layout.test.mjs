@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const invoice = await readFile(
-  new URL("../src/components/InvoiceModal.tsx", import.meta.url),
+  new URL("../src/components/Order/InvoiceModal.tsx", import.meta.url),
   "utf8",
 );
 

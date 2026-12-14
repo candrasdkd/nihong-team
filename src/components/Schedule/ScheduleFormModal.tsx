@@ -5,7 +5,7 @@ import { DepartureSchedule, Jastiper, ScheduleStatus } from "../../types";
 import { FlagID, FlagJP } from "../ui/Flags";
 import { RupiahInput } from "../ui/RupiahInput";
 import { Button } from "../ui/Button";
-import { DecimalInput } from "../OrderPriceCalculator";
+import { DecimalInput } from "../Order/OrderPriceCalculator";
 
 interface ScheduleFormModalProps {
   initial?: DepartureSchedule | null;

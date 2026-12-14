@@ -60,7 +60,7 @@ export function dashboardHarness({ orders = [], customers = [], now = '2026-09-1
     if (modules.has(file)) return modules.get(file);
     const exports = {}; modules.set(file, exports);
     let source = readFileSync(file, 'utf8');
-    if (file.endsWith('/Dashboard.tsx')) source += '\nexport { DashboardView, StatusPills };';
+    if (file.endsWith('/DashboardPage.tsx')) source += '\nexport { DashboardView, StatusPills };';
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
     vm.runInNewContext(code, { exports, Date: FixedDate, console, setTimeout: () => 1, clearTimeout() {}, window: { addEventListener() {}, removeEventListener() {} }, require: name => {
       if (name === 'react') return react;
@@ -78,7 +78,7 @@ export function dashboardHarness({ orders = [], customers = [], now = '2026-09-1
     } }, { filename: file });
     return exports;
   }
-  const module = load('src/pages/Dashboard.tsx');
+  const module = load('src/pages/DashboardPage.tsx');
   const summaries = new Map();
   for (const row of orders) {
     const id = row.tanggal.slice(0,7), m = summaries.get(id) || { id, orderCount: 0, revenueIdr: 0, revenueJpy: 0, profitIdr: 0, profitJpy: 0 };

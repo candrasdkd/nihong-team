@@ -32,7 +32,7 @@ import {
 import {
   IndonesiaDeliveryAddressFields,
   JapanDeliveryAddressFields,
-} from "../components/DeliveryAddressFields";
+} from "../components/Customer/DeliveryAddressFields";
 
 type LoadState = "loading" | "ready" | "invalid" | "used" | "error";
 

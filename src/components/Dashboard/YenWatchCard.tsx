@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { RefreshCw, TrendingDown, AlertCircle, Clock3 } from "lucide-react";
-import { useExchangeRate } from "../hooks/useExchangeRate";
-import { YEN_CHEAP_THRESHOLD, evaluateYenRate, yenAlertDayKey } from "../utils/yenWatch";
-import { notificationService } from "../services/notificationService";
-import { FlagJP } from "./ui/Flags";
+import { useExchangeRate } from "../../hooks/useExchangeRate";
+import { YEN_CHEAP_THRESHOLD, evaluateYenRate, yenAlertDayKey } from "../../utils/yenWatch";
+import { notificationService } from "../../services/notificationService";
+import { FlagJP } from "../ui/Flags";
 
 const ALERT_KEY = "jastip_yen_cheap_alert_day";
 // Rentang skala indikator (Rupiah per 1 Yen)

@@ -7,7 +7,7 @@ import { ScheduleFormModal } from "../components/Schedule/ScheduleFormModal";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
-import { ConfirmModal } from "../components/ConfirmModal";
+import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import { FlagID, FlagJP } from "../components/ui/Flags";
 import { formatIDR } from "../utils/format";

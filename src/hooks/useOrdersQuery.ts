@@ -9,7 +9,7 @@ import {
   type OrdersPageFilters,
 } from "../services/ordersFirebase";
 import { filterOrders } from "../utils/orders";
-import { compute } from "../utils/helpers";
+import { compute } from "../utils/orderPricing";
 
 const ORDERS_PAGE_SIZE = 15;
 

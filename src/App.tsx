@@ -11,7 +11,7 @@ import { ToastContainer, useToastManager } from "./components/ui/Toast";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 
 // Pages (Dynamically imported)
-const Dashboard = React.lazy(() => import("./pages/Dashboard").then(m => ({ default: m.Dashboard })));
+const DashboardPage = React.lazy(() => import("./pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
 const OrdersPage = React.lazy(() => import("./pages/OrdersPage").then(m => ({ default: m.OrdersPage })));
 const CustomersPage = React.lazy(() => import("./pages/CustomersPage").then(m => ({ default: m.CustomersPage })));
 const LedgerPage = React.lazy(() => import("./pages/LedgerPage").then(m => ({ default: m.LedgerPage })));
@@ -29,13 +29,13 @@ const SharedDeliveryAddressPage = React.lazy(() => import("./pages/SharedDeliver
 const SharedBookingProductsPage = React.lazy(() => import("./pages/SharedBookingProductsPage").then(m => ({ default: m.SharedBookingProductsPage })));
 
 // Components
-import { Sidebar } from "./components/Sidebar";
+import { Sidebar } from "./components/layout/Sidebar";
 
-import { BottomTabBar } from "./components/BottomTabBar";
-import { InstallPrompt } from "./components/InstallPrompt";
+import { BottomTabBar } from "./components/layout/BottomTabBar";
+import { InstallPrompt } from "./components/layout/InstallPrompt";
 
-import { LogoutModal } from "./components/ModalLogout";
-import UpdatePrompt from "./components/UpdatePrompt";
+import { LogoutModal } from "./components/layout/LogoutModal";
+import UpdatePrompt from "./components/layout/UpdatePrompt";
 
 // Context Providers
 import { AuthProvider, useAuth } from "./context/authContext";
@@ -55,7 +55,7 @@ import logo from "./assets/nihong.png";
 function DashboardRoute() {
   const navigate = useNavigate();
   return (
-    <Dashboard
+    <DashboardPage
       onSeeAllOrders={() => navigate("/orders")}
       setActiveFeature={(feature) => navigate(`/${feature}`)}
       onRecalculateStats={recalculateAllStats}

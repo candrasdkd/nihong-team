@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const source = await readFile(
-  new URL("../src/components/BottomTabBar.tsx", import.meta.url),
+  new URL("../src/components/layout/BottomTabBar.tsx", import.meta.url),
   "utf8",
 );
 

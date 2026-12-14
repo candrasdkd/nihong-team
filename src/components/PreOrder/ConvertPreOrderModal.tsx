@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Customer, DepartureSchedule, Order, PreOrder } from "../../types";
 import { convertPreOrderToOrder } from "../../services/preOrdersFirebase";
-import { OrderFormModal, type OrderFormPrefill } from "../OrderFormModal";
+import { OrderFormModal, type OrderFormPrefill } from "../Order/OrderFormModal";
 import { useSettings } from "../../context/settingsContext";
 
 /**

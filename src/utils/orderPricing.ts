@@ -1,3 +1,4 @@
+import type { ExtendedOrder, OrderDoc } from "../types";
 // src/utils/orderPricing.ts
 /**
  * Kalkulator harga pesanan.
@@ -294,3 +295,58 @@ export function standardsForSavedOrder(current: PricingStandards, saved: OrderPr
   }
   return out;
 }
+
+// ---- Kalkulasi per pesanan ----
+export function ceilKg(jumlahKg?: number) {
+  return Math.ceil(Number(jumlahKg ?? 0) * 2) / 2;
+}
+
+export function computeDerived(input: Partial<OrderDoc>, unitPrice: number) {
+  const kgCeil = ceilKg(input.jumlahKg);
+  const baseOngkir =
+    typeof input.hargaOngkir === "number"
+      ? input.hargaOngkir
+      : kgCeil * unitPrice;
+  const baseJastip = Number(input.hargaJastip ?? 0);
+  const jastipMarkup = Number(input.hargaJastipMarkup ?? 0);
+  const ongkirMarkup = Number(input.hargaOngkirMarkup ?? 0);
+  const totalPembayaran = jastipMarkup + ongkirMarkup;
+  const totalKeuntungan =
+    jastipMarkup + ongkirMarkup - (baseOngkir + baseJastip);
+  return {
+    kgCeil,
+    baseOngkir,
+    baseJastip,
+    jastipMarkup,
+    ongkirMarkup,
+    totalPembayaran,
+    totalKeuntungan,
+  };
+}
+
+export const compute = (o: ExtendedOrder, unitPrice: number) => {
+  const kg = Math.ceil(Number(o.jumlahKg ?? 0) * 2) / 2;
+  // Ambil currency dari order, default ke IDR jika tidak ada
+  const currency = o.tipeNominal || "IDR";
+
+  const baseOngkir =
+    typeof o.hargaOngkir === "number" ? o.hargaOngkir : kg * unitPrice;
+  const jastipMarkup = Number(o.hargaJastipMarkup ?? 0);
+  const baseJastip = Number(o.hargaJastip ?? 0);
+  const ongkirMarkup = Number(o.hargaOngkirMarkup ?? 0);
+
+  const totalPembayaran = jastipMarkup + ongkirMarkup;
+  const totalKeuntungan =
+    jastipMarkup + ongkirMarkup - (baseOngkir + baseJastip);
+
+  return {
+    kg,
+    baseJastip,
+    jastipMarkup,
+    baseOngkir,
+    ongkirMarkup,
+    totalPembayaran,
+    totalKeuntungan,
+    currency,
+  };
+};

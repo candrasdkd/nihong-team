@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { getCustomersPage } from "../services/customersFirebase";
-import { SHOPPING_NOTE_CATEGORIES, SHOPPING_NOTE_UNITS } from "../constants/shoppingNotes";
-import type { Customer } from "../types";
-import type { ShoppingNoteCustomer, ShoppingNotePayload } from "../services/shoppingNotesFirebase";
-import { Button } from "./ui/Button";
-import { Modal } from "./ui/Modal";
+import { getCustomersPage } from "../../services/customersFirebase";
+import { SHOPPING_NOTE_CATEGORIES, SHOPPING_NOTE_UNITS } from "../../utils/constants";
+import type { Customer } from "../../types";
+import type { ShoppingNoteCustomer, ShoppingNotePayload } from "../../services/shoppingNotesFirebase";
+import { Button } from "../ui/Button";
+import { Modal } from "../ui/Modal";
 
 const TEMPLATE_ROWS = [
   ["Kategori", "Pelanggan", "Nama Barang", "Jumlah", "Satuan", "Harga"],

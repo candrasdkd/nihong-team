@@ -15,7 +15,7 @@ const deliveryAddressUtils = await readFile(
   "utf8",
 );
 const deliveryAddressFields = await readFile(
-  new URL("../src/components/DeliveryAddressFields.tsx", import.meta.url),
+  new URL("../src/components/Customer/DeliveryAddressFields.tsx", import.meta.url),
   "utf8",
 );
 
