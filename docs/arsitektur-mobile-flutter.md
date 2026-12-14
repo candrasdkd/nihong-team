@@ -182,11 +182,11 @@ Implementasi web `addPreOrder` saat ini menulis `pre_orders`, lalu memperbarui b
 - Aturan publik wajib sama ketatnya dengan AGENTS.md: token acak 48 karakter lowercase hex tervalidasi `/^[a-f0-9]{48}$/`, mapping terpisah, strict field whitelist, barang checked immutable, revision + Firestore transaction, mode read-only ketika status booking bukan `Pending`, dan hanya listen dokumen yang lolos verifikasi token.
 - Jangan pernah membuka stream global `pre_orders` atau `customer` dari layar publik. Mulai dari dokumen mapping token yang valid, lalu baca/listen hanya booking terkait.
 - App login utama dan NihongStore memakai dua `FirebaseApp`/`FirebaseAuth` terpisah. Simpan konfigurasi Firebase per environment lewat FlutterFire; jangan menaruh password atau credential admin di aplikasi.
-- Di repo terdapat `firestore/ledger.rules` untuk akses laporan kas publik dan aktivasi fitur dikendalikan konfigurasi web. Sebelum mengaktifkan route kas publik dari Flutter, verifikasi rules yang benar sudah dipasang pada project dan pertahankan default nonaktif sampai siap.
+- Di repo terdapat `firestore/firestore.rules` (aturan lengkap, termasuk laporan kas publik) dan aktivasi fitur dikendalikan konfigurasi web. Sebelum mengaktifkan route kas publik dari Flutter, verifikasi rules yang benar sudah dipasang pada project dan pertahankan default nonaktif sampai siap.
 - Firestore native menyediakan cache offline; tandai data dari cache/stale pada layar operasional. Transaction Firestore tidak dapat diselesaikan saat perangkat offline, jadi aksi konversi, penyimpanan produk publik, alamat satu-kali, dan perubahan kas harus memerlukan koneksi dan menampilkan retry yang jelas. Jangan anggap write yang tertunda sebagai keberhasilan final.
 - FCM web saat ini menyimpan token pada `fcm_tokens/{uid}` dengan platform `web`. Push native perlu token per instalasi/platform dan lifecycle refresh/unregister; jangan menimpa token web dengan token ponsel pada dokumen yang sama. Pertimbangkan subkoleksi `fcm_tokens/{uid}/devices/{installationId}` setelah kontrak pengiriman server disiapkan.
 
-Sebelum rilis, audit rules untuk seluruh koleksi yang diakses klien mobile. Dalam inventaris repository, file rules yang ditemukan adalah `firestore/ledger.rules`; rules operasional lainnya perlu dikonfirmasi dari konfigurasi/deployment Firebase.
+Sebelum rilis, audit rules untuk seluruh koleksi yang diakses klien mobile. Aturan lengkap ada di `firestore/firestore.rules` (panduan: `firestore/RULES_SETUP.md`); klien mobile wajib login sebagai akun yang terdaftar di `admins/<UID>`.
 
 ## 8. Desain mobile
 
@@ -225,7 +225,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 1. Pilih target awal: Android saja untuk prototipe, atau Android + iOS untuk rilis pertama.
 2. Tentukan nama aplikasi, Android application ID, dan iOS bundle ID.
 3. Pastikan Firebase project utama, Firebase NihongStore, akun admin, dan akses Firebase Console tersedia.
-4. Minta/konfirmasi Firestore Rules yang benar-benar aktif untuk koleksi operasional. Inventaris repo hanya menemukan `firestore/ledger.rules`; aturan lain perlu dicek pada konfigurasi/deployment Firebase.
+4. Pastikan `firestore/firestore.rules` sudah terpasang di project produksi dan akun admin mobile terdaftar di `admins/<UID>`.
 5. Putuskan apakah seluruh pengguna mobile wajib lolos login NihongStore seperti web sekarang.
 6. Sepakati cara menyelaraskan operasi kapasitas booking di web dan mobile agar tidak terjadi update parsial.
 

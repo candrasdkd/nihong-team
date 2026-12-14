@@ -396,7 +396,7 @@ export async function assignNihongStoreOrderToSchedule(
   let customerPhone = order.noTelponPelanggan ? order.noTelponPelanggan.trim() : "";
 
   if (!customerId) {
-    const customersRef = collection(db, "customers");
+    const customersRef = collection(db, "customer");
     let foundCustomerId = "";
 
     // 2a. Coba cari berdasarkan nomor telepon jika tersedia (dengan variasi 08xx & 628xx)

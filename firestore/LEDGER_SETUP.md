@@ -1,16 +1,14 @@
 # Aturan akses Buku Kas
 
-`ledger.rules` adalah fragmen untuk digabungkan ke rules proyek yang sudah ada, **bukan pengganti seluruh rules**. Repository ini tidak menyimpan rules produksi maupun konfigurasi deployment Firebase. Perubahan lokal ini belum mengubah rules atau data produksi.
+Aturan Buku Kas kini bagian dari aturan lengkap `firestore.rules`. Panduan pemasangan dan daftar admin (`admins/<UID>`, bukan lagi `ledger_admins`) ada di `RULES_SETUP.md`.
 
-## Sebelum mengaktifkan laporan publik
+Ringkasnya: admin bisa membaca, membuat, dan mengubah `ledger`, `capitalAdvances`, `metadata/ledger_summary`, dan `ledger_audit`, tetapi tidak bisa menghapus permanen (audit juga tidak bisa diubah). Laporan publik `ledger_reports/<token>` hanya bisa di-`get` satu per satu selama belum dicabut dan belum kedaluwarsa; isinya tidak bisa diperluas, dan pencabutan bersifat permanen.
 
-1. Salin rules produksi yang aktif dan gabungkan helper serta match di `ledger.rules` ke blok `/databases/{database}/documents`. Pertahankan rules fitur lain.
-2. Buat `ledger_admins/<UID Firebase Auth>` dengan `{ active: true }` untuk setiap anggota tim yang memang boleh mengelola kas, melalui Firebase Console atau Admin SDK. Jangan memberikan izin client untuk membuat/mengubah allowlist ini.
-3. Hapus/persempit izin umum yang tumpang tindih dengan koleksi kas. Pada Firestore, seluruh `allow` yang cocok digabung dengan OR; blok `allow: false` tidak membatalkan izin dari wildcard lain. Pastikan pengguna tanpa izin tidak dapat membaca `ledger`, `capitalAdvances`, `metadata/ledger_summary`, `ledger_audit`, atau melakukan list `ledger_reports`.
-4. Uji rules gabungan dengan Firebase Emulator/rules playground: admin yang ada di allowlist dapat bekerja, pengguna lain ditolak, laporan bertoken aktif hanya bisa `get` satu dokumen, token invalid/kedaluwarsa/dicabut ditolak, penerima tidak bisa membuat/mengubah/menghapus laporan, snapshot tidak dapat diperluas, dan audit tidak bisa diubah/dihapus.
-5. Deploy rules gabungan ke proyek Firebase yang tepat. Baru kemudian set `VITE_ENABLE_PUBLIC_LEDGER_REPORTS=true` dan build/deploy aplikasi.
+## Mengaktifkan laporan publik
 
-Tanpa flag tersebut, halaman laporan tidak membaca Firestore dan tombol pembuatan link tidak aktif. Link lama `?share_ledger=true` / `?share_ledger=1` selalu ditolak. Guard frontend ini tidak dapat memperbaiki rules produksi yang masih memberi izin baca global; langkah rules di atas tetap diperlukan.
+Pasang `firestore.rules` lebih dulu (lihat `RULES_SETUP.md`), lalu set `VITE_ENABLE_PUBLIC_LEDGER_REPORTS=true` dan build/deploy aplikasi.
+
+Tanpa flag tersebut, halaman laporan tidak membaca Firestore dan tombol pembuatan link tidak aktif. Link lama `?share_ledger=true` / `?share_ledger=1` selalu ditolak.
 
 ## Index Firestore untuk filter
 
@@ -22,7 +20,7 @@ Tabel kas selalu mengurutkan `tanggal` menurun. Filter **tipe** dan/atau **kateg
 | 2 | `kategori` ↑ | `tanggal` ↓ | |
 | 3 | `tipe` ↑ | `kategori` ↑ | `tanggal` ↓ |
 
-Definisinya ada di `ledger.indexes.json` (format Firebase CLI). Seperti `ledger.rules`, file ini fragmen, **bukan** daftar index lengkap proyek. Pilih salah satu cara:
+Definisinya ada di `ledger.indexes.json` (format Firebase CLI). File ini fragmen, **bukan** daftar index lengkap proyek. Pilih salah satu cara:
 
 - **Console (paling aman):** Firebase Console → Firestore → Indexes → Composite → *Create index*, koleksi `ledger`, scope *Collection*, isi field sesuai tabel. Atau buka link yang dicetak di console browser saat filter gagal; link itu langsung mengisi form index yang tepat.
 - **CLI:** jalankan `firebase firestore:indexes > firestore.indexes.json` untuk mengambil index produksi yang ada, gabungkan entri dari `ledger.indexes.json`, lalu `firebase deploy --only firestore:indexes`. Jangan deploy fragmen ini sendirian: CLI menawarkan menghapus index yang tidak tercantum di file.

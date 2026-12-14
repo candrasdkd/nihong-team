@@ -173,8 +173,11 @@ export async function submitPublicDeliveryAddress(
     const addressField = country === "japan"
       ? "alamatPengirimanJepang"
       : "alamatPengirimanIndonesia";
+    // Token link ikut dicatat agar aturan Firestore bisa memastikan perubahan alamat
+    // tanpa login hanya berasal dari link yang sah, belum dipakai, dan untuk pelanggan ini.
     transaction.update(customerRef, {
       [addressField]: storedAddress,
+      deliveryAddressLinkToken: token,
       updatedAt: serverTimestamp(),
     });
     transaction.update(linkRef, {

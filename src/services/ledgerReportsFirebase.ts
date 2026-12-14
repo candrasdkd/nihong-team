@@ -4,7 +4,7 @@ import { getCurrentUser } from "../lib/currentUser";
 import { fetchLedger } from "./ledgerFirebase";
 import { filterLedger, formatLedgerDate, validateLedgerDate, type LedgerFilters } from "../utils/ledger";
 
-// Enable only after applying the scoped Firestore rules in firestore/ledger.rules.
+// Enable only after the full Firestore rules in firestore/firestore.rules are deployed (see RULES_SETUP.md).
 export const publicLedgerReportsEnabled = import.meta.env.VITE_ENABLE_PUBLIC_LEDGER_REPORTS === "true";
 export const isLedgerReportToken = (value: string) => /^[a-f0-9]{48}$/.test(value);
 export type PublicLedgerRow = { tanggal: string; tipe: "Masuk" | "Keluar"; kategori: string | null; keterangan: string | null; jumlah: number };

@@ -1,0 +1,147 @@
+rules_version = '2';
+
+// Aturan lengkap Firestore proyek Nihong Jastip (database utama).
+// Pengganti aturan lama `allow read, write: if true`. Panduan pemasangan: firestore/RULES_SETUP.md.
+//
+// Prinsip:
+// - Semua data hanya untuk admin: akun Firebase Auth yang UID-nya ada di admins/{uid} dengan active == true.
+// - Tanpa login hanya ada akses sempit untuk tiga link publik bertoken 48 heksadesimal
+//   (?products=, ?delivery=, ?share_ledger=). Tidak ada list/query koleksi tanpa login.
+// - Koleksi yang tidak disebut di bawah ditolak.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function isToken(value) {
+      return value is string && value.matches('^[a-f0-9]{48}$');
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ── Daftar admin: dikelola lewat Firebase Console / Admin SDK, tidak dari aplikasi. ──
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // ── Data operasional admin ──
+    match /orders/{id} { allow read, write: if isAdmin(); }
+    match /orders_monthly_summaries/{id} { allow read, write: if isAdmin(); }
+    match /departure_schedules/{id} { allow read, write: if isAdmin(); }
+    match /jastipers/{id} { allow read, write: if isAdmin(); }
+    match /shopping_notes/{id} { allow read, write: if isAdmin(); }
+    match /settings/{id} { allow read, write: if isAdmin(); }
+    match /metadata/{id} { allow read, write: if isAdmin(); }
+
+    // ── Pelanggan ──
+    match /customer/{customerId} {
+      allow read, write: if isAdmin();
+      // Form alamat publik membaca satu pelanggan berdasarkan ID dari link alamat.
+      allow get: if true;
+      // Form alamat publik: hanya field alamat sesuai negara link, sekali pakai, dalam transaksi
+      // yang sama dengan penandaan link sebagai terpakai.
+      allow update: if isToken(request.resource.data.deliveryAddressLinkToken)
+        && deliveryLinkSubmit(customerId, request.resource.data.deliveryAddressLinkToken);
+    }
+
+    function deliveryLinkPath(token) {
+      return /databases/$(database)/documents/delivery_address_links/$(token);
+    }
+
+    function deliveryLinkSubmit(customerId, token) {
+      let before = get(deliveryLinkPath(token)).data;
+      let after = getAfter(deliveryLinkPath(token)).data;
+      let field = before.country == 'japan' ? 'alamatPengirimanJepang' : 'alamatPengirimanIndonesia';
+      return exists(deliveryLinkPath(token))
+        && before.customerId == customerId
+        && before.usedAt == null
+        && after.usedAt == request.time
+        && changedOnly([field, 'deliveryAddressLinkToken', 'updatedAt'])
+        && request.resource.data[field] is map
+        && request.resource.data[field] == after.submittedAddress
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ── Booking (PreOrder) ──
+    match /pre_orders/{bookingId} {
+      allow read, write: if isAdmin();
+      // Link produk/alamat membaca satu booking berdasarkan ID dari dokumen link.
+      // Booking tanpa link aktif tidak bisa dibaca tanpa login.
+      allow get: if isToken(resource.data.get('productShareToken', ''))
+        || isToken(resource.data.get('deliveryAddressShareToken', ''));
+      // Link produk: pelanggan hanya boleh mengubah daftar barang selama booking masih Pending.
+      allow update: if isToken(resource.data.get('productShareToken', ''))
+        && productLinkMatches(bookingId, resource.data)
+        && resource.data.status == 'Pending'
+        && changedOnly(['items', 'updatedAt'])
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 200;
+    }
+
+    function productLinkMatches(bookingId, booking) {
+      let path = /databases/$(database)/documents/booking_product_links/$(booking.productShareToken);
+      return exists(path)
+        && get(path).data.bookingId == bookingId
+        && get(path).data.customerId == booking.idPelanggan;
+    }
+
+    // ── Link publik bertoken ──
+    match /booking_product_links/{token} {
+      allow read, write: if isAdmin();
+      allow get: if isToken(token);
+    }
+
+    match /delivery_address_links/{token} {
+      allow read, write: if isAdmin();
+      allow get: if isToken(token);
+      // Menandai link terpakai bersamaan dengan pengisian alamat pelanggan (lihat customer).
+      allow update: if isToken(token)
+        && resource.data.usedAt == null
+        && changedOnly(['usedAt', 'submittedAddress'])
+        && request.resource.data.usedAt == request.time
+        && request.resource.data.submittedAddress is map
+        && getAfter(/databases/$(database)/documents/customer/$(resource.data.customerId)).data.deliveryAddressLinkToken == token;
+    }
+
+    // ── Buku Kas (dulu fragmen firestore/ledger.rules; kini memakai daftar admins yang sama) ──
+    match /ledger/{id} {
+      allow read, create, update: if isAdmin();
+      allow delete: if false; // Pembatalan adalah revisi, tidak pernah hapus permanen.
+    }
+    match /capitalAdvances/{id} {
+      allow read, create, update: if isAdmin();
+      allow delete: if false;
+    }
+    match /ledger_audit/{id} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+    match /ledger_reports/{token} {
+      allow get: if isAdmin() || (
+        isToken(token)
+        && resource.data.revoked == false
+        && resource.data.expiresAt > request.time.toMillis()
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isToken(token)
+        && request.resource.data.keys().hasOnly(['title', 'scope', 'rows', 'capturedAt', 'expiresAt', 'revoked'])
+        && request.resource.data.rows is list
+        && request.resource.data.revoked == false
+        && request.resource.data.expiresAt > request.time.toMillis()
+        && request.resource.data.expiresAt <= request.time.toMillis() + 31 * 86400000;
+      // Salinan yang sudah dibagikan tidak bisa diperluas. Pencabutan bersifat permanen.
+      allow update: if isAdmin()
+        && changedOnly(['revoked'])
+        && request.resource.data.revoked == true;
+      allow delete: if false;
+    }
+  }
+}

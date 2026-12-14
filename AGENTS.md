@@ -21,7 +21,10 @@ Fitur link publik (`/?products=<token>`, `/?delivery=<token>`, `/?share_ledger=<
    - Jika status booking bukan `Pending` (misal sudah `Selesai`), halaman publik otomatis beralih menjadi mode baca-saja (*read-only*).
 5. **No Full Collection Subscription**:
    - Halaman publik dilarang mendengarkan (*listen*) koleksi global `pre_orders` atau `customers`. Hanya listen satu dokumen yang valid berdasarkan token share yang diverifikasi.
-6. **Link jadwal `/?share=<scheduleId>` sudah dihapus**:
+6. **Aturan Firestore (`firestore/firestore.rules`) adalah penjaga sebenarnya**:
+   - Semua akses data hanya untuk admin yang terdaftar di `admins/<UID>` dengan `active: true`. Akses tanpa login hanya untuk `get` dokumen tertentu dan perubahan sempit milik link publik.
+   - Setiap koleksi atau alur publik baru wajib ditambahkan ke aturan beserta tesnya di `tests/rules/` (`yarn test:rules`). Jangan kembali ke `allow read, write: if true`.
+7. **Link jadwal `/?share=<scheduleId>` sudah dihapus**:
    - Link ini dulu dipakai antar-admin, memakai ID jadwal (bukan token) dan membuka halaman admin penuh tanpa login. URL lama kini jatuh ke aplikasi admin yang wajib login. Jangan menghidupkannya kembali; admin membuka jadwal lewat aplikasi setelah login.
 
 ---
