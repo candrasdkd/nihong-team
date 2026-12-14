@@ -1,5 +1,17 @@
 export type CurrencyCode = "IDR" | "JPY" | "SGD" | "MYR";
 
+/** Nama bulan penuh bahasa Indonesia, indeks 0 = Januari. */
+export const MONTHS_ID_LONG = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+] as const;
+
+/** Singkatan bulan bahasa Indonesia, indeks 0 = Jan. */
+export const MONTHS_ID_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+] as const;
+
 export const formatIDR = (n: number) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",

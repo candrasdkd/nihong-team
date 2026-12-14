@@ -21,7 +21,7 @@ import { ConfirmModal } from "../components/ConfirmModal";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
-import { toWaNumber } from "../utils/helpers";
+import { normalizeWhatsAppPhone } from "../utils/whatsapp";
 import { formatPhoneDisplay } from "../utils/phone";
 
 function normalizeLocationUrl(value?: string) {
@@ -278,7 +278,7 @@ export function JastipersPage() {
                       const phone = jastiper.noTelpon?.trim() || "";
                       const address = jastiper.alamat?.trim() || "";
                       const isComplete = Boolean(phone && address);
-                      const waNumber = toWaNumber(phone);
+                      const waNumber = normalizeWhatsAppPhone(phone);
                       const locationUrl = normalizeLocationUrl(jastiper.shareLocationUrl);
 
                       return (
@@ -363,7 +363,7 @@ export function JastipersPage() {
                 const phone = jastiper.noTelpon?.trim() || "";
                 const address = jastiper.alamat?.trim() || "";
                 const isComplete = Boolean(phone && address);
-                const waNumber = toWaNumber(phone);
+                const waNumber = normalizeWhatsAppPhone(phone);
                 const locationUrl = normalizeLocationUrl(jastiper.shareLocationUrl);
 
                 return (

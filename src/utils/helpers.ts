@@ -5,23 +5,11 @@ export const STORAGE_KEYS = {
   customers: "jastip_customers_v1",
   unitPrice: "jastip_unit_price_v1",
 };
-export const MONTH_LABEL_ID = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
 export const computeTotal = (kg: number, unitPrice: number) =>
   (Math.ceil(Math.max(0, kg) * 2) / 2) * unitPrice;
-export const todayStr = () => new Date().toISOString().slice(0, 10);
+/** Tanggal hari ini (zona waktu lokal perangkat) dalam format YYYY-MM-DD. */
+export const todayStr = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const monthKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 export function genOrderNo(existing: Order[]) {
@@ -147,23 +135,4 @@ export function getMonthKey(dateStr?: string) {
   const norm = dateStr.replace(/\//g, "-");
   const m = norm.match(/^(\d{4})-(\d{2})/);
   return m ? `${m[1]}-${m[2]}` : null;
-}
-
-export function toWaNumber(raw?: string) {
-  if (!raw) return "";
-  const digits = (raw.match(/\d+/g) || []).join("");
-  if (!digits) return "";
-  if (digits.startsWith("62")) return digits;
-  if (digits.startsWith("0")) return "62" + digits.slice(1);
-  if (digits.startsWith("8")) return "62" + digits;
-  return digits;
-}
-export function openWhatsApp(rawNumber?: string, message?: string) {
-  const wa = toWaNumber(rawNumber);
-  if (!wa) {
-    alert("Nomor telepon tidak valid atau kosong.");
-    return;
-  }
-  const url = `https://wa.me/${wa}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
-  window.open(url, "_blank", "noopener,noreferrer");
 }

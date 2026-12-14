@@ -15,7 +15,7 @@ import {
   type LedgerUpsert,
 } from "../services/ledgerFirebase";
 import { filterLedger, visibleSelectedIds } from "../utils/ledger";
-import { MONTH_LABEL_ID } from "../utils/helpers";
+import { MONTHS_ID_SHORT } from "../utils/format";
 
 const knownCategories = ["Belanja", "Keuntungan Bulanan", "Lainnya", "Operasional", "Pengembalian Modal", "Refund", "Tiket Pesawat"];
 export const LEDGER_PAGE_SIZE = 15;
@@ -272,13 +272,13 @@ export function useLedger() {
         key = match ? `${match[1]}-${match[2]}` : r.tanggal;
         if (match) {
           const mIdx = Number(match[2]) - 1;
-          label = `${MONTH_LABEL_ID[mIdx]} ${match[1].slice(2)}`;
+          label = `${MONTHS_ID_SHORT[mIdx]} ${match[1].slice(2)}`;
         }
       } else {
         const match = r.tanggal.match(/^\d{4}-(\d{2})-(\d{2})/);
         if (match) {
           const mIdx = Number(match[1]) - 1;
-          label = `${Number(match[2])} ${MONTH_LABEL_ID[mIdx]}`;
+          label = `${Number(match[2])} ${MONTHS_ID_SHORT[mIdx]}`;
         }
       }
 

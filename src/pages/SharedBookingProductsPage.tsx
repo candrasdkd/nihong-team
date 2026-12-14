@@ -31,23 +31,8 @@ import {
   savePublicBookingProducts,
 } from "../services/bookingProductsFirebase";
 import { productDrafts, productRevision } from "../utils/bookingProducts";
-import { parseSafeDate } from "../utils/format";
+import { MONTHS_ID_LONG, parseSafeDate } from "../utils/format";
 import logo from "../assets/nihong.png";
-
-const INDONESIAN_MONTHS = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
 
 function formatDepartureDate(dateRaw?: string | number | Date | null): string {
   if (!dateRaw) return "Menunggu Jadwal";
@@ -60,7 +45,7 @@ function formatDepartureDate(dateRaw?: string | number | Date | null): string {
       const monthIdx = parseInt(match[2], 10) - 1;
       const day = parseInt(match[3], 10);
       if (monthIdx >= 0 && monthIdx < 12) {
-        return `${day} ${INDONESIAN_MONTHS[monthIdx]} ${year}`;
+        return `${day} ${MONTHS_ID_LONG[monthIdx]} ${year}`;
       }
     }
   }

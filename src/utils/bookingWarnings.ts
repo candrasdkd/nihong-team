@@ -5,16 +5,13 @@
  * Peringatan tidak memblokir; admin tetap bisa menyimpan setelah konfirmasi.
  */
 
-const MONTHS = [
-  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-];
+import { MONTHS_ID_LONG } from "./format";
 
 /** Memformat YYYY-MM-DD menjadi "25 September 2026" tanpa risiko geser zona waktu. */
 export function formatLongDate(ymd: string | undefined | null): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || "").trim());
   if (!m) return String(ymd || "-");
-  const month = MONTHS[Number(m[2]) - 1];
+  const month = MONTHS_ID_LONG[Number(m[2]) - 1];
   return month ? `${Number(m[3])} ${month} ${m[1]}` : String(ymd);
 }
 

@@ -19,7 +19,7 @@ import { AnimatePresence } from "framer-motion";
 import { ConfirmModal } from "../components/ConfirmModal";
 
 import { Customer } from "../types";
-import { openWhatsApp } from "../utils/helpers";
+import { openWhatsApp } from "../utils/whatsapp";
 import { formatPhoneDisplay } from "../utils/phone";
 import {
   addCustomer,

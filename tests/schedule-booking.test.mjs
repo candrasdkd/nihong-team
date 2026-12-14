@@ -9,7 +9,9 @@ async function load(path, replace = (s) => s) {
   return import(`data:text/javascript,${encodeURIComponent(js)}`);
 }
 
-const w = await load("../src/utils/bookingWarnings.ts");
+const formatJs = ts.transpileModule(await readFile(new URL("../src/utils/format.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const w = await load("../src/utils/bookingWarnings.ts", (s) => s
+  .replace(/from "\.\/format"/, `from "data:text/javascript,${encodeURIComponent(formatJs)}"`));
 const pricingJs = ts.transpileModule(await readFile(new URL("../src/utils/orderPricing.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const paymentJs = ts.transpileModule(await readFile(new URL("../src/utils/payment.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
 const toUrl = (js) => `data:text/javascript,${encodeURIComponent(js)}`;

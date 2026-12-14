@@ -20,7 +20,7 @@ import { LedgerFormModal } from "../components/LedgerFormModal";
 import { ConfirmModal } from "../components/ConfirmModal";
 import { useCapitalAdvance } from "../hooks/useCapitalAdvance";
 import { CapitalAdvanceTracker } from "../components/CapitalAdvanceTracker";
-import { formatAndAddYear, MONTH_LABEL_ID } from "../utils/helpers";
+import { formatAndAddYear } from "../utils/helpers";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import {
   TrendingUp, TrendingDown, Wallet, Search, Filter,

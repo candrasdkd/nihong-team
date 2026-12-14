@@ -19,8 +19,8 @@ import {
   formatAndAddYear,
   startOfMonth,
   toInputDate,
-  openWhatsApp,
 } from "../utils/helpers";
+import { openWhatsApp } from "../utils/whatsapp";
 import { ORDER_STATUSES, FAB_COLOR_CLASS } from "../utils/constants";
 import { AnimatePresence, motion } from "framer-motion";
 import {

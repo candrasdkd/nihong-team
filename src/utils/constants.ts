@@ -29,35 +29,6 @@ export const DONE_SET = new Set(["Selesai"]);
 export const PIC_OPTIONS = ["Diny", "Mizwar", "Zakiya", "Endah", "Yua", "Candra"];
 export const PLATFORM_OPTIONS = ["Shopee", "Tokopedia", "TikTok", "Manual"];
 
-export const LONG_MONTHS_LABEL = [
-  "JANUARI",
-  "FEBRUARI",
-  "MARET",
-  "APRIL",
-  "MEI",
-  "JUNI",
-  "JULI",
-  "AGUSTUS",
-  "SEPTEMBER",
-  "OKTOBER",
-  "NOVEMBER",
-  "DESEMBER",
-];
-export const MONTH_LABEL = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MEI",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-];
-
 // Shared Tailwind classes for consistent Mobile FAB (Floating Action Button) styling
 export const FAB_COLOR_CLASS = "bg-slate-950 text-white shadow-slate-950/30 hover:bg-slate-900 active:bg-slate-900 border border-white/10";
 

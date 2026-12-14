@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useReducedMotion } from "./hooks/useReducedMotion";
 
 // Skeletons
-import { PageSkeleton, OrdersSkeleton } from "./components/Skeletons";
+import { PageSkeleton, OrdersSkeleton } from "./components/ui/Skeleton";
 
 // Global UI
 import { ToastContainer, useToastManager } from "./components/ui/Toast";
