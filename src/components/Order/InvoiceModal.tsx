@@ -12,6 +12,7 @@ import { FlagID, FlagJP, FlagSG, FlagMY } from "../ui/Flags";
 // --- ASSETS ---
 import stampImage from "../../assets/cap.png";
 import logoImage from "../../assets/nihong.png";
+import { ADMIN_PHONE } from "../../utils/constants";
 
 // --- DATA ---
 const BANK_ACCOUNTS = [
@@ -210,7 +211,7 @@ const InvoicePaper = React.forwardRef<HTMLDivElement, InvoicePaperProps>(
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "3.5mm", marginTop: "2.5mm", flexWrap: "wrap" }}>
                   {[
-                    { Icon: Phone, text: "08157162517" },
+                    { Icon: Phone, text: ADMIN_PHONE },
                     { Icon: Mail, text: "jastipnihong@gmail.com" },
                     { Icon: MapPin, text: "Depok, Jawa Barat" },
                   ].map(({ Icon, text }, i) => (

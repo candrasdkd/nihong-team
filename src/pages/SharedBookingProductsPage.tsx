@@ -29,6 +29,12 @@ import {
 import { productDrafts, productRevision } from "../utils/bookingProducts";
 import { MONTHS_ID_LONG, parseSafeDate } from "../utils/format";
 import logo from "../assets/nihong.png";
+import { ADMIN_PHONE } from "../utils/constants";
+import { normalizeWhatsAppPhone } from "../utils/whatsapp";
+
+const ADMIN_WHATSAPP_URL = `https://wa.me/${normalizeWhatsAppPhone(ADMIN_PHONE)}?text=${encodeURIComponent(
+  "Halo Admin Nihong, link produk booking saya sudah tidak aktif. Boleh minta link terbarunya?",
+)}`;
 
 function formatDepartureDate(dateRaw?: string | number | Date | null): string {
   if (!dateRaw) return "Menunggu Jadwal";
@@ -173,7 +179,7 @@ export function SharedBookingProductsPage({ shareToken }: { shareToken: string }
               </p>
               <div className="mt-4 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <a
-                  href="https://wa.me/6281234567890"
+                  href={ADMIN_WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-input bg-brand-navy px-4 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-navyLight sm:w-auto"
