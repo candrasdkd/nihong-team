@@ -6,7 +6,6 @@ import {
   connectFirestoreEmulator,
   type Firestore,
 } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
 
 // ---- helpers ENV ----
 function must(key: string): string {
@@ -32,7 +31,6 @@ const firebaseConfig = {
 
 // Reuse app jika sudah ada (hindari duplikasi init di HMR)
 const app: FirebaseApp = getApps()[0] ?? initializeApp(firebaseConfig);
-export const auth = getAuth(app);
 // Log detail untuk debug network/rules
 // setLogLevel('debug');
 

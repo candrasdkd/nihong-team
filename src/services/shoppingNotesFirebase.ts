@@ -17,7 +17,8 @@ import {
   type QueryDocumentSnapshot,
   type QueryConstraint,
 } from "firebase/firestore";
-import { auth, db } from "../lib/firebase";
+import { db } from "../lib/firebase";
+import { getCurrentUser } from "../lib/currentUser";
 
 export type ShoppingNoteStatus = "Belum" | "Selesai";
 export type ShoppingNoteFilter = "Semua" | ShoppingNoteStatus;
@@ -56,7 +57,7 @@ const ACTIVE_FLAG_MIGRATION_PAGE_SIZE = 15;
 let activeFlagMigrationPromise: Promise<void> | null = null;
 
 async function migrateShoppingNoteActiveFlags(): Promise<void> {
-  const userId = auth.currentUser?.uid;
+  const userId = getCurrentUser()?.uid;
   if (!userId) {
     currentActor();
     return;
@@ -105,8 +106,9 @@ export function ensureShoppingNoteActiveFlags(): Promise<void> {
 }
 
 function currentActor() {
-  if (!auth.currentUser) throw new Error("Silakan masuk kembali untuk mengubah catatan belanja.");
-  return auth.currentUser.email || auth.currentUser.uid;
+  const user = getCurrentUser();
+  if (!user) throw new Error("Silakan masuk kembali untuk mengubah catatan belanja.");
+  return user.email || user.uid;
 }
 
 function cleanPayload(payload: ShoppingNotePayload): ShoppingNotePayload {

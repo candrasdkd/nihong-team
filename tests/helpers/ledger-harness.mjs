@@ -8,6 +8,7 @@ import ts from "typescript";
 // `mocks` maps an import specifier suffix (e.g. "/hooks/useExchangeRate") to a
 // stand-in module, for services that import browser-only or external modules.
 export function ledgerHarness({ publicReportsEnabled = true, authenticated = true, mocks = {} } = {}) {
+  const currentUser = authenticated ? { uid: "tester", email: "tester@example.test" } : null;
   const records = new Map();
   const versions = new Map();
   const modules = new Map();
@@ -135,7 +136,10 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
       require: name => {
         if (name === "firebase/firestore") return firestore;
         for (const [suffix, mod] of Object.entries(mocks)) if (name.endsWith(suffix)) return mod;
-        if (name.endsWith("/lib/firebase")) return { db: {}, auth: { currentUser: authenticated ? { uid: "tester", email: "tester@example.test" } : null } };
+        if (name.endsWith("/lib/firebase")) return { db: {} };
+        // Service membaca user lewat lib/currentUser (tanpa SDK Auth); lib/auth tetap dimock untuk importer lama.
+        if (name.endsWith("/lib/currentUser")) return { getCurrentUser: () => currentUser, registerAuthInstance: () => {} };
+        if (name.endsWith("/lib/auth")) return { auth: { currentUser } };
         if (name.startsWith(".")) return load(resolve(dirname(file), name + ".ts"));
         throw new Error(`Unexpected module ${name}`);
       },

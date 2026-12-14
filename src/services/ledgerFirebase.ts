@@ -4,7 +4,8 @@ import {
   getDocsFromServer, getDocFromServer, doc, runTransaction, increment,
   startAfter, type QueryConstraint, type QueryDocumentSnapshot, type Transaction, type DocumentData,
 } from "firebase/firestore";
-import { auth, db } from "../lib/firebase";
+import { db } from "../lib/firebase";
+import { getCurrentUser } from "../lib/currentUser";
 import { getReturnedAmount, localDateInput, summarizeLedger, validateAmount, validateLedgerDate } from "../utils/ledger";
 
 export type LedgerEntry = {
@@ -124,8 +125,9 @@ export function subscribeLedgerSummary(onSummary: (summary: LedgerSummary) => vo
   }, onError);
 }
 function actor() {
-  if (!auth.currentUser) throw new Error("Silakan masuk kembali untuk mengubah kas.");
-  return auth.currentUser.email || auth.currentUser.uid;
+  const user = getCurrentUser();
+  if (!user) throw new Error("Silakan masuk kembali untuk mengubah kas.");
+  return user.email || user.uid;
 }
 function cleanPayload(payload: LedgerUpsert): LedgerUpsert {
   validateAmount(payload.jumlah);

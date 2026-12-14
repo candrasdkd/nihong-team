@@ -1,9 +1,16 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { sites } from "./build/sites-vite-plugin";
 
 export default defineConfig({
+  resolve: {
+    alias: [
+      // Firestore 12 membawa re2js (±148 kB) hanya untuk Pipeline query, yang tidak dipakai.
+      { find: /^re2js$/, replacement: fileURLToPath(new URL("./src/lib/shims/re2js.ts", import.meta.url)) },
+    ],
+  },
   plugins: [
     react(),
     VitePWA({
@@ -56,7 +63,11 @@ export default defineConfig({
          */
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
-          if (/node_modules\/(@firebase\/(app|auth|firestore|util|component|logger|webchannel-wrapper)|firebase|re2js|idb)\//.test(id)) {
+          // Auth dipisah: halaman publik (tanpa login) cukup memuat Firestore.
+          if (/node_modules\/(@firebase\/auth|firebase\/auth)\//.test(id)) {
+            return "vendor-firebase-auth";
+          }
+          if (/node_modules\/(@firebase\/(app|firestore|util|component|logger|webchannel-wrapper)|firebase|idb)\//.test(id)) {
             return "vendor-firebase";
           }
           if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser)\//.test(id)) {

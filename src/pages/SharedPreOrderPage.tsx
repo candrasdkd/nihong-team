@@ -4,6 +4,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link2, AlertTriangle, Loader2, Copy, Check, ExternalLink } from "lucide-react";
 import { doc, getDoc, collection, query, where, orderBy, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/firebase";
+// Sengaja memuat Auth: halaman jadwal bersama membaca daftar pelanggan & mengubah booking,
+// jadi token admin (jika sedang login) harus tetap ikut seperti sebelumnya.
+import "../lib/auth";
 import { DepartureSchedule, PreOrder, Customer } from "../types";
 import { PreOrderDetailPage } from "./PreOrderDetailPage";
 import { addPreOrder, updatePreOrder } from "../services/preOrdersFirebase";

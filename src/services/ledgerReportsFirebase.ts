@@ -1,5 +1,6 @@
 import { collection, doc, getDocFromServer, onSnapshot, orderBy, query, limit, setDoc, updateDoc } from "firebase/firestore";
-import { auth, db } from "../lib/firebase";
+import { db } from "../lib/firebase";
+import { getCurrentUser } from "../lib/currentUser";
 import { fetchLedger } from "./ledgerFirebase";
 import { filterLedger, formatLedgerDate, validateLedgerDate, type LedgerFilters } from "../utils/ledger";
 
@@ -24,7 +25,7 @@ export function publicLedgerRows(rows: ReturnType<typeof filterLedger>): PublicL
   return rows.map(row => ({ tanggal: row.tanggal, tipe: row.tipe, kategori: row.kategori, keterangan: row.keterangan, jumlah: row.jumlah }));
 }
 function requireAdminSession() {
-  if (!auth.currentUser) throw new Error("Silakan masuk kembali.");
+  if (!getCurrentUser()) throw new Error("Silakan masuk kembali.");
   if (!publicLedgerReportsEnabled) throw new Error("Laporan publik belum tersedia. Anda tetap bisa mengunduh Excel.");
 }
 export async function createLedgerReport(filters: LedgerFilters, title: string, days: number): Promise<string> {
