@@ -142,10 +142,21 @@ function parseInvoiceItems(rawText?: string | null): string[] {
   return lines;
 }
 
+type InvoiceTotals = ReturnType<typeof summarizeInvoice> & { dpMetode: string; pelunasanMetode: string };
+
+interface InvoicePaperProps {
+  order: ExtendedOrder;
+  items: ExtendedOrder[];
+  customer?: Customer;
+  totals: InvoiceTotals;
+  grandTotal: number;
+  badge: ReturnType<typeof getStatusBadge>;
+}
+
 // --- SUB-COMPONENT: Invoice Paper (Pure UI) ---
-const InvoicePaper = React.forwardRef(
-  ({ order, items, customer, totals, grandTotal, badge }: any, ref: any) => {
-    const invoiceNo = `INV/${(order as any).no || "NEW"}/${new Date().getFullYear()}`;
+const InvoicePaper = React.forwardRef<HTMLDivElement, InvoicePaperProps>(
+  ({ order, items, customer, totals, grandTotal, badge }, ref) => {
+    const invoiceNo = `INV/${order.no || "NEW"}/${new Date().getFullYear()}`;
     const invoiceDate = order.tanggal
       ? formatLedgerDate(order.tanggal)
       : new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
@@ -285,7 +296,7 @@ const InvoicePaper = React.forwardRef(
                   Rute & Pengiriman
                 </div>
                 {(() => {
-                  const parsedRoute = parseRoute((order as any).pengiriman);
+                  const parsedRoute = parseRoute(order.pengiriman);
                   return parsedRoute ? (
                     parsedRoute.isSplit ? (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "2.5mm" }}>
@@ -368,7 +379,7 @@ const InvoicePaper = React.forwardRef(
 
             {/* Table Rows */}
             <div style={{ border: "1px solid #e2e8f0", borderTop: "none", borderRadius: "0 0 2mm 2mm", overflow: "hidden" }}>
-              {items.map((item: any, idx: number) => {
+              {items.map((item, idx) => {
                 const d = invoiceLine(item);
                 const isEven = idx % 2 === 1;
                 return (
@@ -655,7 +666,7 @@ const InvoicePaper = React.forwardRef(
                   left: "50%",
                   transform: "translateX(-50%)",
                   opacity: 0.72,
-                  mixBlendMode: "multiply" as any,
+                  mixBlendMode: "multiply",
                   zIndex: 2,
                 }}>
                   {stampImage && (
@@ -675,7 +686,7 @@ const InvoicePaper = React.forwardRef(
                   left: "50%",
                   transform: "translateX(-50%) rotate(-5deg)",
                   opacity: 0.18,
-                  mixBlendMode: "multiply" as any,
+                  mixBlendMode: "multiply",
                   whiteSpace: "nowrap",
                   zIndex: 1,
                   pointerEvents: "none",
@@ -850,7 +861,7 @@ export function InvoiceModal({
         heightLeft -= pdfHeight;
       }
 
-      const fileName = `Invoice_${(order as any).no || "NJ"}_${(order.namaPelanggan || "Pelanggan").replace(/\s+/g, "_")}.pdf`;
+      const fileName = `Invoice_${order.no || "NJ"}_${(order.namaPelanggan || "Pelanggan").replace(/\s+/g, "_")}.pdf`;
       pdf.save(fileName);
     } catch (err) {
       console.error("PDF Error", err);

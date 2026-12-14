@@ -357,7 +357,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
               Batal
             </Button>
             <Button
-              onClick={handleSubmit as any}
+              onClick={handleSubmit}
               isLoading={loading}
               className="flex-1 bg-blue-600 hover:bg-blue-700 text-white border-0 shadow-md shadow-blue-600/20"
             >

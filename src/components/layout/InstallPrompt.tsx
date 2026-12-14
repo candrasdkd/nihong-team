@@ -2,8 +2,14 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Smartphone, Download, X } from "lucide-react";
 
+
+/** Event Chrome/Android saat PWA bisa dipasang (belum ada di tipe DOM bawaan). */
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
 export function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isSafari, setIsSafari] = useState(false);
@@ -13,7 +19,7 @@ export function InstallPrompt() {
     // Cek Standalone (udah diinstall)
     if (
       window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as any).standalone
+      (window.navigator as Navigator & { standalone?: boolean }).standalone
     ) {
       setIsStandalone(true);
       return; // Jangan lanjut script
@@ -22,7 +28,7 @@ export function InstallPrompt() {
     // Detect devices
     const getDeviceType = () => {
       const userAgent =
-        navigator.userAgent || navigator.vendor || (window as any).opera;
+        navigator.userAgent || navigator.vendor || (window as Window & { opera?: string }).opera || "";
       const agentLower = userAgent.toLowerCase();
 
       const isMobile = /android|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(agentLower);
@@ -47,7 +53,7 @@ export function InstallPrompt() {
     const handleBeforeInstallPrompt = (e: Event) => {
       console.log("[InstallPrompt] Capture beforeinstallprompt event");
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
 
       // On Android, show modal when native prompt is ready
       if (isAndroid) {
@@ -58,7 +64,7 @@ export function InstallPrompt() {
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 
     // If iOS, show prompt after delay (no event exists)
-    let timer: any;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if (isIOS) {
       timer = setTimeout(() => {
         setShowPrompt(true);

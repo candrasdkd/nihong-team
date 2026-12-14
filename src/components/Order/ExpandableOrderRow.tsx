@@ -17,8 +17,23 @@ import {
 } from "lucide-react";
 import { OrderPaymentSummary } from "./OrderPaymentSummary";
 import { NeedsPriceBadge, AutoPriceBadge, StatusPill, Avatar } from "./OrderBadges";
+import type { ExtendedOrder } from "../../types";
 
 // ===== ROW COMPONENTS (DESKTOP) =====
+
+interface ExpandableOrderRowProps {
+  order: ExtendedOrder;
+  unitPrice: number;
+  isExpanded: boolean;
+  isSelected: boolean;
+  onToggleExpand: () => void;
+  onToggleSelect: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onInvoice: () => void;
+  onPreview: (src: string | string[]) => void;
+  onShowDetail: () => void;
+}
 
 export function ExpandableOrderRow({
   order,
@@ -32,7 +47,7 @@ export function ExpandableOrderRow({
   onInvoice,
   onPreview,
   onShowDetail,
-}: any) {
+}: ExpandableOrderRowProps) {
   const d = compute(order, unitPrice);
   const [expandedItems, setExpandedItems] = useState(false);
 

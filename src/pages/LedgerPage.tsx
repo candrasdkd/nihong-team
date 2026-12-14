@@ -211,12 +211,19 @@ function TypeBadge({ type }: { type: "Masuk" | "Keluar" }) {
   );
 }
 
-const CustomChartTooltip = ({ active, payload, label }: any) => {
+/** Props yang diisi Recharts ke komponen tooltip kustom. */
+type ChartTooltipProps = {
+  active?: boolean;
+  label?: string | number;
+  payload?: { name: string; value: number; color?: string }[];
+};
+
+const CustomChartTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (!active || !payload || !payload.length) return null;
   return (
     <div className="bg-slate-900 border border-slate-800 shadow-xl rounded-xl p-3 text-xs">
       <p className="font-semibold text-slate-400 mb-2 uppercase tracking-wider">{label}</p>
-      {payload.map((entry: any, i: number) => (
+      {payload.map((entry, i) => (
         <div key={i} className="flex items-center justify-between gap-4 mb-1 last:mb-0">
           <div className="flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: entry.color }} />
@@ -890,7 +897,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
               to: dateTo,
             }}
             defaults={{ from: defaultFrom, to: defaultTo, categories }}
-            onApply={(p: any) => {
+            onApply={(p) => {
               if (p.from && p.to && p.from > p.to) { alert("Tanggal awal tidak boleh melebihi tanggal akhir."); return; }
               setTypeFilter(p.type);
               setCategoryFilter(p.category);
@@ -1035,8 +1042,18 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
 }
 
 // ===== Filter Modal Component (Clean Dialog Style) =====
-function FilterModal({ initial, defaults, onApply, onReset, onClose }: any) {
-  const [local, setLocal] = useState(initial);
+type LedgerFilterValues = { type: "" | "Masuk" | "Keluar"; category: string; from: string; to: string };
+
+interface FilterModalProps {
+  initial: LedgerFilterValues;
+  defaults: { from: string; to: string; categories: string[] };
+  onApply: (values: LedgerFilterValues) => void;
+  onReset: () => void;
+  onClose: () => void;
+}
+
+function FilterModal({ initial, defaults, onApply, onReset, onClose }: FilterModalProps) {
+  const [local, setLocal] = useState<LedgerFilterValues>(initial);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -1077,7 +1094,7 @@ function FilterModal({ initial, defaults, onApply, onReset, onClose }: any) {
             <Select
               value={local.type}
               onChange={(e) =>
-                setLocal({ ...local, type: (e.target as any).value })
+                setLocal({ ...local, type: e.target.value as LedgerFilterValues["type"] })
               }
               className="w-full h-11 bg-slate-50 border-slate-100 rounded-xl"
             >
@@ -1094,12 +1111,12 @@ function FilterModal({ initial, defaults, onApply, onReset, onClose }: any) {
             <Select
               value={local.category}
               onChange={(e) =>
-                setLocal({ ...local, category: (e.target as any).value })
+                setLocal({ ...local, category: e.target.value })
               }
               className="w-full h-11 bg-slate-50 border-slate-100 rounded-xl"
             >
               <option value="">Semua Kategori</option>
-              {defaults.categories.map((c: string) => (
+              {defaults.categories.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>

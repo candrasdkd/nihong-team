@@ -13,6 +13,7 @@ import {
   PackageCheck,
   Edit3,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { NihongStoreOrder } from "../../types";
 import { formatIDR } from "../../utils/format";
 import { Button } from "../ui/Button";
@@ -122,7 +123,7 @@ export function WhatsAppTemplateModal({
   const TEMPLATE_OPTIONS: Array<{
     id: TemplateType;
     label: string;
-    icon: any;
+    icon: LucideIcon;
     desc: string;
     badge?: string;
   }> = [

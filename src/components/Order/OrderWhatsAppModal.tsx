@@ -13,6 +13,7 @@ import {
   ExternalLink,
   ClipboardList,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Customer, ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
 import { compute } from "../../utils/orderPricing";
@@ -169,7 +170,7 @@ export function OrderWhatsAppModal({
   const TEMPLATE_OPTIONS: Array<{
     id: OrderTemplateType;
     label: string;
-    icon: any;
+    icon: LucideIcon;
     desc: string;
   }> = [
     {

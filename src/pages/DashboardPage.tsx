@@ -51,12 +51,19 @@ function formatDate() {
   });
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+/** Props yang diisi Recharts ke komponen tooltip kustom. */
+type ChartTooltipProps = {
+  active?: boolean;
+  label?: string | number;
+  payload?: { name: string; value: number; color?: string }[];
+};
+
+const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="min-w-[170px] rounded-xl border border-white/10 bg-brand-navyDark p-3 text-sm shadow-2xl">
       <p className="font-semibold text-white/70 mb-3 text-xs uppercase tracking-wider">{label}</p>
-      {payload.map((entry: any, i: number) => {
+      {payload.map((entry, i) => {
         const isJpy = entry.name.includes("JPY");
         const valStr = isJpy
           ? `¥${entry.value.toLocaleString("id-ID")}`

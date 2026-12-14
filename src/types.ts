@@ -113,6 +113,8 @@ export type ExtendedOrder = Order &
     kgCeil: number;
     totalPembayaran: number;
     totalKeuntungan: number;
+    /** Hanya ada di sebagian pesanan lama; pesanan baru tidak menyimpannya (invoice menampilkannya jika ada). */
+    namaJastiper: string;
   }>;
 
 export type OrderDoc = {

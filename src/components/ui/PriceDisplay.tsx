@@ -1,5 +1,5 @@
 import React from "react";
-import { FlagID, FlagJP, FlagSG, FlagMY } from "./Flags";
+import { FlagID, FlagJP, FlagSG, FlagMY, type FlagProps } from "./Flags";
 import { CurrencyCode, formatCurrency } from "../../utils/format";
 
 interface PriceDisplayProps {
@@ -11,7 +11,7 @@ interface PriceDisplayProps {
   secondary?: { amount: number; currency: CurrencyCode };
 }
 
-const flagComponents: Record<CurrencyCode, React.FC<any>> = {
+const flagComponents: Record<CurrencyCode, React.FC<FlagProps>> = {
   IDR: FlagID,
   JPY: FlagJP,
   SGD: FlagSG,

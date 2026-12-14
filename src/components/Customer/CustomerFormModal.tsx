@@ -50,7 +50,7 @@ export function CustomerFormModal({ initial, onClose, onSubmit }: CustomerFormMo
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Status and Style Helpers for Inputs (Required vs Optional, Empty vs Filled)
-  const renderLabel = (text: string, value: any, isRequired: boolean = false) => {
+  const renderLabel = (text: string, value: unknown, isRequired: boolean = false) => {
     const isEmpty = value === undefined || value === null || value === "";
     return (
       <div className="flex justify-between items-center mb-1.5 select-none">
@@ -92,7 +92,7 @@ export function CustomerFormModal({ initial, onClose, onSubmit }: CustomerFormMo
     );
   };
 
-  const getInputClass = (value: any, isRequired: boolean = false, extraClasses: string = "") => {
+  const getInputClass = (value: unknown, isRequired: boolean = false, extraClasses: string = "") => {
     const isEmpty = value === undefined || value === null || value === "";
     
     let borderStyle = "";

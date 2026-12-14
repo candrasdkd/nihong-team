@@ -1,5 +1,5 @@
 import React from "react";
-import { FlagID, FlagJP, FlagSG, FlagMY } from "./Flags";
+import { FlagID, FlagJP, FlagSG, FlagMY, type FlagProps } from "./Flags";
 
 type CurrencyCode = "IDR" | "JPY" | "SGD" | "MYR";
 
@@ -9,7 +9,7 @@ interface CurrencyBadgeProps {
   size?: "sm" | "md";
 }
 
-const flagComponents: Record<CurrencyCode, React.FC<any>> = {
+const flagComponents: Record<CurrencyCode, React.FC<FlagProps>> = {
   IDR: FlagID,
   JPY: FlagJP,
   SGD: FlagSG,

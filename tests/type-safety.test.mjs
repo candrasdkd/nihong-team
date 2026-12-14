@@ -1,4 +1,4 @@
-// Lapisan data (services, utils, lib, hooks) tidak boleh memakai `any`;
+// Kode aplikasi (seluruh src) tidak boleh memakai `any`;
 // error yang tertangkap dibaca lewat utils/errors.
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
@@ -7,14 +7,20 @@ import ts from "typescript";
 
 const ANY = /:\s*any\b|as any\b|<any>|any\[\]|, any>/;
 
-test("services, utils, lib, dan hooks bebas any", async () => {
-  for (const dir of ["services", "utils", "lib", "hooks"]) {
+test("seluruh src bebas any", async () => {
+  for (const dir of ["services", "utils", "lib", "hooks", "components", "pages", "context"]) {
     for (const file of await readdir(new URL(`../src/${dir}/`, import.meta.url), { recursive: true })) {
       if (!/\.tsx?$/.test(file)) continue;
       const src = await readFile(new URL(`../src/${dir}/${file}`, import.meta.url), "utf8");
       const hit = src.split("\n").findIndex((line) => !line.trim().startsWith("//") && ANY.test(line));
       assert.equal(hit, -1, `src/${dir}/${file}:${hit + 1} memakai any`);
     }
+  }  // File di akar src (App.tsx, AdminApp.tsx, types.ts, main.tsx).
+  for (const file of await readdir(new URL("../src/", import.meta.url))) {
+    if (!/\.tsx?$/.test(file)) continue;
+    const src = await readFile(new URL(`../src/${file}`, import.meta.url), "utf8");
+    const hit = src.split("\n").findIndex((line) => !line.trim().startsWith("//") && ANY.test(line));
+    assert.equal(hit, -1, `src/${file}:${hit + 1} memakai any`);
   }
 });
 
