@@ -14,7 +14,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useOutletContext } from "react-router-dom";
 import { useJastipers } from "../hooks/useJastipers";
 import { JastiperFormModal } from "../components/Jastiper/JastiperFormModal";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
@@ -22,6 +21,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { formatPhoneDisplay } from "../utils/phone";
 
 function normalizeLocationUrl(value?: string) {
@@ -31,9 +31,7 @@ function normalizeLocationUrl(value?: string) {
 }
 
 export function JastipersPage() {
-  const { showToast } = useOutletContext<{
-    showToast: (msg: string, type: "success" | "error" | "info" | "warning") => void;
-  }>();
+  const { showToast } = useAdminOutlet();
   const {
     jastipers,
     loading,

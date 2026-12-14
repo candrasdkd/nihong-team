@@ -3,14 +3,13 @@ import { Customer, ExtendedOrder } from "../types";
 import { createOrder, deleteOrder, fromExtended, updateOrder } from "../services/ordersFirebase";
 import { useOrdersQuery } from "./useOrdersQuery";
 import { useOrdersSelection } from "./useOrdersSelection";
-
-type ToastFn = (message: string, type?: "success" | "error" | "info" | "warning") => void;
+import type { ShowToast } from "./useAdminOutlet";
 
 interface UseOrdersProps {
   customers: Customer[];
   unitPrice: number;
   /** Toast global dari App (outlet context), sama seperti halaman lain. */
-  showToast: ToastFn;
+  showToast: ShowToast;
 }
 
 export function useOrders({ customers, unitPrice, showToast }: UseOrdersProps) {

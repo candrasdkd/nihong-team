@@ -277,5 +277,5 @@ test("toast halaman Pesanan memakai container global dari App", async () => {
   const hook = await readFile(new URL("../src/hooks/useOrders.ts", import.meta.url), "utf8");
   const page = await readFile(new URL("../src/pages/OrdersPage.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(hook, /useToastManager/);
-  assert.match(page, /useOutletContext/);
+  assert.match(page, /useAdminOutlet\(\)/);
 });

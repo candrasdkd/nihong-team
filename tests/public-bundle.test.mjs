@@ -40,3 +40,18 @@ test("shim re2js berperilaku seperti compile().matches / .test", async () => {
   assert.equal(RE2JS.compile("ジャ.*").matches("ジャスティプ"), true);
   assert.throws(() => RE2JS.compile("("));
 });
+
+test("halaman admin memakai outlet context bertipe, bukan any", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const admin = await read("src/AdminApp.tsx");
+  assert.doesNotMatch(admin, /useOutletContext<any>/);
+  assert.match(admin, /satisfies AdminOutletContext/);
+  for (const file of await readdir(new URL("../src/pages/", import.meta.url))) {
+    const src = await read(`src/pages/${file}`);
+    assert.doesNotMatch(src, /useOutletContext/, `${file} harus memakai useAdminOutlet()`);
+  }
+  // Hanya AdminApp yang membuat pengelola toast; halaman lain memakai toast global.
+  for (const file of ["src/hooks/useOrders.ts", "src/pages/OrdersPage.tsx"]) {
+    assert.doesNotMatch(await read(file), /useToastManager/, file);
+  }
+});

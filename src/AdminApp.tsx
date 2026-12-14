@@ -1,5 +1,6 @@
 import React, { useEffect, useState, Suspense } from "react";
-import { RouterProvider, createBrowserRouter, Outlet, useOutletContext, useNavigate, useLocation } from "react-router-dom";
+import { RouterProvider, createBrowserRouter, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { useAdminOutlet, type AdminOutletContext } from "./hooks/useAdminOutlet";
 import { motion, AnimatePresence } from "framer-motion";
 import { useReducedMotion } from "./hooks/useReducedMotion";
 
@@ -60,7 +61,7 @@ function DashboardRoute() {
 }
 
 function OrdersRoute() {
-  const { customers, customersLoading, orderFormTrigger, setOrderFormTrigger } = useOutletContext<any>();
+  const { customers, customersLoading, orderFormTrigger, setOrderFormTrigger } = useAdminOutlet();
 
   if (customers.length === 0 && customersLoading) {
     return <OrdersSkeleton />;
@@ -80,7 +81,7 @@ function CustomersRoute() {
 }
 
 function LedgerRoute() {
-  const { ledgerFormTrigger, setLedgerFormTrigger } = useOutletContext<any>();
+  const { ledgerFormTrigger, setLedgerFormTrigger } = useAdminOutlet();
   return (
     <LedgerPage
       formTrigger={ledgerFormTrigger}
@@ -99,7 +100,7 @@ function JastipersRoute() {
 }
 
 function SchedulesRoute() {
-  const { scheduleFormTrigger, setScheduleFormTrigger } = useOutletContext<any>();
+  const { scheduleFormTrigger, setScheduleFormTrigger } = useAdminOutlet();
   return (
     <SchedulesPage
       formTrigger={scheduleFormTrigger}
@@ -109,7 +110,7 @@ function SchedulesRoute() {
 }
 
 function PreOrdersRoute() {
-  const { preorderFormTrigger, setPreorderFormTrigger } = useOutletContext<any>();
+  const { preorderFormTrigger, setPreorderFormTrigger } = useAdminOutlet();
   return (
     <PreOrdersPage
       formTrigger={preorderFormTrigger}
@@ -238,7 +239,7 @@ function AppShell() {
                       scheduleFormTrigger,
                       setScheduleFormTrigger,
                       showToast,
-                    }}
+                    } satisfies AdminOutletContext}
                   />
                 </ErrorBoundary>
               </Suspense>

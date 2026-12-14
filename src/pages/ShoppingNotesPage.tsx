@@ -17,7 +17,6 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useOutletContext } from "react-router-dom";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { ShoppingNoteFormModal } from "../components/ShoppingNote/ShoppingNoteFormModal";
 import { ShoppingNoteQuickCreateModal } from "../components/ShoppingNote/ShoppingNoteQuickCreateModal";
@@ -27,6 +26,7 @@ import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import { formatIDR } from "../utils/format";
 import { SHOPPING_NOTE_CATEGORIES, SHOPPING_NOTE_UNITS } from "../utils/constants";
 import type { Customer } from "../types";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import {
   createShoppingNote,
   createShoppingNotes,
@@ -51,12 +51,11 @@ const PAGE_SIZE = 50;
 const FILTERS: ShoppingNoteFilter[] = ["Semua", "Belum", "Selesai"];
 const ACTIVE_FILTERS: ShoppingNoteActiveFilter[] = ["Aktif", "Nonaktif"];
 const SHOPPING_NOTE_NAME_COLLATOR = new Intl.Collator("id-ID", { numeric: true, sensitivity: "base" });
-type Toast = (message: string, type: "success" | "error" | "info" | "warning") => void;
 type EditingCell = { noteId: string; field: ShoppingNoteEditableField };
 type ShoppingNoteCustomerGroup = { key: string; customerName: string; notes: ShoppingNote[] };
 
 export function ShoppingNotesPage() {
-  const { showToast } = useOutletContext<{ showToast: Toast }>();
+  const { showToast } = useAdminOutlet();
   const [filter, setFilter] = useState<ShoppingNoteFilter>("Semua");
   const [activeFilter, setActiveFilter] = useState<ShoppingNoteActiveFilter>("Aktif");
   const [searchInput, setSearchInput] = useState("");

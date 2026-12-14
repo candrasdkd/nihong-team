@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useSettings } from "../context/settingsContext";
 import { Customer, ExtendedOrder } from "../types";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
@@ -33,6 +33,7 @@ import { MiniStatCard } from "../components/Order/OrderBadges";
 import { ImagePreview } from "../components/Order/ImagePreview";
 import { MobileOrderCard } from "../components/Order/MobileOrderCard";
 import { ExpandableOrderRow } from "../components/Order/ExpandableOrderRow";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { OrderDetailModal } from "../components/Order/OrderDetailModal";
 
 // ===== MAIN PAGE COMPONENT =====
@@ -45,7 +46,7 @@ export function OrdersPage({
   formTrigger?: number;
   onFormTriggerConsumed?: () => void;
 }) {
-  const { showToast: toast } = useOutletContext<{ showToast: (msg: string, type?: "success" | "error" | "info" | "warning") => void }>();
+  const { showToast: toast } = useAdminOutlet();
   const { unitPrice } = useSettings();
   const {
     q,

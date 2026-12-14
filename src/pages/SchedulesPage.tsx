@@ -1,7 +1,6 @@
 import React from "react";
 import { AnimatePresence } from "framer-motion";
 import { Calendar, Plus, Search, CheckCircle2, Pencil, Trash2, Plane, User } from "lucide-react";
-import { useOutletContext } from "react-router-dom";
 import { useSchedules } from "../hooks/useSchedules";
 import { ScheduleFormModal } from "../components/Schedule/ScheduleFormModal";
 import { Button } from "../components/ui/Button";
@@ -11,6 +10,7 @@ import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import { FlagID, FlagJP } from "../components/ui/Flags";
 import { formatIDR } from "../utils/format";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { StatusBadge } from "../components/Schedule/StatusBadge";
 
 const formatDate = (d: string) => {
@@ -65,7 +65,7 @@ const TableSkeleton = () => (
 );
 
 export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { formTrigger?: number; onFormTriggerConsumed?: () => void }) {
-  const { showToast } = useOutletContext<{ showToast: (msg: string, type: "success" | "error" | "info" | "warning") => void }>();
+  const { showToast } = useAdminOutlet();
   const {
     jastipers,
     loading,

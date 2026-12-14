@@ -3,13 +3,14 @@ import { motion } from "framer-motion";
 import {
   ShoppingBag, Plus, Search, Package, Weight, ChevronRight, AlertCircle,
 } from "lucide-react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { usePreOrders } from "../hooks/usePreOrders";
 import { PreOrderFormModal } from "../components/PreOrder/PreOrderFormModal";
 import { Button } from "../components/ui/Button";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import { capacityBalanceLabel } from "../utils/bookingWarnings";
 import { DepartureSchedule } from "../types";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { PreOrderDetailPage } from "./PreOrderDetailPage";
 
 function parseHighlightDate(dateStr?: string) {
@@ -45,7 +46,7 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
   const scheduleIdParam = searchParams.get("scheduleId");
   const qParam = searchParams.get("q");
 
-  const { showToast } = useOutletContext<{ showToast: (msg: string, type: "success" | "error" | "info" | "warning") => void }>();
+  const { showToast } = useAdminOutlet();
   const {
     preOrders,
     schedules,

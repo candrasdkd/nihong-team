@@ -13,7 +13,6 @@ import {
   ClipboardList,
   RotateCcw,
 } from "lucide-react";
-import { useOutletContext } from "react-router-dom";
 import { useNihongStoreInbox, InboxSortOption } from "../hooks/useNihongStoreInbox";
 import { NihongStoreOrderCard } from "../components/NihongStore/NihongStoreOrderCard";
 import { AssignScheduleModal } from "../components/NihongStore/AssignScheduleModal";
@@ -24,6 +23,7 @@ import { NihongStoreOrderDetailModal } from "../components/NihongStore/NihongSto
 import { ConnectStoreAuthModal } from "../components/NihongStore/ConnectStoreAuthModal";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { Button } from "../components/ui/Button";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 
 const PAYMENT_FILTER_OPTIONS = [
@@ -51,12 +51,7 @@ const SORT_OPTIONS: Array<{ id: InboxSortOption; label: string }> = [
 ];
 
 export function InboxPage() {
-  const { showToast } = useOutletContext<{
-    showToast: (
-      msg: string,
-      type: "success" | "error" | "info" | "warning"
-    ) => void;
-  }>();
+  const { showToast } = useAdminOutlet();
 
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
