@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import { usePreOrders } from "../hooks/usePreOrders";
 import { PreOrderFormModal } from "../components/PreOrder/PreOrderFormModal";
 import { Button } from "../components/ui/Button";
+import { FAB_COLOR_CLASS } from "../utils/constants";
 import { capacityBalanceLabel } from "../utils/bookingWarnings";
 import { DepartureSchedule } from "../types";
 import { useAdminOutlet } from "../hooks/useAdminOutlet";
@@ -433,7 +434,13 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
         )}
       </div>
 
-      {/* Tombol tambah versi ponsel ada di menu + oranye (BottomTabBar), tidak diduplikasi di halaman. */}
+      {/* Mobile FAB */}
+      <button
+        onClick={() => { setEditing(null); setShowForm(true); }}
+        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
+      >
+        <Plus className="w-6 h-6 stroke-[3]" />
+      </button>
 
       {/* Form Modal (for list view — no pre-selected schedule) */}
       {showForm && (

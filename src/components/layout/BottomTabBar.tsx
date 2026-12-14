@@ -8,14 +8,18 @@ import {
   Home,
   Inbox,
   MessageCircle,
-  Plus,
+  LayoutGrid,
   ShoppingBag,
   ShoppingBasket,
   UserRound,
   Users,
   Wallet,
+  X,
 } from "lucide-react";
 import { TabId } from "../../types";
+
+// Tombol oranye di tengah hanya membuka menu halaman. Menambah data lewat tombol +
+// di masing-masing halaman (Pesanan, Booking, Jadwal, Kas), supaya tidak dobel.
 import { PricingSettingsModal } from "../Order/PricingSettingsModal";
 
 const LEFT_TABS: { id: TabId; label: string; Icon: ElementType }[] = [
@@ -27,13 +31,6 @@ const RIGHT_TABS: { id: TabId; label: string; Icon: ElementType }[] = [
   { id: "preorders", label: "Booking", Icon: ShoppingBag },
   { id: "cash", label: "Kas", Icon: Wallet },
 ];
-
-interface BottomTabBarProps {
-  onAddOrder?: () => void;
-  onAddBooking?: () => void;
-  onAddTransaction?: () => void;
-  onAddSchedule?: () => void;
-}
 
 function TabButton({
   id,
@@ -75,12 +72,7 @@ function TabButton({
   );
 }
 
-export function BottomTabBar({
-  onAddOrder,
-  onAddBooking,
-  onAddTransaction,
-  onAddSchedule,
-}: BottomTabBarProps) {
+export function BottomTabBar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [fabOpen, setFabOpen] = useState(false);
@@ -96,53 +88,6 @@ export function BottomTabBar({
     setFabOpen(false);
     navigate(tab === "home" ? "/" : `/${tab}`);
   };
-
-  const actions = [
-    {
-      id: "booking",
-      label: "Booking",
-      Icon: ShoppingBag,
-      tone: "bg-rose-500",
-      onClick: () => {
-        setFabOpen(false);
-        navigate("/preorders");
-        onAddBooking?.();
-      },
-    },
-    {
-      id: "schedule",
-      label: "Jadwal",
-      Icon: Calendar,
-      tone: "bg-amber-500",
-      onClick: () => {
-        setFabOpen(false);
-        navigate("/schedules");
-        onAddSchedule?.();
-      },
-    },
-    {
-      id: "order",
-      label: "Pesanan",
-      Icon: ClipboardList,
-      tone: "bg-brand-navyLight",
-      onClick: () => {
-        setFabOpen(false);
-        navigate("/orders");
-        onAddOrder?.();
-      },
-    },
-    {
-      id: "cash",
-      label: "Kas",
-      Icon: Wallet,
-      tone: "bg-emerald-600",
-      onClick: () => {
-        setFabOpen(false);
-        navigate("/cash");
-        onAddTransaction?.();
-      },
-    },
-  ];
 
   const menuLinks = [
     { id: "inbox", label: "Inbox", Icon: Inbox, tone: "bg-orange-50 text-brand-orange", onClick: () => setTab("inbox") },
@@ -179,7 +124,7 @@ export function BottomTabBar({
         {fabOpen && (
           <motion.button
             type="button"
-            aria-label="Tutup menu aksi"
+            aria-label="Tutup menu"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -214,33 +159,11 @@ export function BottomTabBar({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 12, scale: 0.94 }}
                     transition={{ duration: 0.18 }}
-                    className="w-[296px] max-w-[calc(100vw-24px)] rounded-2xl border border-white/70 bg-white/95 p-3 shadow-[0_24px_60px_rgba(7,27,51,0.25)] backdrop-blur-xl space-y-3"
+                    className="w-[296px] max-w-[calc(100vw-24px)] rounded-2xl border border-white/70 bg-white/95 p-3 shadow-[0_24px_60px_rgba(7,27,51,0.25)] backdrop-blur-xl"
                   >
                     <div>
                       <p className="px-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                        Buat Baru
-                      </p>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {actions.map((action) => (
-                          <button
-                            key={action.id}
-                            onClick={action.onClick}
-                            className="flex min-h-[46px] items-center gap-2 rounded-xl px-2 text-left text-xs font-bold text-brand-navyDark transition-colors hover:bg-slate-50 active:scale-[0.98]"
-                          >
-                            <span
-                              className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] text-white shadow-sm ${action.tone}`}
-                            >
-                              <action.Icon size={15} />
-                            </span>
-                            {action.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="border-t border-slate-100 pt-2.5">
-                      <p className="px-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                        Menu Lainnya
+                        Menu
                       </p>
                       <div className="grid grid-cols-4 gap-1">
                         {menuLinks.map((item) => (
@@ -266,17 +189,19 @@ export function BottomTabBar({
 
             <motion.button
               type="button"
-              aria-label={fabOpen ? "Tutup menu aksi" : "Buat data baru"}
+              aria-label={fabOpen ? "Tutup menu" : "Buka menu"}
               aria-expanded={fabOpen}
               onClick={() => setFabOpen((open) => !open)}
               whileTap={{ scale: 0.9 }}
               className="grid h-[52px] w-[52px] -translate-y-[16px] place-items-center rounded-[16px] border-[4px] border-surface-base bg-brand-orange text-white shadow-[0_14px_28px_rgba(242,101,34,0.36)]"
             >
               <motion.span
-                animate={{ rotate: fabOpen ? 45 : 0 }}
+                key={fabOpen ? "close" : "menu"}
+                initial={{ rotate: -90, opacity: 0 }}
+                animate={{ rotate: 0, opacity: 1 }}
                 transition={{ type: "spring", stiffness: 420, damping: 28 }}
               >
-                <Plus size={25} strokeWidth={2.6} />
+                {fabOpen ? <X size={24} strokeWidth={2.6} /> : <LayoutGrid size={22} strokeWidth={2.4} />}
               </motion.span>
             </motion.button>
           </div>

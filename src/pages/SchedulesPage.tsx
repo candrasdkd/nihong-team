@@ -7,6 +7,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
+import { FAB_COLOR_CLASS } from "../utils/constants";
 import { FlagID, FlagJP } from "../components/ui/Flags";
 import { formatIDR } from "../utils/format";
 import { useAdminOutlet } from "../hooks/useAdminOutlet";
@@ -360,7 +361,16 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
         )}
       </div>
 
-      {/* Tombol tambah versi ponsel ada di menu + oranye (BottomTabBar), tidak diduplikasi di halaman. */}
+      {/* Mobile FAB */}
+      <button
+        onClick={() => {
+          setEditing(null);
+          setShowForm(true);
+        }}
+        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
+      >
+        <Plus className="w-6 h-6 stroke-[3]" />
+      </button>
 
       {showForm && (
         <ScheduleFormModal

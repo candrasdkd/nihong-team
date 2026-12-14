@@ -249,20 +249,7 @@ function AppShell() {
       </div>
 
       {/* NAVBAR MOBILE */}
-      <BottomTabBar
-        onAddOrder={() => {
-          setOrderFormTrigger((p) => p + 1);
-        }}
-        onAddBooking={() => {
-          setPreorderFormTrigger((p) => p + 1);
-        }}
-        onAddTransaction={() => {
-          setLedgerFormTrigger((p) => p + 1);
-        }}
-        onAddSchedule={() => {
-          setScheduleFormTrigger((p) => p + 1);
-        }}
-      />
+      <BottomTabBar />
 
       {/* MODAL LOGOUT */}
       <AnimatePresence>

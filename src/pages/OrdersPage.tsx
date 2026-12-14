@@ -9,7 +9,7 @@ import { OrderFormModal } from "../components/Order/OrderFormModal";
 import { InvoiceModal } from "../components/Order/InvoiceModal";
 import { buildUnpaidRecap, resolveOrderCustomer } from "../utils/orders";
 import { useOrders } from "../hooks/useOrders";
-import { ORDER_STATUSES } from "../utils/constants";
+import { ORDER_STATUSES, FAB_COLOR_CLASS } from "../utils/constants";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   MessageCircle,
@@ -728,7 +728,16 @@ export function OrdersPage({
         )}
       </AnimatePresence>
 
-      {/* Tombol tambah versi ponsel ada di menu + oranye (BottomTabBar), tidak diduplikasi di halaman. */}
+      {/* Mobile FAB (Create Order) */}
+      <button
+        onClick={() => {
+          setEditing(null);
+          setShowForm(true);
+        }}
+        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
+      >
+        <Plus className="w-6 h-6 stroke-[3]" />
+      </button>
 
       {/* Floating Share Rekap Admin Button */}
       <AnimatePresence>
