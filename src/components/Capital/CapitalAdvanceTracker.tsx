@@ -68,7 +68,7 @@ export function CapitalAdvanceTracker({
             <div className="p-4">
               {loading ? (
                 <div className="py-5 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                  <span className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-brand-navyLight border-t-transparent rounded-full animate-spin" />
                   <span>Memuat modal belanja...</span>
                 </div>
               ) : (

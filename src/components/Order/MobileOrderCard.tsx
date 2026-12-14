@@ -219,7 +219,7 @@ export function MobileOrderCard({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">DP Masuk</span>
-                  <span className="text-[11px] font-bold text-indigo-700 tabular-nums">
+                  <span className="text-[11px] font-bold text-brand-navy tabular-nums">
                     {payment.dp > 0 ? formatCurrency(payment.dp, d.currency) : "Belum dicatat"}
                   </span>
                 </div>

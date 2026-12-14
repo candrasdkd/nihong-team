@@ -28,7 +28,7 @@ export function BookingProductShare({ bookingId }: { bookingId: string }) {
     finally { setBusy(false); }
   }
 
-  return <section className="mx-5 mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-2">
+  return <section className="mx-5 mt-3 rounded-xl border border-brand-navy/10 bg-brand-mist/60 p-3 space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="text-sm font-bold text-brand-navy">Produk untuk customer</div>
       {!url && <Button variant="outline" onClick={prepare} isLoading={busy}><Link2 size={16} />Bagikan produk</Button>}

@@ -50,19 +50,10 @@ const IconWhatsApp = (props: React.SVGProps<SVGSVGElement>) => (
 // ─── Sub-komponen ─────────────────────────────────────────────
 const Avatar = ({ name, size = "md" }: { name: string; size?: "sm" | "md" }) => {
   const initial = name ? name.trim().charAt(0).toUpperCase() : "?";
-  const charCode = initial.charCodeAt(0) || 0;
-  const gradients = [
-    "from-indigo-500 to-purple-600 shadow-indigo-100",
-    "from-blue-500 to-indigo-600 shadow-blue-100",
-    "from-emerald-500 to-teal-600 shadow-emerald-100",
-    "from-violet-500 to-fuchsia-600 shadow-violet-100",
-    "from-amber-500 to-orange-600 shadow-amber-100",
-    "from-rose-500 to-pink-600 shadow-rose-100",
-  ];
-  const gradient = gradients[charCode % gradients.length];
   const sizeClasses = size === "sm" ? "w-9 h-9 rounded-lg text-sm" : "w-10 h-10 rounded-xl text-base";
+  // Inisial netral (sama dengan avatar pesanan dan dashboard); warna acak per huruf tidak bermakna.
   return (
-    <div className={`${sizeClasses} bg-gradient-to-br ${gradient} flex items-center justify-center font-black text-white shrink-0 shadow-sm border border-white/20 select-none`}>
+    <div className={`${sizeClasses} bg-brand-mist flex items-center justify-center font-black text-brand-navy shrink-0 select-none`}>
       {initial}
     </div>
   );
@@ -527,7 +518,7 @@ export function CustomersPage() {
                             size="icon"
                             variant="ghost"
                             onClick={() => openEditForm(c)}
-                            className="w-9 h-9 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-100 transition-all duration-200 active:scale-95"
+                            className="w-9 h-9 rounded-xl text-slate-500 hover:text-brand-navy hover:bg-brand-mist border border-transparent hover:border-brand-navy/10 transition-all duration-200 active:scale-95"
                             title="Edit Data"
                           >
                             <Pencil className="w-4 h-4" />

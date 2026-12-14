@@ -120,7 +120,7 @@ export function InstallPrompt() {
           exit={{ y: 100, opacity: 0 }}
           className="fixed bottom-20 left-4 right-4 z-[100] md:bottom-6 md:right-6 md:left-auto md:w-80"
         >
-          <div className="bg-indigo-600 dark:bg-indigo-500 rounded-2xl p-4 shadow-2xl border border-indigo-400/30 text-white relative overflow-hidden group">
+          <div className="bg-brand-navy dark:bg-brand-navyLight rounded-2xl p-4 shadow-2xl border border-brand-navyLight/24 text-white relative overflow-hidden group">
             {/* Background Accent */}
             <div className="absolute top-0 right-0 -mr-8 -mt-8 w-24 h-24 bg-white/10 rounded-full blur-2xl group-hover:bg-white/20 transition-all duration-500" />
 
@@ -131,7 +131,7 @@ export function InstallPrompt() {
 
               <div className="flex-1">
                 <h3 className="font-bold text-sm">Pasang Aplikasi NJ</h3>
-                <p className="text-[11px] text-indigo-100 mt-1 leading-relaxed">
+                <p className="text-[11px] text-brand-navy/10 mt-1 leading-relaxed">
                   Pasang di HP Anda untuk akses lebih cepat dan pengalaman
                   terbaik!
                 </p>
@@ -139,14 +139,14 @@ export function InstallPrompt() {
                 <div className="mt-4 flex items-center gap-2">
                   <button
                     onClick={handleInstallClick}
-                    className="flex-1 bg-white text-indigo-600 px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/90 active:scale-95 transition-all"
+                    className="flex-1 bg-white text-brand-navy px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/90 active:scale-95 transition-all"
                   >
                     <Download className="w-3 h-3" />
                     INSTALL SEKARANG
                   </button>
                   <button
                     onClick={() => setShowPrompt(false)}
-                    className="p-2 text-indigo-200 hover:text-white transition-colors"
+                    className="p-2 text-brand-navy/20 hover:text-white transition-colors"
                     aria-label="Close"
                   >
                     <X className="w-4 h-4" />

@@ -164,10 +164,10 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
           <button
             disabled={syncingSummary}
             onClick={handleRecalculate}
-            className="p-1 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50 flex items-center justify-center"
+            className="p-1 text-slate-400 hover:text-brand-navy rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50 flex items-center justify-center"
             title="Sinkronisasi Saldo"
           >
-            <RotateCw className={`w-3.5 h-3.5 ${syncingSummary ? "animate-spin text-indigo-500" : ""}`} />
+            <RotateCw className={`w-3.5 h-3.5 ${syncingSummary ? "animate-spin text-brand-navyLight" : ""}`} />
           </button>
         }
         action={
@@ -178,7 +178,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
               disabled={loading || !!error}
               className="hidden sm:flex items-center gap-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm h-10 text-xs font-semibold"
             >
-              <Share2 className="w-4 h-4 text-indigo-600" />
+              <Share2 className="w-4 h-4 text-brand-navy" />
               <span>Bagikan Laporan</span>
             </Button>
             <Button
@@ -229,9 +229,9 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             <Button
               variant="outline"
               onClick={() => setShowCharts(!showCharts)}
-              className={`hidden sm:flex items-center gap-2 h-11 border-slate-200 text-slate-700 bg-white hover:bg-slate-50 ${showCharts ? "bg-indigo-50 border-indigo-200 text-indigo-600" : ""}`}
+              className={`hidden sm:flex items-center gap-2 h-11 border-slate-200 text-slate-700 bg-white hover:bg-slate-50 ${showCharts ? "bg-brand-mist border-brand-navy/20 text-brand-navy" : ""}`}
             >
-              <BarChart3 className="w-4 h-4 text-indigo-500" />
+              <BarChart3 className="w-4 h-4 text-brand-navyLight" />
               <span>{showCharts ? "Sembunyikan Grafik" : "Tampilkan Grafik"}</span>
             </Button>
 
@@ -252,7 +252,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                 </>
               ) : (
                 <>
-                  <FileText className="w-4 h-4 text-indigo-500" />
+                  <FileText className="w-4 h-4 text-brand-navyLight" />
                   <span>Ringkasan</span>
                 </>
               )}
@@ -268,14 +268,14 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             <Button
               variant="outline"
               onClick={() => setShowFilter(true)}
-              className={`flex-1 sm:flex-none relative h-11 border-slate-200 ${filterCount > 0 ? "border-indigo-500 text-indigo-600 bg-indigo-50" : ""}`}
+              className={`flex-1 sm:flex-none relative h-11 border-slate-200 ${filterCount > 0 ? "border-brand-navyLight text-brand-navy bg-brand-mist" : ""}`}
             >
               <Filter className="w-4 h-4 mr-2" />
               <span>Filter</span>
               {filterCount > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-indigo-500 items-center justify-center text-[8px] text-white font-bold">{filterCount}</span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-navyLight/80 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-brand-navyLight items-center justify-center text-[8px] text-white font-bold">{filterCount}</span>
                 </span>
               )}
             </Button>
@@ -397,7 +397,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                   <th scope="col" className="px-4 py-3.5 text-left w-10">
                     <input
                       type="checkbox"
-                      className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navyLight cursor-pointer"
                       checked={selectedCount === filtered.length && filtered.length > 0}
                       onChange={toggleSelectAll}
                       disabled={loading}
@@ -441,12 +441,12 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                         return (
                           <tr
                             key={r.id}
-                            className={`group hover:bg-slate-50/40 transition-colors ${isSelected ? "bg-indigo-50/30 hover:bg-indigo-50/40" : ""}`}
+                            className={`group hover:bg-slate-50/40 transition-colors ${isSelected ? "bg-brand-mist/30 hover:bg-brand-mist/40" : ""}`}
                           >
                             <td className="px-4 py-4">
                               <input
                                 type="checkbox"
-                                className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                className="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navyLight cursor-pointer"
                                 checked={isSelected}
                                 onChange={() => toggleSelect(r.id)}
                               />
@@ -489,7 +489,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                                   onClick={() =>
                                     setShowForm({ open: true, editing: r })
                                   }
-                                  className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                                  className="p-1.5 text-slate-400 hover:text-brand-navy hover:bg-brand-mist rounded-lg transition-all"
                                   title="Edit"
                                 >
                                   <Pencil className="w-4 h-4" />
@@ -541,12 +541,12 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                         return (
                           <div
                             key={r.id}
-                            className={`p-4 active:bg-slate-50 transition-colors flex items-center gap-3 ${isSelected ? "bg-indigo-50/40" : ""}`}
+                            className={`p-4 active:bg-slate-50 transition-colors flex items-center gap-3 ${isSelected ? "bg-brand-mist/40" : ""}`}
                           >
                             <div className="pt-0.5">
                               <input
                                 type="checkbox"
-                                className="w-5 h-5 rounded-md border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                className="w-5 h-5 rounded-md border-slate-300 text-brand-navy focus:ring-brand-navyLight cursor-pointer"
                                 checked={isSelected}
                                 onChange={() => toggleSelect(r.id)}
                               />
@@ -692,7 +692,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
           className="sm:hidden fixed bottom-52 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
           title="Bagikan Laporan"
         >
-          <Share2 className="w-5 h-5 text-indigo-600" />
+          <Share2 className="w-5 h-5 text-brand-navy" />
         </button>
       )}
 
@@ -729,7 +729,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             >
               <div className="bg-slate-900/95 backdrop-blur-lg text-white rounded-2xl shadow-2xl border border-slate-800/80 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="bg-indigo-500 text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
+                  <div className="bg-brand-navyLight text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
                     {selectedCount}
                   </div>
                   <div>

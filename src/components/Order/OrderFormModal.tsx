@@ -148,9 +148,9 @@ export function OrderFormModal({
   };
 
   const getInputClass = () => {
-    const borderStyle = "border-slate-200 hover:border-slate-350 focus:border-indigo-500";
+    const borderStyle = "border-slate-200 hover:border-slate-350 focus:border-brand-navyLight";
     const backgroundStyle = "bg-white text-slate-800 shadow-2xs";
-    const focusStyle = "focus:ring-4 focus:ring-indigo-500/10 focus:outline-hidden";
+    const focusStyle = "focus:ring-4 focus:ring-brand-navyLight/10 focus:outline-hidden";
 
     return `w-full rounded-xl transition-all duration-300 py-2.5 px-3 border text-sm ${borderStyle} ${backgroundStyle} ${focusStyle}`;
   };
@@ -762,14 +762,14 @@ export function OrderFormModal({
                       status === "Selesai"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200/60"
                         : status === "DP Terbayar"
-                        ? "bg-indigo-50 text-indigo-700 border-indigo-200/60"
+                        ? "bg-brand-mist text-brand-navy border-brand-navy/12"
                         : "bg-amber-50 text-amber-700 border-amber-200/60"
                     }`}>
                       <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
                         status === "Selesai"
                           ? "bg-emerald-500"
                           : status === "DP Terbayar"
-                          ? "bg-indigo-500"
+                          ? "bg-brand-navyLight"
                           : "bg-amber-500 animate-pulse"
                       }`}></span>
                       {status === "Belum Membayar" ? "Belum Bayar" : status}
@@ -835,7 +835,7 @@ export function OrderFormModal({
                           placeholder="0.0"
                           className={`${getInputClass()} pr-20`}
                         />
-                        <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] bg-gradient-to-r from-blue-50 to-indigo-50 text-indigo-700 px-2 py-0.5 rounded-lg font-bold border border-indigo-100 flex items-center gap-1 shadow-sm select-none">
+                        <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] bg-gradient-to-r from-blue-50 to-brand-mist text-brand-navy px-2 py-0.5 rounded-lg font-bold border border-brand-navy/10 flex items-center gap-1 shadow-sm select-none">
                           <Scale size={9} /> Dibulatkan: {ceilKg} kg
                         </div>
                       </div>
@@ -850,7 +850,7 @@ export function OrderFormModal({
                         onClick={() => handleRouteChange("INDO - JEPANG")}
                         className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                           routeOption === "INDO - JEPANG"
-                            ? "bg-white text-indigo-600 shadow-sm border border-indigo-150/60"
+                            ? "bg-white text-brand-navy shadow-sm border border-brand-navy/6"
                             : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
                         }`}
                       >
@@ -861,7 +861,7 @@ export function OrderFormModal({
                         onClick={() => handleRouteChange("JEPANG - INDO")}
                         className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                           routeOption === "JEPANG - INDO"
-                            ? "bg-white text-indigo-600 shadow-sm border border-indigo-150/60"
+                            ? "bg-white text-brand-navy shadow-sm border border-brand-navy/6"
                             : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
                         }`}
                       >
@@ -872,7 +872,7 @@ export function OrderFormModal({
                         onClick={() => handleRouteChange("Lainnya")}
                         className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                           routeOption === "Lainnya"
-                        ? "bg-white text-indigo-600 shadow-sm border border-indigo-150/60"
+                        ? "bg-white text-brand-navy shadow-sm border border-brand-navy/6"
                         : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
                     }`}
                   >

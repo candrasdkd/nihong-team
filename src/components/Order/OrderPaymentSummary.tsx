@@ -34,7 +34,7 @@ export function OrderPaymentSummary({ order, total, currency, compact = false, c
         {payment.dp > 0 && (
           <>
             <dt className="whitespace-nowrap text-left text-slate-500">DP</dt>
-            <dd className="whitespace-nowrap text-right font-medium text-indigo-700">{formatCurrency(payment.dp, currency)}</dd>
+            <dd className="whitespace-nowrap text-right font-medium text-brand-navy">{formatCurrency(payment.dp, currency)}</dd>
           </>
         )}
         {!complete && (
@@ -48,7 +48,7 @@ export function OrderPaymentSummary({ order, total, currency, compact = false, c
   }
 
   const records = [
-    { label: "DP terbayar", amount: payment.dp, date: order.dpTanggal, method: order.dpMetode, note: order.dpCatatan, color: "text-indigo-700", background: "bg-indigo-50" },
+    { label: "DP terbayar", amount: payment.dp, date: order.dpTanggal, method: order.dpMetode, note: order.dpCatatan, color: "text-brand-navy", background: "bg-brand-mist" },
     { label: "Pelunasan", amount: payment.settlement, date: order.pelunasanTanggal, method: order.pelunasanMetode, note: order.pelunasanCatatan, color: "text-emerald-700", background: "bg-emerald-50" },
   ];
 
@@ -57,7 +57,7 @@ export function OrderPaymentSummary({ order, total, currency, compact = false, c
       <div className="space-y-3 bg-brand-navy p-4 text-white">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm font-medium text-slate-300">Ringkasan pembayaran</span>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${complete ? "bg-emerald-400/15 text-emerald-200" : payment.paid > 0 || order.status === "DP Terbayar" ? "bg-indigo-400/20 text-indigo-100" : "bg-amber-400/15 text-amber-200"}`}>
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${complete ? "bg-emerald-400/15 text-emerald-200" : payment.paid > 0 || order.status === "DP Terbayar" ? "bg-brand-navyLight/16 text-brand-navy/10" : "bg-amber-400/15 text-amber-200"}`}>
             {complete ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}
             {complete ? "Lunas" : order.status || "Belum Membayar"}
           </span>

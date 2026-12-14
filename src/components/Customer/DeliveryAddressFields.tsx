@@ -9,7 +9,7 @@ import { Input } from "../ui/Input";
 import { TextArea } from "../ui/TextArea";
 
 const labelClass = "mb-1.5 block text-[11px] font-extrabold uppercase tracking-wide text-slate-500";
-const inputClass = "rounded-xl border-slate-200 bg-white focus:border-indigo-400 focus:ring-indigo-400/20";
+const inputClass = "rounded-xl border-slate-200 bg-white focus:border-brand-navyLight/80 focus:ring-brand-navyLight/16";
 
 function FieldLabel({
   children,
@@ -212,8 +212,8 @@ export function JapanDeliveryAddressFields({
                 key={option.value}
                 className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition ${
                   selected
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-900 ring-2 ring-indigo-500/15"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40"
+                    ? "border-brand-navyLight bg-brand-mist text-brand-navyDark ring-2 ring-brand-navyLight/15"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-brand-navy/30 hover:bg-brand-mist/40"
                 } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
               >
                 <input
@@ -223,7 +223,7 @@ export function JapanDeliveryAddressFields({
                   checked={selected}
                   onChange={() => setField("jamPenerimaPaket", option.value)}
                   required={required}
-                  className="h-4 w-4 shrink-0 accent-indigo-600"
+                  className="h-4 w-4 shrink-0 accent-brand-navy"
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-bold">{option.label}</span>

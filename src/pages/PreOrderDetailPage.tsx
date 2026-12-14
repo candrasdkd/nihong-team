@@ -556,7 +556,7 @@ export function PreOrderDetailPage({
                                     <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/90 p-0.5 shadow-sm">
                                       <button
                                         onClick={() => handleDeliveryAddressShare(po, "copy")}
-                                        className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors`}
+                                        className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-brand-navy hover:bg-brand-mist transition-colors`}
                                         title="Salin link form alamat"
                                       >
                                         {deliveryLinkCopied === po.id
@@ -597,7 +597,7 @@ export function PreOrderDetailPage({
                                       <div className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/90 p-0.5 shadow-sm">
                                         <button
                                           onClick={() => handleDeliveryAddressShare(po, "copy")}
-                                          className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-indigo-600 hover:bg-indigo-50 transition-colors`}
+                                          className={`${isRotated ? "p-1" : "p-1.5"} rounded-md text-brand-navy hover:bg-brand-mist transition-colors`}
                                           title="Salin link form alamat"
                                         >
                                           {deliveryLinkCopied === po.id
@@ -779,7 +779,7 @@ export function PreOrderDetailPage({
                   </button>
                   <button
                     onClick={handleDeliveryAddressBatchPrint}
-                    className="flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-extrabold rounded-xl shadow-md transition-all active:scale-95"
+                    className="flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2 bg-brand-navyLight hover:bg-brand-navyLight/80 text-white text-[11px] font-extrabold rounded-xl shadow-md transition-all active:scale-95"
                     title="Cetak alamat booking yang dicentang"
                     aria-label="Cetak alamat booking yang dicentang"
                   >
@@ -818,11 +818,11 @@ export function PreOrderDetailPage({
               className="group fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-6 z-[60] flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-950 px-3 py-2.5 text-left text-white shadow-2xl shadow-slate-950/30 transition-all hover:-translate-y-0.5 hover:bg-slate-900 active:scale-95 sm:bottom-6"
               title="Cetak seluruh alamat batch ini dalam A4 dua kolom"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white shadow-lg shadow-indigo-500/25 transition-transform group-hover:scale-105">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-navyLight text-white shadow-lg shadow-brand-navyLight/25 transition-transform group-hover:scale-105">
                 <Printer size={19} strokeWidth={2.3} />
               </span>
               <span className="hidden min-w-0 pr-1 sm:block">
-                <span className="block text-[9px] font-black uppercase tracking-[0.16em] text-indigo-300">
+                <span className="block text-[9px] font-black uppercase tracking-[0.16em] text-brand-navy/30">
                   Batch Saat Ini
                 </span>
                 <span className="mt-0.5 block whitespace-nowrap text-xs font-extrabold">
@@ -863,11 +863,11 @@ export function PreOrderDetailPage({
                 className="pointer-events-auto absolute bottom-6 right-6 flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-white shadow-2xl transition-all hover:bg-slate-900 active:scale-95"
                 title={selectedIds.length ? "Cetak alamat booking yang dicentang" : "Cetak seluruh alamat batch ini"}
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-navyLight">
                   <Printer size={16} strokeWidth={2.4} />
                 </span>
                 <span className="text-left">
-                  <span className="block text-[8px] font-black uppercase tracking-wider text-indigo-300">
+                  <span className="block text-[8px] font-black uppercase tracking-wider text-brand-navy/30">
                     {selectedIds.length ? "Cetak Terpilih" : "Cetak Batch"}
                   </span>
                   <span className="block text-[10px] font-extrabold">{selectedIds.length || pos.length} Alamat</span>

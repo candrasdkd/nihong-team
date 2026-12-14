@@ -115,8 +115,8 @@ export function StatCard({
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-white/10 text-indigo-200">
-              <Wallet className="w-4.5 h-4.5 text-indigo-300" />
+            <div className="p-2 rounded-xl bg-white/10 text-brand-navy/20">
+              <Wallet className="w-4.5 h-4.5 text-brand-navy/30" />
             </div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">{label}</span>
           </div>

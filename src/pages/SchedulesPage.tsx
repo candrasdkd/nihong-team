@@ -224,7 +224,7 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                         ? "bg-gradient-to-r from-rose-500 to-red-600 shadow-[0_0_8px_rgba(239,68,68,0.3)]"
                         : percentage >= 75
                           ? "bg-gradient-to-r from-amber-500 to-orange-600 shadow-[0_0_8px_rgba(245,158,11,0.2)]"
-                          : "bg-gradient-to-r from-blue-500 to-indigo-600 shadow-[0_0_8px_rgba(59,130,246,0.2)]";
+                          : "bg-gradient-to-r from-blue-500 to-brand-navy shadow-[0_0_8px_rgba(59,130,246,0.2)]";
                       const isIDtoJP = sch.rute === "Indonesia → Jepang";
 
                       return (
@@ -234,7 +234,7 @@ export function SchedulesPage({ formTrigger = 0, onFormTriggerConsumed }: { form
                           </td>
                           <td className="px-3 sm:px-4 py-3 align-middle">
                             <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-blue-100/80 flex items-center justify-center text-blue-600 font-extrabold text-xs shadow-inner shrink-0">
+                              <div className="w-8 h-8 rounded-full bg-brand-mist flex items-center justify-center text-brand-navy font-extrabold text-xs shrink-0">
                                 {sch.namaJastiper ? sch.namaJastiper.charAt(0).toUpperCase() : <User size={12} />}
                               </div>
                               <div>

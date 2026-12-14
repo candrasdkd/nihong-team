@@ -224,7 +224,7 @@ export function ExpandableOrderRow({
           <div className="flex items-center justify-center gap-1 transition-all duration-200">
             <button
               onClick={onInvoice}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-brand-mist hover:text-brand-navy"
               title="Buat Invoice"
               aria-label={`Buat invoice ${order.namaPelanggan}`}
             >

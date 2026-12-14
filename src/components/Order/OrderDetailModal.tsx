@@ -128,7 +128,7 @@ export function OrderDetailModal({
           className="relative bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-2xl w-full overflow-hidden z-10 flex flex-col max-h-[90vh] sm:max-h-[85vh]"
         >
           {/* Top accent border */}
-          <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-500" />
+          <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 via-brand-navyLight to-emerald-500" />
 
           {/* Modal Header */}
           <div className="px-4 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between">
@@ -230,7 +230,7 @@ export function OrderDetailModal({
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Billing Card */}
-                <div className="bg-gradient-to-br from-slate-50 to-indigo-50/20 border border-slate-100 p-4 rounded-2xl shadow-xs flex items-center justify-between">
+                <div className="bg-gradient-to-br from-slate-50 to-brand-mist/20 border border-slate-100 p-4 rounded-2xl shadow-xs flex items-center justify-between">
                   <div>
                     <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-widest mb-0.5">
                       Total Tagihan Pelanggan
@@ -240,7 +240,7 @@ export function OrderDetailModal({
                       {formatCurrency(d.totalPembayaran, d.currency)}
                     </span>
                   </div>
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-brand-mist flex items-center justify-center text-brand-navyLight shrink-0">
                     <Wallet size={18} />
                   </div>
                 </div>
@@ -331,7 +331,7 @@ export function OrderDetailModal({
                     <button
                       key={idx}
                       onClick={() => onPreview(img)}
-                      className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50 hover:border-indigo-500/50 transition-colors shadow-sm group"
+                      className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50 hover:border-brand-navyLight/50 transition-colors shadow-sm group"
                     >
                       <img src={img} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="" />
                       <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -370,7 +370,7 @@ export function OrderDetailModal({
               
               <button
                 onClick={onInvoice}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
+                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-brand-mist hover:bg-brand-navy/10 text-brand-navy px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
               >
                 <FileText size={14} />
                 <span>Invoice</span>

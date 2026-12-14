@@ -34,8 +34,8 @@ export function StatusPill({ status, onClick, size = "md" }: { status: string; o
   let text = "Belum Bayar";
 
   if (isDp) {
-    badgeClass = "bg-indigo-50 text-indigo-700 border-indigo-200/80";
-    dotBg = "bg-indigo-500";
+    badgeClass = "bg-brand-mist text-brand-navy border-brand-navy/16";
+    dotBg = "bg-brand-navyLight";
     text = "DP Terbayar";
   } else if (isDone) {
     badgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200/80";
@@ -67,20 +67,12 @@ export function StatusPill({ status, onClick, size = "md" }: { status: string; o
 
 export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" }) {
   const initial = name ? name.charAt(0).toUpperCase() : "?";
-  const colors = [
-    "from-blue-600 to-indigo-700 text-white shadow-blue-500/20",
-    "from-indigo-600 to-purple-700 text-white shadow-indigo-500/20",
-    "from-purple-600 to-pink-700 text-white shadow-purple-500/20",
-    "from-sky-600 to-blue-700 text-white shadow-sky-500/20",
-  ];
-  const colorIndex = name ? name.length % colors.length : 0;
   const sizeClass = size === "sm"
     ? "h-7 w-7 rounded-lg text-[10px]"
     : "h-8 w-8 sm:h-9 sm:w-9 rounded-xl text-[11px] sm:text-xs";
+  // Inisial netral (sama dengan "Pesanan Terbaru" di dashboard); warna acak per nama tidak bermakna.
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center bg-gradient-to-br font-black shadow-xs border border-white/20 ${sizeClass} ${colors[colorIndex]}`}
-    >
+    <div className={`flex shrink-0 items-center justify-center bg-brand-mist font-black text-brand-navy ${sizeClass}`}>
       {initial}
     </div>
   );
@@ -104,7 +96,7 @@ export function MiniStatCard({ label, value, sub, icon: Icon, colorClass, index 
       transition={{ duration: 0.4, delay: index * 0.05 }}
       className="bg-white rounded-2xl p-4 border border-slate-100/90 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between group relative overflow-hidden"
     >
-      <div className="absolute top-0 left-0 w-full h-[3px] bg-slate-50 group-hover:bg-indigo-500/20 transition-all duration-350" />
+      <div className="absolute top-0 left-0 w-full h-[3px] bg-slate-50 group-hover:bg-brand-navyLight/20 transition-all duration-350" />
       <div>
         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">
           {label}

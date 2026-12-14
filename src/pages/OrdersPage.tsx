@@ -614,7 +614,7 @@ export function OrdersPage({
             >
               {loadingMore ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-slate-300 border-t-indigo-600 rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-slate-300 border-t-brand-navy rounded-full animate-spin" />
                   <span>Memuat...</span>
                 </>
               ) : (

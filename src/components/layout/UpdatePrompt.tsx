@@ -38,8 +38,8 @@ export default function UpdatePrompt() {
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4 animate-in fade-in">
             <div className="w-full max-w-sm bg-white p-4 rounded-2xl shadow-2xl flex flex-col items-center text-center animate-in zoom-in-95 duration-200 border border-slate-100 dark:bg-neutral-900 dark:border-neutral-800">
-                <div className="w-16 h-16 bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center rounded-2xl mb-5 shadow-inner">
-                    <RefreshCw size={28} className="text-indigo-600 dark:text-indigo-400 animate-spin" />
+                <div className="w-16 h-16 bg-brand-mist dark:bg-brand-navyDark/30 flex items-center justify-center rounded-2xl mb-5 shadow-inner">
+                    <RefreshCw size={28} className="text-brand-navy dark:text-brand-navyLight/80 animate-spin" />
                 </div>
                 <h3 className="font-extrabold text-xl text-slate-800 dark:text-neutral-100 mb-2">Memperbarui Aplikasi... 🚀</h3>
                 <p className="text-slate-500 dark:text-neutral-400 text-sm mb-4 leading-relaxed">
@@ -47,7 +47,7 @@ export default function UpdatePrompt() {
                 </p>
                 <button
                     onClick={() => updateServiceWorker(true)}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md shadow-indigo-200 dark:shadow-none active:scale-95 transition-all outline-none"
+                    className="w-full bg-brand-navy hover:bg-brand-navy text-white font-bold py-3.5 px-4 rounded-xl shadow-md shadow-brand-navy/20 dark:shadow-none active:scale-95 transition-all outline-none"
                 >
                     Muat Ulang
                 </button>
