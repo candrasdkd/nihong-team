@@ -12,10 +12,16 @@ const orderModalSource = await readFile(
   "utf8",
 );
 
-const ordersPageSource = await readFile(
-  new URL("../src/pages/OrdersPage.tsx", import.meta.url),
-  "utf8",
-);
+// Halaman pesanan dipecah ke beberapa komponen; gabungkan source-nya untuk cek wiring.
+const ordersPageSource = (
+  await Promise.all(
+    [
+      "../src/pages/OrdersPage.tsx",
+      "../src/components/Order/MobileOrderCard.tsx",
+      "../src/components/Order/ExpandableOrderRow.tsx",
+    ].map((path) => readFile(new URL(path, import.meta.url), "utf8")),
+  )
+).join("\n");
 
 test("WhatsApp templates page defines all categories and required templates", () => {
   // Categories

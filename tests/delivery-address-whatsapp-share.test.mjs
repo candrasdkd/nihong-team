@@ -6,6 +6,10 @@ const preOrderDetailPage = await readFile(
   new URL("../src/pages/PreOrderDetailPage.tsx", import.meta.url),
   "utf8",
 );
+const deliveryAddressStatusIcon = await readFile(
+  new URL("../src/components/PreOrder/DeliveryAddressStatusIcon.tsx", import.meta.url),
+  "utf8",
+);
 
 function deliveryAddressShareHandlerSource() {
   const start = preOrderDetailPage.indexOf("async function handleDeliveryAddressShare");
@@ -33,9 +37,9 @@ test("WhatsApp action is hidden without a customer phone and address status stay
     /const hasWhatsAppPhone = !!normalizeWhatsAppPhone\(customerPhone\)/,
   );
   assert.match(preOrderDetailPage, /hasWhatsAppPhone && \(/);
-  assert.match(preOrderDetailPage, /complete \? "Alamat terisi" : "Alamat belum lengkap"/);
-  assert.match(preOrderDetailPage, /function DeliveryAddressStatusIcon/);
-  assert.match(preOrderDetailPage, /className="sr-only">\{label\}/);
+  assert.match(deliveryAddressStatusIcon, /complete \? "Alamat terisi" : "Alamat belum lengkap"/);
+  assert.match(deliveryAddressStatusIcon, /function DeliveryAddressStatusIcon/);
+  assert.match(deliveryAddressStatusIcon, /className="sr-only">\{label\}/);
   assert.doesNotMatch(preOrderDetailPage, /Sudah dipindahkan/);
 });
 

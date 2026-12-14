@@ -8,6 +8,18 @@ const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind
 const mod = await import(`data:text/javascript,${encodeURIComponent(js)}`);
 const S = mod.DEFAULT_PRICING_STANDARDS;
 
+/** Source daftar pesanan: halaman + komponen baris/kartu yang dipecah darinya. */
+const readOrdersListUi = async () =>
+  (
+    await Promise.all(
+      [
+        "../src/pages/OrdersPage.tsx",
+        "../src/components/Order/MobileOrderCard.tsx",
+        "../src/components/Order/ExpandableOrderRow.tsx",
+      ].map((path) => readFile(new URL(path, import.meta.url), "utf8")),
+    )
+  ).join("\n");
+
 const base = {
   arah: "JEPANG - INDO",
   tarifMode: "standar",
@@ -124,8 +136,9 @@ test("pesanan tanpa harga ditandai cek harga", async () => {
   assert.equal(mod.needsPriceCheck({}), true);
   assert.equal(mod.needsPriceCheck({ hargaJastipMarkup: 0, hargaOngkirMarkup: 1000, totalPembayaran: 1000 }), false);
   const page = await readFile(new URL("../src/pages/OrdersPage.tsx", import.meta.url), "utf8");
+  const listUi = await readOrdersListUi();
   assert.match(page, /countOrdersNeedingPrice\(\)/);
-  assert.match(page, /<NeedsPriceBadge \/>/);
+  assert.match(listUi, /<NeedsPriceBadge \/>/);
 });
 
 test("menu membuka pengaturan tarif dan kurs standar", async () => {
@@ -175,7 +188,7 @@ test("booking pindah otomatis tetap Rp 0 jika tarif atau kurs tidak diketahui", 
 test("pindah otomatis memakai harga otomatis dan menandainya di daftar", async () => {
   const [svc, page] = await Promise.all([
     readFile(new URL("../src/services/preOrdersFirebase.ts", import.meta.url), "utf8"),
-    readFile(new URL("../src/pages/OrdersPage.tsx", import.meta.url), "utf8"),
+    readOrdersListUi(),
   ]);
   assert.match(svc, /auto = autoBookingPricing\(/);
   assert.match(svc, /totalPembayaran: auto\?\.result\.total \?\? 0/);
