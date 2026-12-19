@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { collection, limit, onSnapshot, orderBy, query, where, type Query } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import type { Customer, OrderDoc, PeriodType } from "../types";
+import type { OrderDoc, PeriodType } from "../types";
 import { dashboardDateKey, dashboardRange } from "../utils/dashboard";
 
 function useLiveQuery<T>(source: Query, label: string) {
@@ -34,9 +34,11 @@ export function useDashboardData(period: PeriodType) {
   const range = useMemo(() => dashboardRange(period, today), [period, today]);
   const periodQuery = useMemo(() => query(collection(db, "orders"), where("tanggal", ">=", range.from), where("tanggal", "<=", range.to), orderBy("tanggal", "asc")), [range.from, range.to]);
   const recentQuery = useMemo(() => query(collection(db, "orders"), orderBy("tanggal", "desc"), limit(8)), []);
-  const customerQuery = useMemo(() => query(collection(db, "customer")), []);
+  // Tagihan yang belum lunas tetap perlu ditindak walau tanggalnya di luar periode.
+  const activeQuery = useMemo(() => query(collection(db, "orders"), where("status", "in", ["Belum Membayar", "DP Terbayar"])), []);
   const orders = useLiveQuery<OrderDoc>(periodQuery, "ringkasan pesanan");
   const recent = useLiveQuery<OrderDoc>(recentQuery, "pesanan terbaru");
-  const customers = useLiveQuery<Customer>(customerQuery, "pelanggan");
-  return { range, orders, recent, customers, retry: () => { orders.retry(); recent.retry(); customers.retry(); } };
+  const active = useLiveQuery<OrderDoc>(activeQuery, "pesanan aktif");
+  // Jumlah pelanggan diambil dari daftar yang sudah dimuat kerangka aplikasi admin.
+  return { range, orders, recent, active, retry: () => { orders.retry(); recent.retry(); active.retry(); } };
 }

@@ -33,7 +33,7 @@ export function dashboardHarness({ orders = [], customers = [], now = '2026-09-1
   const snapshot = ref => {
     let selected = ref.path === 'customer' ? customers : rows;
     for (const c of ref.constraints || []) {
-      if (c.kind === 'where') selected = selected.filter(r => c.op === '>=' ? r[c.field] >= c.value : c.op === '<=' ? r[c.field] <= c.value : r[c.field] === c.value);
+      if (c.kind === 'where') selected = selected.filter(r => c.op === '>=' ? r[c.field] >= c.value : c.op === '<=' ? r[c.field] <= c.value : c.op === 'in' ? c.value.includes(r[c.field]) : r[c.field] === c.value);
       if (c.kind === 'order') selected = [...selected].sort((a,b) => String(a[c.field]).localeCompare(String(b[c.field])) * (c.dir === 'desc' ? -1 : 1));
       if (c.kind === 'limit') selected = selected.slice(0, c.count);
     }
@@ -93,7 +93,7 @@ export function dashboardHarness({ orders = [], customers = [], now = '2026-09-1
     let tree;
     for (let attempt = 0; attempt < 10; attempt++) {
       cursor = 0; dirty = false; pending = [];
-      tree = module.DashboardView({ activeOrders: rows.filter(r => r.status !== 'Selesai'), monthlySummaries, customers, unitPrice: 0, globalJastipYen: 0, userName: 'Test', onSeeAllOrders() {}, onRecalculate() {}, onOpenFeature() {} });
+      tree = module.DashboardView({ activeOrders: rows.filter(r => r.status !== 'Selesai'), monthlySummaries, customers, customerCount: customers.length, customersLoading: false, onToast() {}, unitPrice: 0, globalJastipYen: 0, userName: 'Test', onSeeAllOrders() {}, onRecalculate() {}, onOpenFeature() {} });
       pending.forEach(fn => fn());
       if (!dirty) return tree;
     }

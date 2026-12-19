@@ -51,8 +51,12 @@ import logo from "./assets/nihong.png";
 // Route wrapper components
 function DashboardRoute() {
   const navigate = useNavigate();
+  const { customers, customersLoading, showToast } = useAdminOutlet();
   return (
     <DashboardPage
+      customerCount={customers.length}
+      customersLoading={customersLoading}
+      onToast={showToast}
       onSeeAllOrders={() => navigate("/orders")}
       setActiveFeature={(feature) => navigate(`/${feature}`)}
       onRecalculateStats={recalculateAllStats}

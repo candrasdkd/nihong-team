@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { OrderStatus, PeriodType } from "../types";
 import { formatCurrency, formatIDR } from "../utils/format";
 import { compute } from "../utils/orderPricing";
-import { dashboardMoney, dashboardRangeLabel, summarizeDashboard } from "../utils/dashboard";
+import { dashboardMoney, dashboardRangeLabel, summarizeActiveOrders, summarizeDashboard } from "../utils/dashboard";
 import { useDashboardData } from "../hooks/useDashboardData";
 import { FlagID, FlagJP } from "../components/ui/Flags";
 import {
@@ -161,10 +161,14 @@ function StatusPills({
 }
 
 function DashboardView({
-  unitPrice, userName, onSeeAllOrders, onRecalculate, onOpenFeature,
+  unitPrice, userName, customerCount, customersLoading, onToast, onSeeAllOrders, onRecalculate, onOpenFeature,
 }: {
   unitPrice: number;
   userName: string;
+  /** Jumlah pelanggan dari daftar yang sudah dimuat kerangka aplikasi admin. */
+  customerCount: number;
+  customersLoading: boolean;
+  onToast: (message: string, type?: "success" | "error") => void;
   onSeeAllOrders: () => void;
   onRecalculate: () => Promise<void> | void;
   onOpenFeature: (feature: string) => void;
@@ -177,6 +181,9 @@ function DashboardView({
     () => summarizeDashboard(data.orders.rows, data.range),
     [data.orders.rows, data.range],
   );
+  const activeSummary = useMemo(() => summarizeActiveOrders(data.active.rows), [data.active.rows]);
+  const activeReady = !data.active.loading && !data.active.error;
+  const activeUnpaid = dashboardMoney(activeSummary.idr, activeSummary.jpy, activeSummary.hasIdr, activeSummary.hasJpy);
   const reportReady = !data.orders.loading && !data.orders.error;
   const reportPlaceholder = data.orders.loading ? "Memuat..." : "Data belum tersedia";
 
@@ -185,10 +192,12 @@ function DashboardView({
     try {
       await onRecalculate();
       data.retry();
-      alert("Statistik dashboard berhasil disinkronisasi ulang!");
+      // Angka di halaman ini dihitung langsung dari pesanan; yang dihitung ulang
+      // adalah ringkasan bulanan dan total belanja tiap pelanggan yang tersimpan.
+      onToast("Ringkasan bulanan dan total belanja pelanggan dihitung ulang.", "success");
     } catch (err) {
       console.error(err);
-      alert("Gagal melakukan sinkronisasi data.");
+      onToast(err instanceof Error && err.message ? err.message : "Gagal melakukan sinkronisasi data.", "error");
     } finally {
       setSyncing(false);
     }
@@ -202,7 +211,7 @@ function DashboardView({
 
   const KPI_CARDS = [
     {
-      label: "Total Transaksi",
+      label: "Total Omset",
       ...(reportReady ? dashboardMoney(kpi.revIdr, kpi.revJpy, kpi.hasIdr, kpi.hasJpy) : { value: "—", sub: reportPlaceholder }),
       icon: Wallet,
       tone: "navy" as const,
@@ -210,7 +219,7 @@ function DashboardView({
       fallbackSub: "Nilai akumulasi seluruh pesanan",
     },
     {
-      label: "Total Omset",
+      label: "Total Laba",
       ...(reportReady ? dashboardMoney(kpi.profIdr, kpi.profJpy, kpi.hasIdr, kpi.hasJpy) : { value: "—", sub: reportPlaceholder }),
       icon: CircleDollarSign,
       tone: "navy" as const,
@@ -219,18 +228,22 @@ function DashboardView({
     },
     {
       label: "Pesanan Aktif",
-      value: reportReady ? kpi.activeOrders : "—",
-      sub: reportReady ? "Periode terpilih" : reportPlaceholder,
+      value: activeReady ? activeSummary.count : "—",
+      sub: !activeReady
+        ? (data.active.loading ? "Memuat..." : "Data belum tersedia")
+        : activeSummary.hasIdr || activeSummary.hasJpy
+          ? `Semua periode · belum bayar ${activeUnpaid.value}${activeUnpaid.sub ? ` + ${activeUnpaid.sub}` : ""}`
+          : "Semua periode",
       icon: Activity,
       tone: "orange" as const,
       badge: "Perlu Tindakan",
-      live: reportReady && kpi.activeOrders > 0,
+      live: activeReady && activeSummary.count > 0,
       fallbackSub: "Belum lunas & DP",
     },
     {
       label: "Total Pelanggan",
-      value: data.customers.loading || data.customers.error ? "—" : data.customers.rows.length,
-      sub: data.customers.loading ? "Memuat pelanggan..." : data.customers.error ? "Data pelanggan belum tersedia" : reportReady ? `${kpi.totalOrders} total transaksi · periode terpilih` : reportPlaceholder,
+      value: customersLoading ? "—" : customerCount,
+      sub: customersLoading ? "Memuat pelanggan..." : reportReady ? `${kpi.totalOrders} total transaksi · periode terpilih` : reportPlaceholder,
       icon: Users,
       tone: "navy" as const,
       badge: "Database",
@@ -319,9 +332,9 @@ function DashboardView({
       <YenWatchCard />
 
       {/* Loading/error states never render a failed read as an empty database. */}
-      {(data.orders.error || data.customers.error || data.recent.error) && (
+      {(data.orders.error || data.active.error || data.recent.error) && (
         <div role="alert" className="rounded-card border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          {[data.orders.error, data.customers.error, data.recent.error].filter(Boolean).map(message => <p key={message}>{message}</p>)}
+          {[data.orders.error, data.active.error, data.recent.error].filter(Boolean).map(message => <p key={message}>{message}</p>)}
           <button onClick={data.retry} className="mt-2 min-h-[44px] rounded-input bg-white px-4 font-bold text-brand-navy">Coba lagi</button>
         </div>
       )}
@@ -521,8 +534,11 @@ function DashboardView({
 }
 
 export function DashboardPage({
-  onSeeAllOrders, setActiveFeature, onRecalculateStats,
+  customerCount, customersLoading, onToast, onSeeAllOrders, setActiveFeature, onRecalculateStats,
 }: {
+  customerCount: number;
+  customersLoading: boolean;
+  onToast: (message: string, type?: "success" | "error") => void;
   onSeeAllOrders: () => void;
   setActiveFeature: (v: string) => void;
   onRecalculateStats: () => Promise<void> | void;
@@ -535,6 +551,9 @@ export function DashboardPage({
       <DashboardView
         unitPrice={unitPrice}
         userName={user?.displayName || user?.email?.split("@")[0] || "Admin"}
+        customerCount={customerCount}
+        customersLoading={customersLoading}
+        onToast={onToast}
         onSeeAllOrders={onSeeAllOrders}
         onRecalculate={onRecalculateStats}
         onOpenFeature={setActiveFeature}

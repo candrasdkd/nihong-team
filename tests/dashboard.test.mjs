@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { dashboardHarness, nodes, textOf } from './helpers/dashboard-harness.mjs';
 
 const order = (id, tanggal, extra = {}) => ({ id, tanggal, namaPelanggan: id, namaBarang: 'Barang', status: 'Selesai', tipeNominal: 'IDR', hargaJastip: 0, hargaOngkir: 0, hargaJastipMarkup: 100, hargaOngkirMarkup: 0, ...extra });
-const card = (tree, label) => nodes(tree, n => n.type === 'StatCard' && (n.props.label === label || (label === 'Total Profit' && (n.props.label === 'Total Omset' || n.props.label === 'Total Profit'))))[0]?.props;
+const card = (tree, label) => nodes(tree, n => n.type === 'StatCard' && n.props.label === label)[0]?.props;
 async function loaded(h, period) { h.render(period); await new Promise(resolve=>setImmediate(resolve)); h.flush(); return h.render(); }
 
 test('30 days includes today and its preceding 29 dates, excludes older and future orders', async () => {
@@ -19,10 +19,11 @@ test('3 and 12 month windows include exactly their calendar months through today
  assert.match(card(await loaded(h,'12m'),'Total Pelanggan').sub,/4 total transaksi/);
 });
 
-test('status totals share the selected period and separate DP from unpaid', async () => {
+test('status totals share the selected period, but active orders count unpaid bills from every period', async () => {
  const h=dashboardHarness({orders:[order('outside','2025-01-01',{status:'Belum Membayar'}),order('unpaid','2026-09-01',{status:'Belum Membayar',hargaJastipMarkup:150000}),order('dp','2026-09-02',{status:'DP Terbayar'}),order('done','2026-09-03')]});
  const tree=await loaded(h,'30d');
- assert.equal(card(tree,'Pesanan Aktif').value,2);
+ assert.equal(card(tree,'Pesanan Aktif').value,3);
+ assert.match(card(tree,'Pesanan Aktif').sub,/Semua periode · belum bayar .*150\.100/);
  assert.match(textOf(tree),/DP Terbayar/);
  assert.match(textOf(tree),/33\s*% selesai/);
  assert.match(textOf(tree),/150\.000/);
@@ -30,7 +31,7 @@ test('status totals share the selected period and separate DP from unpaid', asyn
 
 test('profit card preserves a loss in IDR alongside positive profit in JPY', async () => {
  const h=dashboardHarness({orders:[order('idr','2026-09-01',{hargaJastip:200100}),order('jpy','2026-09-01',{tipeNominal:'JPY',hargaJastipMarkup:1000})]});
- const tree=await loaded(h,'30d');const value=card(tree,'Total Profit');
+ const tree=await loaded(h,'30d');const value=card(tree,'Total Laba');
  assert.match(value.value,/-.*200\.000/);
  assert.match(value.sub,/1[.,]000/);
 });
@@ -65,16 +66,16 @@ test('loading and read failure never masquerade as an empty database; retry can 
  h.unmount();assert.ok(h.subscriptions.every(s=>s.closed));
 });
 
-test('changing period clears stale metrics, rejects late callbacks, and reuses recent/customer listeners', async () => {
+test('changing period clears stale metrics, rejects late callbacks, and reuses recent/active listeners', async () => {
  const h=dashboardHarness({orders:[order('older','2026-01-01'),order('current','2026-09-18')]});
  await loaded(h,'12m');
  const previous=h.subscriptions.find(s=>s.ref.constraints?.some(c=>c.kind==='where'));
  const tree=h.render('30d');
- assert.equal(card(tree,'Total Transaksi').value,'—');
+ assert.equal(card(tree,'Total Omset').value,'—');
  assert.equal(previous.closed,true);
  assert.equal(h.subscriptions.filter(s=>!s.closed).length,3);
  previous.next({docs:[{id:'late',data:()=>order('late','2026-09-18',{hargaJastipMarkup:9999})}]});
- assert.equal(card(h.render(),'Total Transaksi').value,'—');
+ assert.equal(card(h.render(),'Total Omset').value,'—');
  h.flush();
  assert.match(card(h.render(),'Total Pelanggan').sub,/1 total transaksi/);
 });
@@ -92,8 +93,8 @@ test('empty snapshots show a true empty state and calendar month boundaries do n
 test('negative JPY profit remains visible next to positive IDR profit, including after a failed refresh', async () => {
  const h=dashboardHarness({orders:[order('idr','2026-09-01'),order('jpy','2026-09-01',{tipeNominal:'JPY',hargaJastip:1000})]});
  const tree=await loaded(h,'30d');
- assert.match(card(tree,'Total Profit').sub,/-.*900/);
+ assert.match(card(tree,'Total Laba').sub,/-.*900/);
  h.fail();const failed=h.render();
- assert.equal(card(failed,'Total Profit').value,'—');
+ assert.equal(card(failed,'Total Laba').value,'—');
  assert.match(textOf(failed),/Gagal memuat/);
 });

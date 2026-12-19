@@ -56,6 +56,20 @@ export function summarizeDashboard(orders: OrderDoc[], range: { from: string; to
   return { kpi, statusCounts, unpaidSummary, monthlyData: [...months.values()] };
 }
 
+/** Pesanan belum lunas dari semua periode; nominal hanya untuk yang belum membayar sama sekali. */
+export function summarizeActiveOrders(orders: OrderDoc[]) {
+  const summary = { count: 0, idr: 0, jpy: 0, hasIdr: false, hasJpy: false };
+  for (const row of orders) {
+    if (row.status !== "Belum Membayar" && row.status !== "DP Terbayar") continue;
+    summary.count++;
+    if (row.status !== "Belum Membayar") continue;
+    const yen = row.tipeNominal === "JPY";
+    summary[yen ? "hasJpy" : "hasIdr"] = true;
+    summary[yen ? "jpy" : "idr"] += storedOrderTotals(row).totalPembayaran;
+  }
+  return summary;
+}
+
 // Currency visibility depends on the orders' currency, never on profit's sign.
 export function dashboardMoney(idr: number, jpy: number, hasIdr: boolean, hasJpy: boolean) {
   return {
