@@ -10,6 +10,7 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-nihong \"node --test tests/rules/\""
   },
   "dependencies": {
+    "@svg-maps/japan": "2.0.0",
     "firebase": "^12.19.0",
     "framer-motion": "^12.34.0",
     "html-to-image": "^1.11.13",

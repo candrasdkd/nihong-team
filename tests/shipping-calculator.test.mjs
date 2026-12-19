@@ -80,3 +80,45 @@ test("pesan estimasi menyebut dimensi hanya bila diukur", () => {
   );
   assert.match(estimate.buildLetterPackEstimateMessage({ type: "plus", weightKg: 0.5 }), /Letter Pack Plus[^]*\*¥600\*/);
 });
+
+test("warna peta: harga sama warna sama, termurah paling terang", () => {
+  const { priceShadeLevels } = h.load("src/utils/priceShade.ts");
+  assert.deepEqual(plain(priceShadeLevels([940, 940, 1190, null, 2340])), [0, 0, 2, null, 4]);
+  assert.deepEqual(plain(priceShadeLevels([800, 800])), [0, 0]);
+  assert.deepEqual(plain(priceShadeLevels([null])), [null]);
+});
+
+test("peta asli: setiap bentuk di paket cocok dengan satu prefektur di tabel tarif", async () => {
+  const { createRequire } = await import("node:module");
+  const pkg = createRequire(import.meta.url)("@svg-maps/japan");
+  const japan = pkg.default ?? pkg;
+  assert.deepEqual(japan.locations.map((location) => location.name).sort(), [...yamato.YAMATO_PREFECTURES].sort());
+  assert.ok(japan.locations.every((location) => typeof location.path === "string" && location.path.length > 0));
+});
+
+test("label peta: jatuh di daratan utama dan tidak saling menimpa", () => {
+  const { pathLabelPoint, fitMapLabels } = h.load("src/utils/svgPathLabel.ts");
+  // Persegi 10×10 di (0,0) ditambah pulau kecil jauh di kanan: label tetap di persegi besar.
+  const point = pathLabelPoint("m 0,0 10,0 0,10 -10,0 z m 100,0 1,0 0,1 z");
+  assert.deepEqual(plain(point), { x: 5, y: 5, width: 10, height: 10 });
+  assert.equal(pathLabelPoint("M 0 0 C 1 1 2 2 3 3 z"), null, "kurva tidak didukung");
+  const labels = [
+    { id: "kecil", text: "Nara", x: 1, y: 0, priority: 1 },
+    { id: "besar", text: "Osaka", x: 0, y: 0, priority: 5 },
+    { id: "jauh", text: "Tokyo", x: 100, y: 0, priority: 2 },
+  ];
+  assert.deepEqual(plain(fitMapLabels(labels, 4)), ["besar", "jauh"]);
+  assert.deepEqual(plain(fitMapLabels(labels, 0.1)), ["besar", "jauh", "kecil"]);
+});
+
+test("label peta: semua prefektur di paket punya titik label", async () => {
+  const { pathLabelPoint } = h.load("src/utils/svgPathLabel.ts");
+  const { createRequire } = await import("node:module");
+  const pkg = createRequire(import.meta.url)("@svg-maps/japan");
+  const japan = pkg.default ?? pkg;
+  const [, , width, height] = japan.viewBox.split(" ").map(Number);
+  for (const location of japan.locations) {
+    const point = pathLabelPoint(location.path);
+    assert.ok(point && point.x > 0 && point.x < width && point.y > 0 && point.y < height, location.name);
+  }
+});
