@@ -347,3 +347,48 @@ test("langkah kurs tagihan disembunyikan jika tarif rupiah dan tidak ada barang 
   assert.match(ui, /const needsBillingRate = !rupiahTariff \|\| value\.barang\.some\(\(b\) => b\.mataUang === "JPY" && b\.harga > 0\);/);
   assert.match(ui, /\{needsBillingRate && \(\s*<Step n=\{3\} title="Kurs untuk tagihan">/);
 });
+
+test("buildOrderPricing tidak menyisakan field bernilai undefined saat update pesanan lama", () => {
+  const legacyInput = {
+    ...base,
+    tarifCustomMataUang: undefined,
+    tarifCustomRupiah: undefined,
+    kursJastiperMode: undefined,
+  };
+  const built = mod.buildOrderPricing(legacyInput, mod.computePricing(legacyInput, S));
+  for (const [k, v] of Object.entries(built)) {
+    assert.notEqual(v, undefined, `field pricing.${k} tidak boleh bernilai undefined`);
+  }
+});
+
+test("harga modal dan harga markup barang menghitung untung barang dan modal dengan benar", () => {
+  const input = {
+    ...base,
+    beratTimbang: 1,
+    pembulatan: 0,
+    tarifModal: 500,
+    tarifModalMataUang: "JPY",
+    kursTagih: 115,
+    kursModal: 110,
+    barang: [
+      { nama: "Tas", harga: 1200, hargaModal: 1000, mataUang: "JPY" },
+      { nama: "Snack", harga: 75000, hargaModal: 50000, mataUang: "IDR" },
+    ],
+  };
+  const r = mod.computePricing(input, S);
+  // Tagihan barang = 1200 * 115 + 75000 = 138000 + 75000 = 213000
+  assert.equal(r.hargaJastipMarkup, 213000);
+  // Modal barang = 1000 * 110 + 50000 = 110000 + 50000 = 160000
+  assert.equal(r.hargaJastip, 160000);
+  // Untung barang = (1200 - 1000) * 115 + (75000 - 50000) = 23000 + 25000 = 48000
+  assert.equal(r.untungBarang, 48000);
+  // Untung kurs = (1400 + 1000) * (115 - 110) = 12000
+  assert.equal(r.untungKurs, 12000);
+  // Untung bagasi = (1400 - 500) * 110 = 99000
+  assert.equal(r.untungBagasi, 99000);
+  assert.equal(r.untungBagasi + r.untungBarang + r.untungKurs, r.untung);
+
+  const built = mod.buildOrderPricing(input, r);
+  assert.equal(built.barang[0].hargaModal, 1000);
+  assert.equal(built.barang[1].hargaModal, 50000);
+});

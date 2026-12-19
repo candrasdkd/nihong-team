@@ -335,7 +335,7 @@ export function OrderPriceCalculator({
                     currency={item.mataUang}
                     value={item.harga}
                     onChange={(n) => setItem(idx, { harga: n })}
-                    placeholder={item.mataUang === "JPY" ? "Harga ¥ (opsional)" : "Harga Rp (opsional)"}
+                    placeholder={item.mataUang === "JPY" ? "Harga tagih ¥ (opsional)" : "Harga tagih Rp (opsional)"}
                     className="h-11 text-base sm:text-sm"
                   />
                   <div className="flex h-11 overflow-hidden rounded-input border border-surface-border bg-white" role="group" aria-label="Mata uang harga">
@@ -360,6 +360,26 @@ export function OrderPriceCalculator({
                     >
                       <Trash2 size={16} />
                     </button>
+                  )}
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span className="font-medium">Modal beli (opsional):</span>
+                  <div className="w-36">
+                    <RupiahInput
+                      currency={item.mataUang}
+                      value={item.hargaModal ?? 0}
+                      onChange={(n) => setItem(idx, { hargaModal: n > 0 ? n : undefined })}
+                      placeholder={item.mataUang === "JPY" ? "Modal ¥" : "Modal Rp"}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  {(item.hargaModal ?? 0) > 0 && item.harga > 0 && (
+                    <span className={`font-bold ${item.harga >= (item.hargaModal ?? 0) ? "text-emerald-600" : "text-rose-600"}`}>
+                      Markup {item.harga >= (item.hargaModal ?? 0) ? "+" : "-"}
+                      {item.mataUang === "JPY"
+                        ? yen(Math.abs(item.harga - (item.hargaModal ?? 0)))
+                        : idr(Math.abs(item.harga - (item.hargaModal ?? 0)))}
+                    </span>
                   )}
                 </div>
               </motion.div>
@@ -534,6 +554,9 @@ export function OrderPriceCalculator({
                     <dt className="text-slate-500">Modal{hasYenCost ? ` (kurs jastiper ${rateText(value.kursModal)})` : ""}</dt>
                     <dd>{idr(result.modal)}</dd>
                   </div>
+                  {result.untungBarang !== 0 && (
+                    <div className="flex justify-between"><dt className="text-slate-500">Untung barang</dt><dd>{signedIdr(result.untungBarang)}</dd></div>
+                  )}
                   <div className="flex justify-between"><dt className="text-slate-500">Untung bagasi</dt><dd>{signedIdr(result.untungBagasi)}</dd></div>
                   <div className="flex justify-between"><dt className="text-slate-500">Untung kurs</dt><dd>{signedIdr(result.untungKurs)}</dd></div>
                   <div className="flex justify-between font-bold">

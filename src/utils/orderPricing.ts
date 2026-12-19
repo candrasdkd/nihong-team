@@ -24,7 +24,10 @@ export type JastiperRateMode = "hariIni" | "custom";
 
 export interface PricingItem {
   nama: string;
+  /** Harga jual / yang ditagih ke pelanggan. */
   harga: number;
+  /** Harga beli / modal asli (opsional). Jika kosong, dianggap sama dengan harga tagih. */
+  hargaModal?: number;
   mataUang: PricingCurrency;
 }
 
@@ -152,6 +155,7 @@ export interface PricingResult {
   modal: number;
   untung: number;
   untungBagasi: number;
+  untungBarang: number;
   untungKurs: number;
   /** Nilai untuk 4 kolom harga lama, dalam rupiah bulat. */
   hargaJastip: number;
@@ -167,15 +171,19 @@ export function computePricing(input: PricingInput, s: PricingStandards): Pricin
   const kursTagih = Math.max(0, finite(input.kursTagih));
   const kursModal = Math.max(0, finite(input.kursModal));
 
-  const barang = input.barang.filter((b) => finite(b.harga) > 0);
-  const barangYen = barang.filter((b) => b.mataUang === "JPY").reduce((a, b) => a + finite(b.harga), 0);
-  const barangRupiah = barang.filter((b) => b.mataUang === "IDR").reduce((a, b) => a + finite(b.harga), 0);
+  const barang = input.barang.filter((b) => finite(b.harga) > 0 || finite(b.hargaModal) > 0);
+  const itemCost = (b: PricingItem) =>
+    b.hargaModal !== undefined && finite(b.hargaModal) > 0 ? finite(b.hargaModal) : Math.max(0, finite(b.harga));
+  const barangYen = barang.filter((b) => b.mataUang === "JPY").reduce((a, b) => a + Math.max(0, finite(b.harga)), 0);
+  const barangRupiah = barang.filter((b) => b.mataUang === "IDR").reduce((a, b) => a + Math.max(0, finite(b.harga)), 0);
+  const barangModalYen = barang.filter((b) => b.mataUang === "JPY").reduce((a, b) => a + itemCost(b), 0);
+  const barangModalRupiah = barang.filter((b) => b.mataUang === "IDR").reduce((a, b) => a + itemCost(b), 0);
   const bagasiYen = beratDitagih * tarifJualYen;
   const bagasiRupiah = Math.round(beratDitagih * tarifJualRupiah);
   const totalYen = bagasiYen + barangYen;
 
   const hargaJastipMarkup = Math.round(barangYen * kursTagih + barangRupiah);
-  const hargaJastip = Math.round(barangYen * kursModal + barangRupiah);
+  const hargaJastip = Math.round(barangModalYen * kursModal + barangModalRupiah);
   const hargaOngkirMarkup = Math.round(bagasiYen * kursTagih) + bagasiRupiah;
   const tarifModal = Math.max(0, finite(input.tarifModal));
   const hargaOngkir = Math.round(
@@ -184,7 +192,8 @@ export function computePricing(input: PricingInput, s: PricingStandards): Pricin
 
   const total = hargaJastipMarkup + hargaOngkirMarkup;
   const modal = hargaJastip + hargaOngkir;
-  const untungKurs = Math.round(totalYen * (kursTagih - kursModal));
+  const untungKurs = Math.round((bagasiYen + barangModalYen) * (kursTagih - kursModal));
+  const untungBarang = Math.round((barangYen - barangModalYen) * kursTagih + (barangRupiah - barangModalRupiah));
   const untung = total - modal;
 
   return {
@@ -199,8 +208,9 @@ export function computePricing(input: PricingInput, s: PricingStandards): Pricin
     total,
     modal,
     untung,
+    untungBarang,
     untungKurs,
-    untungBagasi: untung - untungKurs,
+    untungBagasi: untung - untungKurs - untungBarang,
     hargaJastip,
     hargaJastipMarkup,
     hargaOngkir,
@@ -209,10 +219,19 @@ export function computePricing(input: PricingInput, s: PricingStandards): Pricin
 }
 
 export function buildOrderPricing(input: PricingInput, result: PricingResult): OrderPricing {
+  const { tarifCustomMataUang, tarifCustomRupiah, kursJastiperMode, ...rest } = input;
   return {
-    ...input,
+    ...rest,
+    ...(tarifCustomMataUang !== undefined ? { tarifCustomMataUang } : {}),
+    ...(tarifCustomRupiah !== undefined ? { tarifCustomRupiah } : {}),
+    ...(kursJastiperMode !== undefined ? { kursJastiperMode } : {}),
     barang: input.barang
-      .map((b) => ({ nama: b.nama.trim(), harga: Math.max(0, finite(b.harga)), mataUang: b.mataUang }))
+      .map((b) => ({
+        nama: b.nama.trim(),
+        harga: Math.max(0, finite(b.harga)),
+        ...(b.hargaModal !== undefined && finite(b.hargaModal) > 0 ? { hargaModal: finite(b.hargaModal) } : {}),
+        mataUang: b.mataUang,
+      }))
       .filter((b) => b.nama),
     versi: 1,
     tarifJualYen: result.tarifJualYen,

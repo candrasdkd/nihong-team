@@ -281,8 +281,8 @@ export function OrderFormModal({
       return {
         tarifMode: savedPricing.tarifMode,
         tarifCustomYen: savedPricing.tarifCustomYen,
-        tarifCustomMataUang: savedPricing.tarifCustomMataUang,
-        tarifCustomRupiah: savedPricing.tarifCustomRupiah,
+        tarifCustomMataUang: savedPricing.tarifCustomMataUang ?? "JPY",
+        tarifCustomRupiah: savedPricing.tarifCustomRupiah ?? 0,
         pembulatan: savedPricing.pembulatan,
         barang: savedPricing.barang.length ? savedPricing.barang.map((b) => ({ ...b })) : [{ nama: "", harga: 0, mataUang: "JPY" }],
         kursMode: savedPricing.kursMode,
