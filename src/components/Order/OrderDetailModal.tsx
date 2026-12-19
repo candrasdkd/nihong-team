@@ -131,12 +131,12 @@ export function OrderDetailModal({
           <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 via-brand-navyLight to-emerald-500" />
 
           {/* Modal Header */}
-          <div className="px-4 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between">
-            <div className="flex items-center gap-3.5">
+          <div className="px-4 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3.5">
               <Avatar name={order.namaPelanggan || ""} />
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-base sm:text-lg font-black text-slate-800 leading-none">
+                  <h3 className="max-w-full truncate text-base sm:text-lg font-black text-slate-800 leading-tight" title={order.namaPelanggan}>
                     {order.namaPelanggan}
                   </h3>
                   <StatusPill status={order.status || "Belum Membayar"} />

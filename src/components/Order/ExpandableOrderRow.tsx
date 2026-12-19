@@ -95,7 +95,8 @@ export function ExpandableOrderRow({
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <Avatar name={order.namaPelanggan || ""} />
-            <div className="min-w-0">
+            {/* Tabel memakai layout otomatis, jadi tanpa batas lebar sel ikut melebar dan truncate tidak pernah aktif. */}
+            <div className="min-w-0 max-w-[160px] lg:max-w-[200px]">
               <div className="truncate font-extrabold text-slate-800 text-sm" title={order.namaPelanggan}>
                 {order.namaPelanggan}
               </div>
