@@ -12,6 +12,7 @@ import { filterOrders } from "../utils/orders";
 import { compute } from "../utils/orderPricing";
 
 const ORDERS_PAGE_SIZE = 15;
+const SORT_FIELDS = ["tanggal", "keuntungan", "namaPelanggan", "totalPembayaran"];
 
 interface UseOrdersQueryProps {
   unitPrice: number;
@@ -56,8 +57,12 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
   const [currencyFilter, setCurrencyFilter] = useState<"" | "IDR" | "JPY">(
     rawCurrency === "IDR" || rawCurrency === "JPY" ? rawCurrency : "",
   );
-  const [sortBy, setSortBy] = useState<string>(searchParams.get("sortBy") ?? "tanggal");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  // Nilai dari URL divalidasi agar link lama/salah ketik tidak mengosongkan dropdown urutan.
+  const rawSortBy = searchParams.get("sortBy") ?? "";
+  const [sortBy, setSortBy] = useState<string>(SORT_FIELDS.includes(rawSortBy) ? rawSortBy : "tanggal");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(
+    searchParams.get("sortOrder") === "asc" ? "asc" : "desc",
+  );
   const [allOrders, setAllOrders] = useState<ExtendedOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -92,11 +97,12 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
       statusFilter ? next.set("status", statusFilter) : next.delete("status");
       currencyFilter ? next.set("currency", currencyFilter) : next.delete("currency");
       sortBy !== "tanggal" ? next.set("sortBy", sortBy) : next.delete("sortBy");
+      sortOrder !== "desc" ? next.set("sortOrder", sortOrder) : next.delete("sortOrder");
       dateFrom ? next.set("from", dateFrom) : next.delete("from");
       dateTo ? next.set("to", dateTo) : next.delete("to");
       return next;
     }, { replace: true });
-  }, [q, statusFilter, currencyFilter, sortBy, dateFrom, dateTo, setSearchParams]);
+  }, [q, statusFilter, currencyFilter, sortBy, sortOrder, dateFrom, dateTo, setSearchParams]);
 
   const pageFilters = useMemo<OrdersPageFilters>(() => ({
     status: statusFilter || undefined,

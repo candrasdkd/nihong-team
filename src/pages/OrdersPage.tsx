@@ -284,7 +284,7 @@ export function OrdersPage({
                 type="button"
                 onClick={() => setShowMobileFilters((v) => !v)}
                 aria-expanded={showMobileFilters}
-                aria-label="Filter tanggal dan urutan"
+                aria-label="Filter tanggal, mata uang, dan urutan"
                 className={`sm:hidden relative inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-input border transition-colors ${
                   showMobileFilters || hasSecondaryFilter
                     ? "border-brand-navy/30 bg-brand-navy/5 text-brand-navy"
