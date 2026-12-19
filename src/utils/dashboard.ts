@@ -31,6 +31,7 @@ export function summarizeDashboard(orders: OrderDoc[], range: { from: string; to
     months.set(key, { key, label: date.toLocaleDateString("id-ID", { month: "long", year: "numeric" }), count: 0, revIdr: 0, revJpy: 0, profIdr: 0, profJpy: 0 });
   }
   const kpi = { revIdr: 0, revJpy: 0, profIdr: 0, profJpy: 0, totalOrders: 0, activeOrders: 0, hasIdr: false, hasJpy: false };
+  const unpaidSummary = { idr: 0, jpy: 0, hasIdr: false, hasJpy: false };
   for (const row of orders) {
     if (row.tanggal < range.from || row.tanggal > range.to) continue;
     const bucket = months.get(row.tanggal.slice(0, 7));
@@ -46,9 +47,13 @@ export function summarizeDashboard(orders: OrderDoc[], range: { from: string; to
     bucket[profit] += totals.totalKeuntungan;
     bucket.count++;
     if (Object.prototype.hasOwnProperty.call(statusCounts, row.status)) statusCounts[row.status]++;
+    if (row.status === "Belum Membayar") {
+      unpaidSummary[yen ? "hasJpy" : "hasIdr"] = true;
+      unpaidSummary[yen ? "jpy" : "idr"] += totals.totalPembayaran;
+    }
   }
   kpi.activeOrders = statusCounts["Belum Membayar"] + statusCounts["DP Terbayar"];
-  return { kpi, statusCounts, monthlyData: [...months.values()] };
+  return { kpi, statusCounts, unpaidSummary, monthlyData: [...months.values()] };
 }
 
 // Currency visibility depends on the orders' currency, never on profit's sign.

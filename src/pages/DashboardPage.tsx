@@ -88,10 +88,19 @@ const STATUS_CONFIG: Record<string, { label: string; variant: "warning" | "succe
   "Selesai": { label: "Selesai", variant: "success" },
 };
 
-function StatusPills({ counts, totalCount }: { counts: Record<OrderStatus, number>; totalCount: number }) {
+function StatusPills({
+  counts,
+  totalCount,
+  unpaidSummary,
+}: {
+  counts: Record<OrderStatus, number>;
+  totalCount: number;
+  unpaidSummary: { idr: number; jpy: number; hasIdr: boolean; hasJpy: boolean };
+}) {
   const completedCount = counts["Selesai"] || 0;
   const total = totalCount;
   const completedPct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+  const unpaidMoney = dashboardMoney(unpaidSummary.idr, unpaidSummary.jpy, unpaidSummary.hasIdr, unpaidSummary.hasJpy);
 
   return (
     <Card className="!p-4">
@@ -137,6 +146,12 @@ function StatusPills({ counts, totalCount }: { counts: Record<OrderStatus, numbe
               <div className="mt-1 text-[10px] font-bold text-slate-500 truncate">
                 {cfg.label}
               </div>
+              {isWarning && count > 0 && (
+                <div className="mt-1.5 border-t border-slate-200/70 pt-1 text-[10px] font-extrabold text-brand-orange tabular-nums truncate">
+                  {unpaidMoney.value}
+                  {unpaidMoney.sub ? ` · ${unpaidMoney.sub}` : ""}
+                </div>
+              )}
             </div>
           );
         })}
@@ -158,7 +173,7 @@ function DashboardView({
   const [chartCurrency, setChartCurrency] = useState<"IDR" | "JPY">("IDR");
   const [syncing, setSyncing] = useState(false);
   const data = useDashboardData(period);
-  const { monthlyData, kpi, statusCounts } = useMemo(
+  const { monthlyData, kpi, statusCounts, unpaidSummary } = useMemo(
     () => summarizeDashboard(data.orders.rows, data.range),
     [data.orders.rows, data.range],
   );
@@ -326,7 +341,7 @@ function DashboardView({
       </div>
 
       {/* Status Pills */}
-      {reportReady ? <StatusPills counts={statusCounts} totalCount={kpi.totalOrders} /> : (
+      {reportReady ? <StatusPills counts={statusCounts} totalCount={kpi.totalOrders} unpaidSummary={unpaidSummary} /> : (
         <Card><p role="status" className="text-sm text-slate-500">{data.orders.loading ? "Memuat status pesanan..." : "Status pesanan belum tersedia."}</p></Card>
       )}
 

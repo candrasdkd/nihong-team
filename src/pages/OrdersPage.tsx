@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSettings } from "../context/settingsContext";
 import { Customer, ExtendedOrder } from "../types";
@@ -7,7 +7,8 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { OrderFormModal } from "../components/Order/OrderFormModal";
 import { InvoiceModal } from "../components/Order/InvoiceModal";
-import { buildUnpaidRecap, resolveOrderCustomer } from "../utils/orders";
+import { formatCurrency } from "../utils/format";
+import { buildUnpaidRecap, resolveOrderCustomer, summarizeSelectedProfit } from "../utils/orders";
 import { useOrders } from "../hooks/useOrders";
 import { ORDER_STATUSES, FAB_COLOR_CLASS } from "../utils/constants";
 import { AnimatePresence, motion } from "framer-motion";
@@ -24,6 +25,7 @@ import {
   ShoppingBag,
   ArrowUpDown,
   SlidersHorizontal,
+  Calculator,
 } from "lucide-react";
 import { exportOrdersToExcel } from "../utils/exportExcelLazy";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
@@ -73,6 +75,7 @@ export function OrdersPage({
     setShowForm,
     selectedIds,
     setSelectedIds,
+    selectedOrders,
     isPreviewOpen,
     setIsPreviewOpen,
     previewSrc,
@@ -123,7 +126,18 @@ export function OrdersPage({
   const [whatsAppModalOrder, setWhatsAppModalOrder] = useState<ExtendedOrder | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [profitMode, setProfitMode] = useState(false);
   const hasSecondaryFilter = Boolean(dateFrom || dateTo || sortBy !== "tanggal" || sortOrder !== "desc");
+
+  const toggleOrderSelection = (id: string) => {
+    if (!id) return;
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const selectedProfitSummary = useMemo(
+    () => summarizeSelectedProfit(selectedOrders, unitPrice),
+    [selectedOrders, unitPrice],
+  );
 
   // Auto-open create form when triggered by SpeedDialFAB
   useEffect(() => {
@@ -247,6 +261,21 @@ export function OrdersPage({
                   className="pl-9 sm:pl-10 pr-4 py-2 sm:py-2.5 w-full border-0 bg-slate-50 focus:bg-white ring-1 ring-surface-border focus:ring-2 focus:ring-brand-navy/20 focus:shadow-md rounded-input transition-all font-semibold text-xs sm:text-sm text-slate-800 placeholder-slate-400"
                 />
               </div>
+              <button
+                type="button"
+                onClick={() => setProfitMode((v) => !v)}
+                aria-pressed={profitMode}
+                title="Mode Hitung Profit: klik card pesanan untuk menjumlahkan profit"
+                className={`inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-input border px-2.5 sm:px-3 text-xs font-bold transition-colors ${
+                  profitMode
+                    ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                    : "border-surface-border bg-slate-50 text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <Calculator size={15} />
+                <span className="sm:hidden">Profit</span>
+                <span className="hidden sm:inline">Hitung Profit</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowMobileFilters((v) => !v)}
@@ -507,7 +536,7 @@ export function OrdersPage({
                         const cust = resolveOrderCustomer(o, customers);
                         openPreview(src, cust?.telpon, o.namaPelanggan);
                       }}
-                      onShowDetail={() => setSelectedOrderDetail(o)}
+                      onShowDetail={() => (profitMode ? toggleOrderSelection(o.id || "") : setSelectedOrderDetail(o))}
                     />
                   ))
                 )}
@@ -572,14 +601,8 @@ export function OrdersPage({
                 order={o}
                 unitPrice={unitPrice}
                 isSelected={selectedIds.includes(o.id || "")}
-                onToggleSelect={() =>
-                  setSelectedIds((prev) => {
-                    const id = o.id || "";
-                    return prev.includes(id)
-                      ? prev.filter((x) => x !== id)
-                      : [...prev, id];
-                  })
-                }
+                selectOnClick={profitMode}
+                onToggleSelect={() => toggleOrderSelection(o.id || "")}
                 onEdit={() => {
                   setEditing(o);
                   setShowForm(true);
@@ -693,35 +716,67 @@ export function OrdersPage({
       )}
 
       <AnimatePresence>
-        {selectedIds.length > 0 && !showInvoice.show && !showForm && !selectedOrderDetail && !isPreviewOpen && (
-          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] w-full max-w-[90vw] flex justify-center pointer-events-none">
+        {(profitMode || selectedIds.length > 0) && !showInvoice.show && !showForm && !selectedOrderDetail && !isPreviewOpen && (
+          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] w-full max-w-[92vw] flex justify-center pointer-events-none">
             <motion.div
               initial={{ opacity: 0, y: 50, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 50, scale: 0.95 }}
-              className="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-800 px-4 py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-4 text-white min-w-[320px] sm:min-w-[480px] w-full sm:w-auto"
+              className="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-800 px-4 py-3 rounded-2xl shadow-2xl flex flex-wrap items-center justify-between gap-3 text-white min-w-[320px] sm:min-w-[500px] w-full sm:w-auto"
             >
-              <div className="flex items-center gap-2.5">
-                <div className="w-5 h-5 rounded-lg bg-blue-600 text-white flex items-center justify-center text-[10px] font-black shadow-lg shadow-blue-500/20 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-6 h-6 rounded-lg text-white flex items-center justify-center text-[11px] font-black shadow-lg shrink-0 ${profitMode ? "bg-emerald-600 shadow-emerald-500/20" : "bg-blue-600 shadow-blue-500/20"}`}>
                   {selectedIds.length}
                 </div>
-                <span className="text-xs font-bold text-slate-300">Pesanan terpilih</span>
+                <div className="min-w-0">
+                  {selectedIds.length === 0 ? (
+                    <span className="text-xs font-bold text-slate-200">
+                      Klik card pesanan untuk hitung profit
+                    </span>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="text-[11px] font-semibold text-slate-400">Profit:</span>
+                        {selectedProfitSummary.hasIdr && (
+                          <span className="text-sm font-black text-emerald-400 tabular-nums">
+                            +{formatCurrency(selectedProfitSummary.profitIdr, "IDR")}
+                          </span>
+                        )}
+                        {selectedProfitSummary.hasJpy && (
+                          <span className="text-sm font-black text-emerald-400 tabular-nums">
+                            +{formatCurrency(selectedProfitSummary.profitJpy, "JPY")}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] font-medium text-slate-400 tabular-nums truncate">
+                        {selectedProfitSummary.count} pesanan · {selectedProfitSummary.totalKg} kg
+                        {selectedProfitSummary.hasIdr ? ` · Tagihan ${formatCurrency(selectedProfitSummary.revenueIdr, "IDR")}` : ""}
+                        {selectedProfitSummary.hasJpy ? ` · Tagihan ${formatCurrency(selectedProfitSummary.revenueJpy, "JPY")}` : ""}
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
-              
-              <div className="flex items-center gap-2 shrink-0">
+
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
                 <button
-                  onClick={() => setSelectedIds([])}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-white/5 transition-all"
+                  onClick={() => {
+                    setSelectedIds([]);
+                    setProfitMode(false);
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all"
                 >
-                  Batal
+                  {selectedIds.length > 0 ? "Reset" : "Tutup"}
                 </button>
-                <button
-                  onClick={handleInvoiceClick}
-                  className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-900/30"
-                >
-                  <FileText size={13} />
-                  <span>Buat Invoice</span>
-                </button>
+                {selectedIds.length > 0 && (
+                  <button
+                    onClick={handleInvoiceClick}
+                    className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-lg shadow-blue-900/30"
+                  >
+                    <FileText size={13} />
+                    <span>Buat Invoice</span>
+                  </button>
+                )}
               </div>
             </motion.div>
           </div>

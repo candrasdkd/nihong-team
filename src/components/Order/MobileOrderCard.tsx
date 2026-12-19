@@ -24,6 +24,7 @@ export interface MobileOrderCardProps {
   order: ExtendedOrder;
   unitPrice: number;
   isSelected: boolean;
+  selectOnClick?: boolean;
   onToggleSelect: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -37,6 +38,7 @@ export function MobileOrderCard({
   order,
   unitPrice,
   isSelected,
+  selectOnClick = false,
   onToggleSelect,
   onEdit,
   onDelete,
@@ -59,7 +61,10 @@ export function MobileOrderCard({
 
   return (
     <div
+      onClick={selectOnClick ? onToggleSelect : undefined}
       className={`group relative rounded-2xl bg-white border transition-all duration-200 overflow-hidden ${
+        selectOnClick ? "cursor-pointer active:scale-[0.99]" : ""
+      } ${
         isSelected
           ? "border-brand-navy ring-2 ring-brand-navy/20 bg-blue-50/10 shadow-sm"
           : "border-slate-200/90 shadow-[0_2px_8px_rgba(15,23,42,0.04)] hover:border-slate-300"
@@ -92,7 +97,7 @@ export function MobileOrderCard({
 
         {/* Baris 2: Nama Pelanggan (+ Berat) & Total Tagihan (+ Profit) */}
         <div className="flex items-center justify-between gap-2.5 pt-0.5">
-          <div className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onClick={onShowDetail}>
+          <div className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer" onClick={selectOnClick ? undefined : onShowDetail}>
             <Avatar name={order.namaPelanggan || ""} size="sm" />
             <div className="min-w-0 flex-1">
               <h4 className="font-bold text-xs text-slate-900 tracking-tight truncate" title={order.namaPelanggan}>
@@ -125,7 +130,10 @@ export function MobileOrderCard({
         </div>
 
         {/* Baris 3: Button Actions (Langsung di Kartu Sesuai Permintaan) */}
-        <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100"
+        >
           <button
             type="button"
             onClick={onInvoice}

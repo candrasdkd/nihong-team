@@ -113,3 +113,19 @@ test('orders pagination keeps name ordering while applying date ranges and statu
   assert.ok(db.queries[0].constraints.some(constraint => constraint.count === 16));
   assert.ok(db.queries[1].constraints.some(constraint => constraint.cursor));
 });
+
+test('summarizeSelectedProfit sums profit, revenue, and weight separated by currency', () => {
+  const summary = utils.summarizeSelectedProfit([
+    order({ id: '1', jumlahKg: 2, hargaJastip: 100000, hargaJastipMarkup: 150000, hargaOngkir: 200000, hargaOngkirMarkup: 300000 }),
+    order({ id: '2', jumlahKg: 1.5, hargaJastip: 50000, hargaJastipMarkup: 80000, hargaOngkir: 100000, hargaOngkirMarkup: 150000 }),
+    order({ id: '3', tipeNominal: 'JPY', jumlahKg: 1, hargaJastip: 1000, hargaJastipMarkup: 1500, hargaOngkir: 1000, hargaOngkirMarkup: 1400 }),
+  ], 0);
+  assert.equal(summary.count, 3);
+  assert.equal(summary.totalKg, 4.5);
+  assert.equal(summary.profitIdr, 230000);
+  assert.equal(summary.revenueIdr, 680000);
+  assert.equal(summary.profitJpy, 900);
+  assert.equal(summary.revenueJpy, 2900);
+  assert.equal(summary.hasIdr, true);
+  assert.equal(summary.hasJpy, true);
+});

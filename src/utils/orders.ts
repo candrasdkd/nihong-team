@@ -60,3 +60,25 @@ export function buildUnpaidRecap(orders: ExtendedOrder[], unitPrice: number, dat
   const totalLines = [...totals].map(([currency, amount]) => `• ${currency}: ${formatCurrency(amount, currency)}`).join("\n");
   return `*REKAP JASTIP BELUM LUNAS* 📦\nTanggal: ${date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}\n\n${lines.join("\n")}\n\n*Total Tagihan Belum Lunas per Mata Uang:*\n${totalLines}`;
 }
+
+/** Menjumlahkan profit, tagihan, dan berat pesanan terpilih (dipisah per mata uang). */
+export function summarizeSelectedProfit(items: ExtendedOrder[], unitPrice: number) {
+  return items.reduce(
+    (sum, item) => {
+      const d = compute(item, unitPrice);
+      sum.count += 1;
+      sum.totalKg += d.kg;
+      if (d.currency === "JPY") {
+        sum.profitJpy += d.totalKeuntungan;
+        sum.revenueJpy += d.totalPembayaran;
+        sum.hasJpy = true;
+      } else {
+        sum.profitIdr += d.totalKeuntungan;
+        sum.revenueIdr += d.totalPembayaran;
+        sum.hasIdr = true;
+      }
+      return sum;
+    },
+    { count: 0, totalKg: 0, profitIdr: 0, profitJpy: 0, revenueIdr: 0, revenueJpy: 0, hasIdr: false, hasJpy: false },
+  );
+}

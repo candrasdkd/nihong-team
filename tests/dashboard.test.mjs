@@ -20,11 +20,12 @@ test('3 and 12 month windows include exactly their calendar months through today
 });
 
 test('status totals share the selected period and separate DP from unpaid', async () => {
- const h=dashboardHarness({orders:[order('outside','2025-01-01',{status:'Belum Membayar'}),order('unpaid','2026-09-01',{status:'Belum Membayar'}),order('dp','2026-09-02',{status:'DP Terbayar'}),order('done','2026-09-03')]});
+ const h=dashboardHarness({orders:[order('outside','2025-01-01',{status:'Belum Membayar'}),order('unpaid','2026-09-01',{status:'Belum Membayar',hargaJastipMarkup:150000}),order('dp','2026-09-02',{status:'DP Terbayar'}),order('done','2026-09-03')]});
  const tree=await loaded(h,'30d');
  assert.equal(card(tree,'Pesanan Aktif').value,2);
  assert.match(textOf(tree),/DP Terbayar/);
  assert.match(textOf(tree),/33\s*% selesai/);
+ assert.match(textOf(tree),/150\.000/);
 });
 
 test('profit card preserves a loss in IDR alongside positive profit in JPY', async () => {
