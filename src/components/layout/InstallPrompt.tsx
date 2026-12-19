@@ -1,159 +1,147 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Smartphone, Download, X } from "lucide-react";
+import { Download, Share, Smartphone, SquarePlus, X } from "lucide-react";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import {
+  INSTALL_SNOOZE_KEY,
+  clearInstallPrompt,
+  detectInstallPlatform,
+  getInstallPrompt,
+  installSnoozeUntil,
+  isInstallSnoozed,
+  subscribeInstallPrompt,
+} from "../../utils/pwaInstall";
 
+/** iOS tidak punya event pasang; kartu petunjuk ditampilkan setelah jeda singkat. */
+const IOS_PROMPT_DELAY_MS = 3000;
 
-/** Event Chrome/Android saat PWA bisa dipasang (belum ada di tipe DOM bawaan). */
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+function isStandalone(): boolean {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }
+
+function readSnooze(): string | null {
+  try {
+    return localStorage.getItem(INSTALL_SNOOZE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showPrompt, setShowPrompt] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [isSafari, setIsSafari] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+  const deferredPrompt = useSyncExternalStore(subscribeInstallPrompt, getInstallPrompt);
+  const [platform] = useState(() =>
+    detectInstallPlatform(navigator.userAgent, navigator.platform, navigator.maxTouchPoints),
+  );
+  // Sudah terpasang (standalone) atau baru saja ditutup: jangan tawarkan lagi.
+  const [hidden, setHidden] = useState(() => isStandalone() || isInstallSnoozed(readSnooze(), Date.now()));
+  const [iosReady, setIosReady] = useState(false);
 
   useEffect(() => {
-    // Cek Standalone (udah diinstall)
-    if (
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone
-    ) {
-      setIsStandalone(true);
-      return; // Jangan lanjut script
+    if (platform !== "ios" || hidden) return;
+    const timer = setTimeout(() => setIosReady(true), IOS_PROMPT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [platform, hidden]);
+
+  const snooze = () => {
+    try {
+      localStorage.setItem(INSTALL_SNOOZE_KEY, installSnoozeUntil(Date.now()));
+    } catch {
+      // Penyimpanan diblokir (mode privat): kartu cukup ditutup untuk sesi ini.
     }
-
-    // Detect devices
-    const getDeviceType = () => {
-      const userAgent =
-        navigator.userAgent || navigator.vendor || (window as Window & { opera?: string }).opera || "";
-      const agentLower = userAgent.toLowerCase();
-
-      const isMobile = /android|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(agentLower);
-      const isAndroid = /android/i.test(agentLower);
-      const isIOS = /ipad|iphone|ipod/i.test(agentLower) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const isSafari = /safari/i.test(agentLower) && !/chrome|crios|fxios/i.test(agentLower);
-
-      return { isMobile, isAndroid, isIOS, isSafari };
-    };
-
-    const { isMobile, isAndroid, isIOS, isSafari } = getDeviceType();
-
-    if (!isMobile) {
-      console.log("[InstallPrompt] Desktop detected, skipping prompt.");
-      return;
-    }
-
-    setIsIOS(isIOS);
-    setIsSafari(isSafari);
-
-    // Listen for PWA install prompt (Mainly Android Chrome / Samsung Internet)
-    const handleBeforeInstallPrompt = (e: Event) => {
-      console.log("[InstallPrompt] Capture beforeinstallprompt event");
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-
-      // On Android, show modal when native prompt is ready
-      if (isAndroid) {
-        setShowPrompt(true);
-      }
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-
-    // If iOS, show prompt after delay (no event exists)
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (isIOS) {
-      timer = setTimeout(() => {
-        setShowPrompt(true);
-      }, 3000);
-    }
-
-    return () => {
-      window.removeEventListener(
-        "beforeinstallprompt",
-        handleBeforeInstallPrompt,
-      );
-      if (timer) clearTimeout(timer);
-    };
-  }, []);
-
-  const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      // Native install prompt tersedia (Android/Chrome Desktop)
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === "accepted") {
-        console.log("User accepted the install prompt");
-      }
-      setDeferredPrompt(null);
-      setShowPrompt(false);
-    } else {
-      // Fallback instruction
-      if (isIOS) {
-        alert(
-          'Untuk install di iOS/iPad: Tap icon Share (Bagikan) 📤 di bawah/atas layar, lalu pilih "Add to Home Screen" (Tambahkan ke Layar Utama)',
-        );
-      } else if (isSafari) {
-        alert(
-          'Untuk install di Safari Mac: Buka menu File di menu bar atas, lalu pilih "Add to Dock"',
-        );
-      } else {
-        alert(
-          'Untuk install: Tap menu titik 3 ⋮ di pojok kanan atas browser, lalu pilih "Add to Home screen" / "Install app"',
-        );
-      }
-      setShowPrompt(false);
-    }
+    setHidden(true);
   };
 
-  if (!showPrompt || isStandalone) return null;
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    clearInstallPrompt();
+    if (outcome === "accepted") setHidden(true);
+    else snooze();
+  };
+
+  const showAndroid = platform === "android" && deferredPrompt !== null;
+  const showIOS = platform === "ios" && iosReady;
+  const visible = !hidden && (showAndroid || showIOS);
 
   return (
     <AnimatePresence>
-      {showPrompt && (
+      {visible && (
         <motion.div
-          initial={{ y: 100, opacity: 0 }}
+          initial={shouldReduceMotion ? { opacity: 0 } : { y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
+          exit={shouldReduceMotion ? { opacity: 0 } : { y: 100, opacity: 0 }}
+          role="dialog"
+          aria-label="Pasang aplikasi"
           className="fixed bottom-20 left-4 right-4 z-[100] md:bottom-6 md:right-6 md:left-auto md:w-80"
         >
-          <div className="bg-brand-navy dark:bg-brand-navyLight rounded-2xl p-4 shadow-2xl border border-brand-navyLight/24 text-white relative overflow-hidden group">
+          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-brand-navy p-4 text-white shadow-2xl">
             {/* Background Accent */}
-            <div className="absolute top-0 right-0 -mr-8 -mt-8 w-24 h-24 bg-white/10 rounded-full blur-2xl group-hover:bg-white/20 transition-all duration-500" />
+            <div className="pointer-events-none absolute right-0 top-0 -mr-8 -mt-8 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
 
-            <div className="flex items-start gap-4">
-              <div className="bg-white/20 p-3 rounded-xl shadow-inner">
-                <Smartphone className="w-6 h-6 text-white" />
+            <button
+              type="button"
+              onClick={snooze}
+              aria-label="Tutup"
+              className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-xl text-white/70 transition-colors hover:text-white active:scale-95"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-start gap-3 pr-9">
+              <div className="shrink-0 rounded-xl bg-white/15 p-3 shadow-inner">
+                <Smartphone className="h-6 w-6 text-white" />
               </div>
-
-              <div className="flex-1">
-                <h3 className="font-bold text-sm">Pasang Aplikasi NJ</h3>
-                <p className="text-[11px] text-brand-navy/10 mt-1 leading-relaxed">
-                  Pasang di HP Anda untuk akses lebih cepat dan pengalaman
-                  terbaik!
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-bold">Pasang Aplikasi NJ</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                  Pasang di HP Anda untuk akses lebih cepat dan pengalaman terbaik!
                 </p>
-
-                <div className="mt-4 flex items-center gap-2">
-                  <button
-                    onClick={handleInstallClick}
-                    className="flex-1 bg-white text-brand-navy px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 hover:bg-white/90 active:scale-95 transition-all"
-                  >
-                    <Download className="w-3 h-3" />
-                    INSTALL SEKARANG
-                  </button>
-                  <button
-                    onClick={() => setShowPrompt(false)}
-                    className="p-2 text-brand-navy/20 hover:text-white transition-colors"
-                    aria-label="Close"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
               </div>
             </div>
+
+            {showIOS ? (
+              <>
+                <ol className="mt-3 space-y-2 rounded-xl bg-white/10 p-3 text-xs leading-relaxed text-slate-100">
+                  <li className="flex items-start gap-2.5">
+                    <Share className="mt-0.5 h-4 w-4 shrink-0 text-brand-orangeLight" />
+                    {/* Letak tombol Bagikan berbeda antar versi iOS: di bilah bawah, atau di dalam menu bilah alamat. */}
+                    <span>
+                      Ketuk <b className="font-bold text-white">Bagikan</b> di bilah browser. Bila tidak terlihat, buka
+                      dulu menu di bilah alamat.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <SquarePlus className="mt-0.5 h-4 w-4 shrink-0 text-brand-orangeLight" />
+                    <span>
+                      Pilih <b className="font-bold text-white">Tambah ke Layar Utama</b> (ketuk{" "}
+                      <b className="font-bold text-white">Lihat Lainnya</b> bila belum terlihat), lalu ketuk{" "}
+                      <b className="font-bold text-white">Tambah</b>.
+                    </span>
+                  </li>
+                </ol>
+                <button
+                  type="button"
+                  onClick={snooze}
+                  className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-white px-4 text-sm font-bold text-brand-navy transition-all hover:bg-white/90 active:scale-95"
+                >
+                  Mengerti
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-brand-navy transition-all hover:bg-white/90 active:scale-95"
+              >
+                <Download className="h-4 w-4" />
+                INSTALL SEKARANG
+              </button>
+            )}
           </div>
         </motion.div>
       )}

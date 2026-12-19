@@ -30,6 +30,7 @@ const WhatsAppTemplatesPage = React.lazy(() => import("./pages/WhatsAppTemplates
 import { Sidebar } from "./components/layout/Sidebar";
 
 import { BottomTabBar } from "./components/layout/BottomTabBar";
+import { ConnectionBadge } from "./components/layout/ConnectionBadge";
 import { InstallPrompt } from "./components/layout/InstallPrompt";
 
 import { LogoutModal } from "./components/layout/LogoutModal";
@@ -213,10 +214,7 @@ function AppShell() {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Live
-          </div>
+          <ConnectionBadge />
         </header>
 
         <main className="relative flex-1 pb-20 md:pb-0">

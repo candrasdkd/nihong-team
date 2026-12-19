@@ -14,39 +14,61 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": versi baru menunggu sampai UpdatePrompt menerapkannya di saat yang aman.
+      // Jangan kembali ke autoUpdate/skipWaiting: halaman di-reload paksa begitu ada deploy,
+      // dan isi form yang sedang diketik admin hilang.
+      registerType: "prompt",
+      // Ikon manifest sudah tercakup globPatterns; tanpa ini ikon terdaftar dua kali.
+      includeManifestIcons: false,
       workbox: {
-        skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Gambar yang diimpor kode (logo, cap invoice) ikut di-precache agar tampil saat offline.
+        globPatterns: ["**/*.{js,css,html,png,ico}"],
+        // Tidak perlu di-precache: aset pemasangan/crawler, skrip yang dimuat lewat importScripts,
+        // dan salinan keluaran Sites (dist/client, dist/server).
+        globIgnores: [
+          "og.png",
+          "pwa-512x512.png",
+          "pwa-maskable-512x512.png",
+          "apple-touch-icon.png",
+          "shortcuts/**",
+          "sw-notifications.js",
+          "sw-legacy-takeover.js",
+          "client/**",
+          "server/**",
+        ],
+        // Ikut dimuat service worker (keduanya ada di public/): handler klik notifikasi, dan
+        // peralihan satu kali dari mode autoUpdate lama.
+        importScripts: ["sw-notifications.js", "sw-legacy-takeover.js"],
       },
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "mask-icon.svg"],
       manifest: {
+        id: "/",
         name: "Nihong Jastip Workspace",
         short_name: "Nihong",
         description: "Workspace operasional Nihong Jastip",
+        lang: "id",
+        dir: "ltr",
+        categories: ["business", "productivity"],
         theme_color: "#071B33",
         background_color: "#F4F6F8",
         display: "standalone",
         start_url: "/",
+        scope: "/",
         icons: [
-          {
-            src: "pwa-192x192.png",
-            sizes: "192x192",
-            type: "image/png",
-          },
-          {
-            src: "pwa-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-          },
-          {
-            src: "pwa-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "any maskable",
-          },
+          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          // Ikon maskable terpisah: logo dan badge ADMIN berada di zona aman, jadi tidak
+          // terpotong saat Android memotong ikon menjadi lingkaran.
+          { src: "pwa-maskable-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+        // Pintasan saat ikon aplikasi ditekan lama (Android) atau diklik kanan (desktop).
+        shortcuts: [
+          { name: "Pesanan", url: "/orders", icons: [{ src: "shortcuts/orders.png", sizes: "192x192", type: "image/png" }] },
+          { name: "Booking", url: "/preorders", icons: [{ src: "shortcuts/booking.png", sizes: "192x192", type: "image/png" }] },
+          { name: "Catatan Belanja", short_name: "Belanja", url: "/shopping-notes", icons: [{ src: "shortcuts/shopping-notes.png", sizes: "192x192", type: "image/png" }] },
+          { name: "Kas", url: "/cash", icons: [{ src: "shortcuts/cash.png", sizes: "192x192", type: "image/png" }] },
         ],
       },
     }),

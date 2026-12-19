@@ -59,7 +59,8 @@ export const notificationService = {
         // `vibrate` belum ada di tipe NotificationOptions bawaan TypeScript.
         const notificationOptions: NotificationOptions & { vibrate?: number[] } = {
             icon: "/pwa-192x192.png",
-            badge: "/pwa-192x192.png",
+            // Android hanya memakai alpha badge; ikon berwarna penuh tampil sebagai kotak putih.
+            badge: "/notification-badge.png",
             vibrate: [100, 50, 100], // Pola getaran perangkat [getar, jeda, getar]
             body: options?.body,
             tag: options?.tag, // Menggunakan tag sejenis agar notifikasi baru menimpa notifikasi lama (tidak spam)
