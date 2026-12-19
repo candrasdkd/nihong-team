@@ -52,6 +52,10 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [searchTerm, setSearchTerm] = useState(searchParams.get("q")?.trim() ?? "");
   const [statusFilter, setStatusFilter] = useState<string>(searchParams.get("status") ?? "");
+  const rawCurrency = searchParams.get("currency");
+  const [currencyFilter, setCurrencyFilter] = useState<"" | "IDR" | "JPY">(
+    rawCurrency === "IDR" || rawCurrency === "JPY" ? rawCurrency : "",
+  );
   const [sortBy, setSortBy] = useState<string>(searchParams.get("sortBy") ?? "tanggal");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [allOrders, setAllOrders] = useState<ExtendedOrder[]>([]);
@@ -69,9 +73,10 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
   const orders = useMemo(() => filterOrders(allOrders, {
     q: searchTerm,
     status: statusFilter,
+    currency: currencyFilter,
     from: dateFrom,
     to: dateTo,
-  }), [allOrders, searchTerm, statusFilter, dateFrom, dateTo]);
+  }), [allOrders, searchTerm, statusFilter, currencyFilter, dateFrom, dateTo]);
   useEffect(() => { onOrdersUpdated?.(orders); }, [orders, onOrdersUpdated]);
 
   useEffect(() => {
@@ -85,20 +90,22 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
       const next = new URLSearchParams(prev);
       q ? next.set("q", q) : next.delete("q");
       statusFilter ? next.set("status", statusFilter) : next.delete("status");
+      currencyFilter ? next.set("currency", currencyFilter) : next.delete("currency");
       sortBy !== "tanggal" ? next.set("sortBy", sortBy) : next.delete("sortBy");
       dateFrom ? next.set("from", dateFrom) : next.delete("from");
       dateTo ? next.set("to", dateTo) : next.delete("to");
       return next;
     }, { replace: true });
-  }, [q, statusFilter, sortBy, dateFrom, dateTo, setSearchParams]);
+  }, [q, statusFilter, currencyFilter, sortBy, dateFrom, dateTo, setSearchParams]);
 
   const pageFilters = useMemo<OrdersPageFilters>(() => ({
     status: statusFilter || undefined,
+    currency: currencyFilter || undefined,
     fromInput: dateFrom || undefined,
     toInput: dateTo || undefined,
     sortBy,
     sortOrder,
-  }), [statusFilter, dateFrom, dateTo, sortBy, sortOrder]);
+  }), [statusFilter, currencyFilter, dateFrom, dateTo, sortBy, sortOrder]);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,7 +124,7 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
           // Firestore cannot query arbitrary substring matches. Read only after
           // the debounce, within the active status/date scope, then match locally.
           const rows = (await fetchOrders(pageFilters)).map(toExtended);
-          const filtered = filterOrders(rows, { q: searchTerm, status: statusFilter, from: dateFrom, to: dateTo });
+          const filtered = filterOrders(rows, { q: searchTerm, status: statusFilter, currency: currencyFilter, from: dateFrom, to: dateTo });
           if (!cancelled && requestKeyRef.current === requestKey) {
             setAllOrders(sortOrders(filtered, sortBy, sortOrder, unitPrice));
             setHasMore(filtered.length > ORDERS_PAGE_SIZE);
@@ -195,10 +202,11 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
     return sortOrders(filterOrders(rows, {
       q: q.trim(),
       status: statusFilter,
+      currency: currencyFilter,
       from: dateFrom,
       to: dateTo,
     }), sortBy, sortOrder, unitPrice);
-  }, [pageFilters, q, statusFilter, dateFrom, dateTo, sortBy, sortOrder, unitPrice]);
+  }, [pageFilters, q, statusFilter, currencyFilter, dateFrom, dateTo, sortBy, sortOrder, unitPrice]);
 
   const metrics = useMemo(() => {
     let totalKg = 0;
@@ -238,6 +246,8 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
     setQ,
     statusFilter,
     setStatusFilter,
+    currencyFilter,
+    setCurrencyFilter,
     sortBy,
     setSortBy,
     sortOrder,

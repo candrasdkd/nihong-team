@@ -380,6 +380,7 @@ export function subscribeOrders(
 
 export type OrdersPageFilters = {
   status?: string;
+  currency?: "IDR" | "JPY";
   fromInput?: string;
   toInput?: string;
   sortBy?: string;
@@ -445,7 +446,12 @@ export async function getOrdersPage(
   const orderField = orderFieldFor(sortBy);
   const isDateSort = orderField === "tanggal";
   const hasDateRange = Boolean(filters.fromInput || filters.toInput);
-  const scanSize = Math.max(1, pageSize + 1);
+  // Mata uang disaring di client (pesanan lama tanpa tipeNominal dianggap IDR),
+  // jadi pindai lebih banyak per putaran agar tidak bolak-balik ke server saat
+  // hasil yang cocok jarang.
+  const scanSize = filters.currency
+    ? Math.max(100, pageSize + 1)
+    : Math.max(1, pageSize + 1);
   const rows: OrderDoc[] = [];
   let scanCursor = cursor;
   let lastReturned: OrdersPageCursor | undefined;
@@ -469,6 +475,7 @@ export async function getOrdersPage(
       if (!isDateSort && hasDateRange
         && ((filters.fromInput && row.tanggal < filters.fromInput)
           || (filters.toInput && row.tanggal > filters.toInput))) continue;
+      if (filters.currency && (row.tipeNominal || "IDR") !== filters.currency) continue;
 
       rows.push(row);
       if (rows.length === pageSize) lastReturned = docSnap;
@@ -495,7 +502,10 @@ export async function fetchOrders(filters: OrdersPageFilters = {}) {
   addOrderFilters(constraints, filters);
   constraints.push(orderBy("tanggal", filters.sortOrder || "desc"));
   const snap = await getDocsFromServer(query(ORDERS, ...constraints));
-  return snap.docs.map(toOrderDoc);
+  const rows = snap.docs.map(toOrderDoc);
+  return filters.currency
+    ? rows.filter((row) => (row.tipeNominal || "IDR") === filters.currency)
+    : rows;
 }
 
 /* ===================== ADAPTERS & MIGRATIONS ===================== */

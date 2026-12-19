@@ -129,3 +129,14 @@ test('summarizeSelectedProfit sums profit, revenue, and weight separated by curr
   assert.equal(summary.hasIdr, true);
   assert.equal(summary.hasJpy, true);
 });
+
+test('filterOrders filters by currency (IDR and JPY)', () => {
+  const rows = [
+    order({ id: 'idr-explicit', tipeNominal: 'IDR' }),
+    order({ id: 'idr-legacy', tipeNominal: undefined }),
+    order({ id: 'jpy-1', tipeNominal: 'JPY' }),
+  ];
+  assert.deepEqual(utils.filterOrders(rows, { currency: 'JPY' }).map(r => r.id), ['jpy-1']);
+  assert.deepEqual(utils.filterOrders(rows, { currency: 'IDR' }).map(r => r.id), ['idr-explicit', 'idr-legacy']);
+  assert.equal(utils.filterOrders(rows, { currency: '' }).length, 3);
+});

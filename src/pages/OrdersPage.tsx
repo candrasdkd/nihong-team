@@ -26,6 +26,7 @@ import {
   ArrowUpDown,
   SlidersHorizontal,
   Calculator,
+  X,
 } from "lucide-react";
 import { exportOrdersToExcel } from "../utils/exportExcelLazy";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
@@ -55,6 +56,8 @@ export function OrdersPage({
     setQ,
     statusFilter,
     setStatusFilter,
+    currencyFilter,
+    setCurrencyFilter,
     sortBy,
     setSortBy,
     sortOrder,
@@ -116,6 +119,7 @@ export function OrdersPage({
   }, [loading, orders]);
   const showNeedsPrice = () => {
     setStatusFilter("");
+    setCurrencyFilter("");
     setDateFrom("");
     setDateTo("");
     setSortBy("totalPembayaran");
@@ -127,7 +131,7 @@ export function OrdersPage({
   const [isExporting, setIsExporting] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [profitMode, setProfitMode] = useState(false);
-  const hasSecondaryFilter = Boolean(dateFrom || dateTo || sortBy !== "tanggal" || sortOrder !== "desc");
+  const hasSecondaryFilter = Boolean(dateFrom || dateTo || currencyFilter || sortBy !== "tanggal" || sortOrder !== "desc");
 
   const toggleOrderSelection = (id: string) => {
     if (!id) return;
@@ -328,25 +332,62 @@ export function OrdersPage({
             </p>
           )}
 
-          {/* Date and Sort row (always visible on desktop, collapsible on mobile) */}
-          <div className={`${showMobileFilters ? "grid" : "hidden"} sm:grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-2 border-t border-surface-border`}>
+          {/* Date, Currency, and Sort row (always visible on desktop, collapsible on mobile) */}
+          <div className={`${showMobileFilters ? "grid" : "hidden"} sm:grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-2 border-t border-surface-border`}>
             {/* Filter Tanggal */}
-            <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200/40">
+            <div className="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200/40">
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="flex-1 px-2 py-1 rounded-lg border-0 !text-[11px] sm:!text-xs font-bold text-slate-600 bg-white shadow-xs focus:ring-2 focus:ring-blue-500 outline-none text-center"
+                className="flex-1 min-w-0 px-2 py-1 rounded-lg border-0 !text-[11px] sm:!text-xs font-bold text-slate-600 bg-white shadow-xs focus:ring-2 focus:ring-blue-500 outline-none text-center"
                 title="Dari Tanggal"
               />
-              <span className="text-slate-400 text-[10px] font-extrabold px-1">s/d</span>
+              <span className="text-slate-400 text-[10px] font-extrabold px-0.5">s/d</span>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="flex-1 px-2 py-1 rounded-lg border-0 !text-[11px] sm:!text-xs font-bold text-slate-600 bg-white shadow-xs focus:ring-2 focus:ring-blue-500 outline-none text-center"
+                className="flex-1 min-w-0 px-2 py-1 rounded-lg border-0 !text-[11px] sm:!text-xs font-bold text-slate-600 bg-white shadow-xs focus:ring-2 focus:ring-blue-500 outline-none text-center"
                 title="Sampai Tanggal"
               />
+              {(dateFrom || dateTo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDateFrom("");
+                    setDateTo("");
+                  }}
+                  aria-label="Reset filter tanggal"
+                  title="Reset tanggal"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-slate-400 shadow-xs hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            {/* Filter Mata Uang */}
+            <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200/40" role="group" aria-label="Filter mata uang">
+              {([
+                { value: "", label: "Semua" },
+                { value: "IDR", label: "Rupiah (Rp)" },
+                { value: "JPY", label: "Yen (¥)" },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.value || "all"}
+                  type="button"
+                  onClick={() => setCurrencyFilter(opt.value)}
+                  aria-pressed={currencyFilter === opt.value}
+                  className={`flex-1 rounded-lg px-2 py-1.5 text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${
+                    currencyFilter === opt.value
+                      ? "bg-white text-brand-navy shadow-xs"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
 
             {/* Sort Dropdown */}

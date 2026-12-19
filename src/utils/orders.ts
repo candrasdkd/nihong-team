@@ -38,10 +38,11 @@ export function summarizeInvoice(items: ExtendedOrder[], unitPrice: number) {
   }, { subtotal: 0, dp: 0, settlement: 0, remaining: 0, currency: items[0]?.tipeNominal || "IDR" });
 }
 
-export type OrderFilters = { q?: string; status?: string; from?: string; to?: string };
+export type OrderFilters = { q?: string; status?: string; currency?: "" | "IDR" | "JPY"; from?: string; to?: string };
 export function filterOrders(orders: ExtendedOrder[], filters: OrderFilters) {
   const text = (filters.q || "").trim().toLocaleLowerCase("id-ID");
   return orders.filter(order => (!filters.status || order.status === filters.status)
+    && (!filters.currency || (order.tipeNominal || "IDR") === filters.currency)
     && (!filters.from || order.tanggal >= filters.from)
     && (!filters.to || order.tanggal <= filters.to)
     && (!text || [order.no, order.namaBarang, order.namaPelanggan, order.catatan].some(value => String(value || "").toLocaleLowerCase("id-ID").includes(text))));

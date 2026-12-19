@@ -107,6 +107,8 @@ export function useOrders({ customers, unitPrice, showToast }: UseOrdersProps) {
     setQ: query.setQ,
     statusFilter: query.statusFilter,
     setStatusFilter: query.setStatusFilter,
+    currencyFilter: query.currencyFilter,
+    setCurrencyFilter: query.setCurrencyFilter,
     sortBy: query.sortBy,
     setSortBy: query.setSortBy,
     sortOrder: query.sortOrder,
