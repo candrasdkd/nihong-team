@@ -73,7 +73,13 @@ export function useOrders({ customers, unitPrice, showToast }: UseOrdersProps) {
       confirmText: "Hapus",
       type: "danger",
       onConfirm: async () => {
-        await deleteOrder(id);
+        try {
+          await deleteOrder(id);
+        } catch (err) {
+          // Dilempar lagi agar ConfirmModal tetap terbuka dan admin bisa mencoba ulang.
+          showToast(errorMessage(err) || "Gagal menghapus pesanan", "error");
+          throw err;
+        }
         query.retry();
         showToast("Pesanan berhasil dihapus", "success");
       },
