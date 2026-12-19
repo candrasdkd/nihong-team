@@ -60,7 +60,7 @@ export function OrderDetailModal({
   }, [onClose]);
 
   const handleWhatsAppChat = () => {
-    const firstName = order.namaPelanggan.split(" ")[0] || "Kak";
+    const firstName = (order.namaPelanggan || "").trim().split(" ")[0] || "Kak";
     const formattedPrice = formatCurrency(d.totalPembayaran, d.currency);
     const statusStr =
       order.status === "Belum Membayar"

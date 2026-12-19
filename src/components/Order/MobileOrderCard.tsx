@@ -147,6 +147,7 @@ export function MobileOrderCard({
             type="button"
             onClick={onWhatsApp}
             title="Kirim Pesan WhatsApp"
+            aria-label={`Kirim pesan WhatsApp ke ${order.namaPelanggan}`}
             className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition-all active:scale-98"
           >
             <MessageCircle size={13} className="stroke-[2.2]" />
@@ -156,6 +157,7 @@ export function MobileOrderCard({
             type="button"
             onClick={onEdit}
             title="Edit"
+            aria-label={`Edit pesanan ${order.namaPelanggan}`}
             className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 transition-all active:scale-98"
           >
             <Pencil size={13} />
@@ -165,6 +167,7 @@ export function MobileOrderCard({
             type="button"
             onClick={onDelete}
             title="Hapus"
+            aria-label={`Hapus pesanan ${order.namaPelanggan}`}
             className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 transition-all active:scale-98"
           >
             <Trash2 size={13} />
