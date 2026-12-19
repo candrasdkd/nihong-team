@@ -9,7 +9,7 @@ import {
   updateSchedule,
   deleteSchedule,
 } from "../services/schedulesFirebase";
-import { todayStr } from "../utils/date";
+import { formatLongDateId } from "../utils/date";
 import { listenJastipers } from "../services/jastipersFirebase";
 
 export const SCHEDULE_PAGE_SIZE = 15;
@@ -34,7 +34,6 @@ export function useSchedules(showToast?: (message: string, type: "success" | "er
   toastRef.current = showToast;
   const cursorRef = useRef<SchedulesPageCursor | undefined>(undefined);
   const requestKeyRef = useRef(0);
-  const closingIdsRef = useRef(new Set<string>());
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -131,32 +130,9 @@ export function useSchedules(showToast?: (message: string, type: "success" | "er
     return () => { cancelled = true; };
   }, [searchTerm, statusFilter, refreshKey]);
 
-  // Keep the existing behavior that automatically closes expired open schedules,
-  // but only for documents already fetched for this page/search.
-  useEffect(() => {
-    const today = todayStr();
-    const rowsToCheck = searchResults ?? schedules;
-    const expired = rowsToCheck.filter((schedule) =>
-      schedule.status === "Open"
-      && schedule.tanggalBerangkat < today
-      && !closingIdsRef.current.has(schedule.id),
-    );
-    if (!expired.length) return;
-
-    expired.forEach((schedule) => closingIdsRef.current.add(schedule.id));
-    Promise.all(expired.map(async (schedule) => {
-      try {
-        await updateSchedule(schedule.id, { status: "Closed" });
-        return true;
-      } catch {
-        return false;
-      }
-    }))
-      .then((results) => {
-        if (results.some(Boolean)) setRefreshKey((value) => value + 1);
-      })
-      .finally(() => expired.forEach((schedule) => closingIdsRef.current.delete(schedule.id)));
-  }, [schedules, searchResults]);
+  // Jadwal kedaluwarsa TIDAK ditutup dari halaman ini. Penutupan hanya dilakukan
+  // checkAndProcessExpiredSchedules, yang memindahkan booking Pending ke Pesanan
+  // lebih dulu; menutup dari sini membuat booking itu tidak pernah dipindah.
 
   const toast = (message: string, type: "success" | "error" | "info" | "warning" = "success") => {
     showToast?.(message, type);
@@ -188,7 +164,11 @@ export function useSchedules(showToast?: (message: string, type: "success" | "er
 
   async function handleSubmit(data: Omit<DepartureSchedule, "id" | "createdAt" | "updatedAt" | "beratTerpakai">) {
     if (editing) {
-      await updateSchedule(editing.id, data);
+      // Booking menyimpan salinan tanggal, rute, dan nama jastiper jadwalnya.
+      const syncBookings = editing.tanggalBerangkat !== data.tanggalBerangkat
+        || editing.rute !== data.rute
+        || editing.namaJastiper !== data.namaJastiper;
+      await updateSchedule(editing.id, data, { syncBookings });
       toast("Jadwal berhasil diperbarui");
     } else {
       await addSchedule(data);
@@ -201,7 +181,7 @@ export function useSchedules(showToast?: (message: string, type: "success" | "er
     setConfirmModal({
       isOpen: true,
       title: "Hapus Jadwal",
-      message: `Yakin ingin menghapus jadwal "${s.rute}" tanggal ${s.tanggalBerangkat}? Booking di jadwal ini akan dipindah ke "Belum ada jastiper".`,
+      message: `Yakin ingin menghapus jadwal "${s.rute}" tanggal ${formatLongDateId(s.tanggalBerangkat)}? Booking di jadwal ini akan dipindah ke "Belum ada jastiper".`,
       onConfirm: async () => {
         try {
           const { detachedBookings } = await deleteSchedule(s.id);

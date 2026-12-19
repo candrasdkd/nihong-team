@@ -116,11 +116,47 @@ export async function addSchedule(
 export async function updateSchedule(
   id: string,
   data: Partial<Omit<DepartureSchedule, "id" | "createdAt">>,
+  /** `syncBookings`: perbarui juga salinan tanggal/rute/jastiper di booking jadwal ini. */
+  opts?: { syncBookings?: boolean },
 ) {
-  await updateDoc(doc(db, COL, id), {
-    ...data,
-    updatedAt: serverTimestamp(),
-  });
+  const scheduleUpdate = { ...data, updatedAt: serverTimestamp() };
+  if (!opts?.syncBookings) {
+    await updateDoc(doc(db, COL, id), scheduleUpdate);
+    return { syncedBookings: 0 };
+  }
+
+  // Halaman publik produk dan pesan WhatsApp membaca salinan di booking, jadi
+  // salinan itu harus mengikuti jadwalnya.
+  const bookings = await getDocsFromServer(query(collection(db, "pre_orders"), where("idJadwal", "==", id)));
+  const stale = bookings.docs
+    .map((booking) => ({ ref: booking.ref, patch: scheduleCopyPatch(data, booking.data()) }))
+    .filter((entry) => entry.patch !== null);
+  // Batch Firestore maksimal 500 operasi; jadwal diperbarui di batch pertama.
+  const BATCH_LIMIT = 450;
+  for (let start = 0; start < stale.length || start === 0; start += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    if (start === 0) batch.update(doc(db, COL, id), scheduleUpdate);
+    for (const entry of stale.slice(start, start + BATCH_LIMIT)) {
+      batch.update(entry.ref, { ...entry.patch, updatedAt: Date.now() });
+    }
+    await batch.commit();
+  }
+  return { syncedBookings: stale.length };
+}
+
+const SCHEDULE_COPY_FIELDS = ["tanggalBerangkat", "rute", "namaJastiper"] as const;
+
+/** Field salinan jadwal di sebuah booking yang perlu diperbarui; null jika sudah sama. */
+export function scheduleCopyPatch(
+  schedule: Partial<Pick<DepartureSchedule, typeof SCHEDULE_COPY_FIELDS[number]>>,
+  booking: DocumentData,
+): Record<string, string> | null {
+  const patch: Record<string, string> = {};
+  for (const field of SCHEDULE_COPY_FIELDS) {
+    const value = schedule[field];
+    if (typeof value === "string" && booking[field] !== value) patch[field] = value;
+  }
+  return Object.keys(patch).length ? patch : null;
 }
 
 /**

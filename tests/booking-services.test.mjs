@@ -306,3 +306,17 @@ test("hapus booking ikut menghapus link produk dan link alamat yang belum dipaka
   await h.po.deletePreOrder(second);
   assert.equal(h.records.has(`delivery_address_links/${used}`), true, "link alamat yang sudah dipakai dibiarkan");
 });
+
+test("salinan jadwal di booking hanya diperbarui untuk field yang berubah", () => {
+  const h = setup();
+  const schedules = h.load("src/services/schedulesFirebase.ts");
+  const stored = { tanggalBerangkat: "2999-01-01", rute: "Jepang → Indonesia", namaJastiper: "NAJMI", items: [] };
+
+  assert.equal(schedules.scheduleCopyPatch({ ...stored }, stored), null, "tidak ada perubahan, tidak ada tulis");
+  assert.deepEqual(
+    plain(schedules.scheduleCopyPatch({ tanggalBerangkat: "2999-01-05", rute: stored.rute, namaJastiper: stored.namaJastiper }, stored)),
+    { tanggalBerangkat: "2999-01-05" },
+  );
+  // Field jadwal lain (mis. status) tidak pernah disalin ke booking.
+  assert.equal(schedules.scheduleCopyPatch({ status: "Closed", slotBeratKg: 10 }, stored), null);
+});
