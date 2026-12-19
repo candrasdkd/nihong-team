@@ -212,16 +212,17 @@ export async function updateCustomer(
   const customerUpdate = { ...cleanData, updatedAt: serverTimestamp() };
   if (!opts?.syncCopies) {
     await updateDoc(doc(db, COL, id), customerUpdate);
-    return { syncedOrders: 0, syncedBookings: 0 };
+    return { syncedOrders: 0, syncedBookings: 0, syncedNotes: 0 };
   }
 
   // Pesanan dan booking menyimpan salinan nama (booking juga telepon) yang dipakai
   // daftar, invoice, dan pencarian. Pesanan lama tanpa idPelanggan tidak bisa dikenali.
   const nama = typeof cleanData.nama === "string" ? cleanData.nama : undefined;
   const telpon = typeof data.telpon === "string" ? data.telpon : undefined;
-  const [orders, bookings] = await Promise.all([
+  const [orders, bookings, notes] = await Promise.all([
     getDocsFromServer(query(collection(db, "orders"), where("idPelanggan", "==", id))),
     getDocsFromServer(query(collection(db, "pre_orders"), where("idPelanggan", "==", id))),
+    getDocsFromServer(query(collection(db, "shopping_notes"), where("pelanggan.id", "==", id))),
   ]);
   const writes: Array<{ ref: (typeof orders.docs)[number]["ref"]; patch: Record<string, unknown> }> = [];
   let syncedOrders = 0;
@@ -240,6 +241,13 @@ export async function updateCustomer(
     writes.push({ ref: booking.ref, patch: { ...patch, updatedAt: Date.now() } });
     syncedBookings += 1;
   }
+  // Catatan belanja mengelompokkan barang dengan salinan nama pelanggan.
+  let syncedNotes = 0;
+  for (const note of notes.docs) {
+    if (nama === undefined || note.data().pelanggan?.nama === nama) continue;
+    writes.push({ ref: note.ref, patch: { pelanggan: { id, nama }, updatedAt: serverTimestamp() } });
+    syncedNotes += 1;
+  }
 
   // Batch Firestore maksimal 500 operasi; pelanggan diperbarui di batch pertama.
   const BATCH_LIMIT = 450;
@@ -252,7 +260,7 @@ export async function updateCustomer(
     for (const entry of writes.slice(start, start + BATCH_LIMIT)) batch.update(entry.ref, entry.patch);
     await batch.commit();
   }
-  return { syncedOrders, syncedBookings };
+  return { syncedOrders, syncedBookings, syncedNotes };
 }
 
 /**

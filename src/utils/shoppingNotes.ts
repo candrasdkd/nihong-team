@@ -1,6 +1,19 @@
 // Logika murni untuk daftar catatan belanja (tanpa Firebase).
 import type { ShoppingNote } from "../services/shoppingNotesFirebase";
 
+/**
+ * Urai harga rupiah yang diketik admin. Titik, koma, spasi, dan "Rp" dianggap
+ * pemisah ribuan, jadi "15.000" berarti 15000 (bukan 15). Kosong berarti 0;
+ * null jika bukan angka.
+ */
+export function parseShoppingNotePrice(raw: string): number | null {
+  const normalized = raw.trim().replace(/^rp\s*/i, "").replace(/[.\s,]/g, "");
+  if (!normalized) return 0;
+  if (!/^\d+$/.test(normalized)) return null;
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : null;
+}
+
 const SHOPPING_NOTE_NAME_COLLATOR = new Intl.Collator("id-ID", { numeric: true, sensitivity: "base" });
 
 export type ShoppingNoteCustomerGroup = { key: string; customerName: string; notes: ShoppingNote[] };

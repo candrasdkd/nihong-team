@@ -53,7 +53,8 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
       });
       for (const c of ref.constraints || []) {
         if (c.field) docs = docs.filter(d => {
-          const value = c.field === "__name__" ? d.id : d.data()[c.field];
+          // Mendukung field bersarang seperti "pelanggan.id".
+          const value = c.field === "__name__" ? d.id : c.field.split(".").reduce((node, key) => node?.[key], d.data());
           switch (c.operator) {
             case "==": return value === c.value;
             case "!=": return value !== c.value;

@@ -107,8 +107,9 @@ export function InlineEditableCell({
     return (
       <input
         ref={inputRef}
-        type={inputType}
-        inputMode={inputType === "number" ? "decimal" : undefined}
+        // Harga memakai input teks: di input angka, "15.000" terbaca sebagai 15.
+        type={field === "harga" ? "text" : inputType}
+        inputMode={field === "harga" ? "numeric" : inputType === "number" ? "decimal" : undefined}
         min={field === "jumlah" ? "0.01" : field === "harga" ? "0" : undefined}
         step={field === "jumlah" ? "any" : field === "harga" ? "1" : undefined}
         value={localValue}

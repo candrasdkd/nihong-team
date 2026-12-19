@@ -20,7 +20,7 @@ import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import { formatIDR } from "../utils/format";
 import type { Customer } from "../types";
 import { useAdminOutlet } from "../hooks/useAdminOutlet";
-import { groupShoppingNotesByCustomer } from "../utils/shoppingNotes";
+import { groupShoppingNotesByCustomer, parseShoppingNotePrice } from "../utils/shoppingNotes";
 import {
   ActiveControl,
   CustomerEditableCell,
@@ -69,7 +69,10 @@ export function ShoppingNotesPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [retryToken, setRetryToken] = useState(0);
+  // `keep`: jumlah baris yang dipertahankan saat muat ulang, selama filter (`scope`)
+  // belum berubah. Tanpa itu daftar kembali ke halaman pertama.
+  const [reload, setReload] = useState({ key: 0, keep: 0, scope: "" });
+  const retryToken = reload.key;
   const requestVersionRef = useRef(0);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const [expandedMobileIds, setExpandedMobileIds] = useState<Set<string>>(() => new Set());
@@ -126,10 +129,13 @@ export function ShoppingNotesPage() {
     setLoading(true);
     setLoadingMore(false);
     setLoadError("");
-    setRows([]);
-    setExpandedMobileIds(new Set());
-    setCursor(undefined);
-    setHasMore(false);
+    const keep = !searchMode && reload.scope === `${filter}|${activeFilter}` ? reload.keep : 0;
+    if (!keep) {
+      setRows([]);
+      setExpandedMobileIds(new Set());
+      setCursor(undefined);
+      setHasMore(false);
+    }
 
     if (searchMode) {
       setLoading(false);
@@ -137,7 +143,7 @@ export function ShoppingNotesPage() {
     }
 
     ensureShoppingNoteActiveFlags()
-      .then(() => getShoppingNotesPage(filter, activeFilter === "Aktif", undefined, PAGE_SIZE))
+      .then(() => getShoppingNotesPage(filter, activeFilter === "Aktif", undefined, Math.max(keep, PAGE_SIZE)))
       .then((result) => {
         if (cancelled || requestVersionRef.current !== requestVersion) return;
         setRows(result.rows);
@@ -155,10 +161,13 @@ export function ShoppingNotesPage() {
       });
 
     return () => { cancelled = true; };
+    // `reload` berubah bersama retryToken; keep/scope sengaja tidak jadi dependensi sendiri.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter, activeFilter, retryToken, searchMode]);
 
   function refreshFromFirstPage() {
-    setRetryToken((value) => value + 1);
+    // +1: barang yang baru ditambahkan ikut tampil tanpa menggeser baris yang sudah dimuat.
+    setReload((prev) => ({ key: prev.key + 1, keep: rows.length ? rows.length + 1 : 0, scope: `${filter}|${activeFilter}` }));
   }
 
   function selectFilter(nextFilter: ShoppingNoteFilter) {
@@ -223,18 +232,23 @@ export function ShoppingNotesPage() {
     setEditingCell(null);
     let value: string | number = rawValue;
 
-    if (field === "jumlah" || field === "harga") {
+    if (field === "harga") {
+      // Tidak diubah: jangan urai ulang (harga lama berdesimal tidak boleh ikut berubah).
+      if (rawValue.trim() === (note.harga ? String(note.harga) : "")) return;
+      const price = parseShoppingNotePrice(rawValue);
+      if (price === null) {
+        showToast("Harga harus berupa angka, misalnya 15.000.", "warning");
+        return;
+      }
+      value = price;
+    } else if (field === "jumlah") {
       value = Number(rawValue.replace(",", "."));
       if (!Number.isFinite(value)) {
         showToast("Nilai angka tidak valid.", "warning");
         return;
       }
-      if (field === "jumlah" && value <= 0) {
+      if (value <= 0) {
         showToast("Jumlah harus lebih besar dari 0.", "warning");
-        return;
-      }
-      if (field === "harga" && value < 0) {
-        showToast("Harga tidak boleh kurang dari 0.", "warning");
         return;
       }
     } else {
@@ -454,11 +468,11 @@ export function ShoppingNotesPage() {
           {loadError && (
             <div role="alert" className="m-4 flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700 sm:flex-row sm:items-center sm:justify-between">
               <span>{loadError}</span>
-              <Button variant="secondary" onClick={() => setRetryToken((value) => value + 1)}>Coba lagi</Button>
+              <Button variant="secondary" onClick={() => setReload((prev) => ({ key: prev.key + 1, keep: 0, scope: "" }))}>Coba lagi</Button>
             </div>
           )}
 
-          {listIsLoading ? (
+          {listIsLoading && visibleRows.length === 0 ? (
             <div className="animate-pulse space-y-3 p-4">
               {searchMode && <p className="animate-none text-xs font-medium text-slate-400">Mencari di seluruh catatan pada filter yang dipilih…</p>}
               {[1, 2, 3, 4, 5].map((skeleton) => (
@@ -489,7 +503,7 @@ export function ShoppingNotesPage() {
               {visibleHasMore && (
                 <div className="border-t border-slate-100 bg-slate-50/60 px-3 py-4 text-center sm:px-4">
                   <Button variant="outline" onClick={loadMoreVisible} isLoading={searchMode ? false : loadingMore}>
-                    Muat 50 {searchMode ? "hasil" : "catatan"} lagi
+                    Muat {PAGE_SIZE} {searchMode ? "hasil" : "catatan"} lagi
                   </Button>
                 </div>
               )}
@@ -680,7 +694,7 @@ export function ShoppingNotesPage() {
                 </div>
                 {visibleHasMore ? (
                   <Button variant="outline" onClick={loadMoreVisible} isLoading={searchMode ? false : loadingMore}>
-                    Muat 50 {searchMode ? "hasil" : "catatan"} lagi
+                    Muat {PAGE_SIZE} {searchMode ? "hasil" : "catatan"} lagi
                   </Button>
                 ) : (
                   <p className="text-xs font-medium text-slate-400">

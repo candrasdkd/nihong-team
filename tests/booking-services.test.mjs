@@ -328,9 +328,13 @@ test("ganti nama pelanggan ikut memperbarui salinan di pesanan dan bookingnya", 
   h.seed("orders/o1", { idPelanggan: "c1", namaPelanggan: "BUDI", revision: 3 });
   h.seed("orders/o2", { idPelanggan: "c2", namaPelanggan: "BUDI", revision: 1 });
   h.seed("pre_orders/b1", { idPelanggan: "c1", namaPelanggan: "BUDI", noTelponPelanggan: "0811" });
+  h.seed("shopping_notes/n1", { pelanggan: { id: "c1", nama: "BUDI" }, namaBarang: "Kitkat" });
+  h.seed("shopping_notes/n2", { pelanggan: { id: "c2", nama: "BUDI" }, namaBarang: "Pocky" });
 
   const result = await customers.updateCustomer("c1", { nama: "budi santoso", telpon: "0822" }, { syncCopies: true });
-  assert.deepEqual(plain(result), { syncedOrders: 1, syncedBookings: 1 });
+  assert.deepEqual(plain(result), { syncedOrders: 1, syncedBookings: 1, syncedNotes: 1 });
+  assert.deepEqual(plain(rec(h, "shopping_notes/n1").pelanggan), { id: "c1", nama: "BUDI SANTOSO" });
+  assert.equal(rec(h, "shopping_notes/n2").pelanggan.nama, "BUDI", "catatan pelanggan lain tidak tersentuh");
   assert.equal(rec(h, "customer/c1").nama, "BUDI SANTOSO");
   assert.equal(rec(h, "orders/o1").namaPelanggan, "BUDI SANTOSO");
   assert.equal(rec(h, "orders/o1").revision, 4, "revisi pesanan naik agar form lama ditolak");
@@ -389,4 +393,16 @@ test("ganti nama jastiper ikut memperbarui jadwal dan bookingnya; hapus ditolak 
   assert.equal(h.records.has("jastipers/j1"), true);
   await jastipers.deleteJastiper("j2");
   assert.equal(h.records.has("jastipers/j2"), false);
+});
+
+test("harga catatan belanja: titik dan koma adalah pemisah ribuan", () => {
+  const h = setup();
+  const { parseShoppingNotePrice: parse } = h.load("src/utils/shoppingNotes.ts");
+  assert.equal(parse("15.000"), 15000);
+  assert.equal(parse("Rp 1.250.000"), 1250000);
+  assert.equal(parse("15,000"), 15000);
+  assert.equal(parse("15000"), 15000);
+  assert.equal(parse("  "), 0);
+  assert.equal(parse("abc"), null);
+  assert.equal(parse("-500"), null);
 });
