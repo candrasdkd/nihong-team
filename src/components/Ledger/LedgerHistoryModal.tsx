@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
-import { fetchLedger, restoreLedgerEntry, subscribeLedgerAudit, type LedgerAudit, type LedgerEntry } from "../../services/ledgerFirebase";
+import { fetchVoidedLedger, restoreLedgerEntry, subscribeLedgerAudit, type LedgerAudit, type LedgerEntry } from "../../services/ledgerFirebase";
 import { formatIDR } from "../../utils/format";
 import { formatLedgerDate } from "../../utils/ledger";
 
@@ -17,7 +17,7 @@ export function LedgerHistoryModal({ onClose, onRestored }: { onClose: () => voi
   const [restoreTarget, setRestoreTarget] = useState<string | null>(null);
   useEffect(() => {
     const unsubscribe = subscribeLedgerAudit(events => { setEvents(events); setLoading(false); }, () => { setError("Riwayat gagal dimuat. Periksa koneksi atau akses akun."); setLoading(false); });
-    fetchLedger().then(rows => setCancelledRows(rows.filter(row => row.voidedAt)))
+    fetchVoidedLedger().then(setCancelledRows)
       .catch(() => setError("Transaksi yang dibatalkan gagal dimuat."));
     return unsubscribe;
   }, []);
@@ -32,7 +32,7 @@ export function LedgerHistoryModal({ onClose, onRestored }: { onClose: () => voi
     catch (error) { setError(error instanceof Error ? error.message : "Pemulihan gagal."); }
     finally { setBusy(null); }
   }
-  const cancelled = cancelledRows.sort((a, b) => (b.voidedAt || 0) - (a.voidedAt || 0));
+  const cancelled = [...cancelledRows].sort((a, b) => (b.voidedAt || 0) - (a.voidedAt || 0));
   return <Modal title="Riwayat Kas" onClose={() => { if (!busy) onClose(); }} size="2xl">
     <div className="flex gap-2 mb-4">
       <Button variant={tab === "activity" ? "primary" : "outline"} onClick={() => setTab("activity")}>Aktivitas</Button>

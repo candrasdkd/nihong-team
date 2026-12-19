@@ -63,6 +63,12 @@ export async function fetchLedger(p: FetchParams = {}): Promise<LedgerEntry[]> {
   const snap = await getDocsFromServer(query(collection(db, "ledger"), ...buildConstraints(p)));
   return snap.docs.map(mapDoc);
 }
+/** Transaksi yang dibatalkan saja. Filter rentang hanya cocok dengan voidedAt berupa
+ * angka, jadi dokumen aktif (null) dan dokumen lama tanpa field tidak ikut dibaca. */
+export async function fetchVoidedLedger(): Promise<LedgerEntry[]> {
+  const snap = await getDocsFromServer(query(collection(db, "ledger"), where("voidedAt", ">", 0)));
+  return snap.docs.map(mapDoc);
+}
 /** Fetch one server-side page for the ledger table; search text is applied after fetching. */
 export async function getLedgerPage(
   p: LedgerPageParams = {},

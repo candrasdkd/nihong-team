@@ -15,10 +15,18 @@ export function SharedLedgerPage({ token }: { token: string }) {
     setLoading(true); setReport(null);
     return subscribePublicLedgerReport(token, value => { setReport(value); setLoading(false); }, () => { setReport(null); setLoading(false); });
   }, [token]);
+  // Satu timer tepat saat laporan kedaluwarsa, bukan render ulang seluruh daftar tiap detik.
+  // setTimeout dibatasi ~24,8 hari, jadi masa berlaku yang lebih panjang dijadwalkan ulang.
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (!report) return;
+    const remaining = report.expiresAt - Date.now();
+    if (remaining <= 0) {
+      if (now < report.expiresAt) setNow(Date.now());
+      return;
+    }
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(remaining + 50, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [report, now]);
   const valid = report && !report.revoked && report.expiresAt > now;
   const rows = valid ? report.rows : [];
   const masuk = rows.reduce((sum, row) => sum + (row.tipe === "Masuk" ? row.jumlah : 0), 0);

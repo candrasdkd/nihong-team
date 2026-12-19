@@ -10,6 +10,7 @@ import { LedgerHistoryModal } from "../components/Ledger/LedgerHistoryModal";
 import { LedgerShareModal } from "../components/Ledger/LedgerShareModal";
 import { CapitalReturnModal } from "../components/Capital/CapitalReturnModal";
 import { LEDGER_PAGE_SIZE, useLedger } from "../hooks/useLedger";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { LedgerFormModal } from "../components/Ledger/LedgerFormModal";
 import { LedgerFilterModal } from "../components/Ledger/LedgerFilterModal";
 import {
@@ -60,6 +61,7 @@ import {
 export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTrigger?: number; onFormTriggerConsumed?: () => void }) {
   const [showHistory, setShowHistory] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const { showToast } = useAdminOutlet();
   const {
     error, retry,
     q,
@@ -91,6 +93,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
     saldo,
     toggleSelect,
     toggleSelectAll,
+    allDisplayedSelected,
     selectedTotalMasuk,
     selectedTotalKeluar,
     selectedCount,
@@ -114,7 +117,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
     defaultFrom,
     defaultTo,
     isFiltered,
-  } = useLedger();
+  } = useLedger({ showToast });
 
   const isViewingFilteredSummary = isFiltered || q.trim() !== "";
   const summaryTotalMasuk =
@@ -132,7 +135,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
       await exportLedgerToExcel(await fetchAllFilteredLedger(), "Laporan_Kas.xlsx");
     } catch (error) {
       console.error("Gagal menyiapkan ekspor kas:", error);
-      alert("Gagal menyiapkan ekspor kas. Periksa koneksi, lalu coba lagi.");
+      showToast("Gagal menyiapkan ekspor kas. Periksa koneksi, lalu coba lagi.", "error");
     }
   };
   const reportFilters = { q, type: typeFilter, category: categoryFilter, from: dateFrom, to: dateTo };
@@ -398,7 +401,8 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                     <input
                       type="checkbox"
                       className="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navyLight cursor-pointer"
-                      checked={selectedCount === filtered.length && filtered.length > 0}
+                      aria-label="Pilih semua transaksi yang tampil"
+                      checked={allDisplayedSelected}
                       onChange={toggleSelectAll}
                       disabled={loading}
                     />
@@ -412,7 +416,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100/60 bg-white">
-                {loading ? (
+                {loading && filtered.length === 0 ? (
                   <LedgerTableSkeleton />
                 ) : filtered.length === 0 ? (
                   <tr>
@@ -515,7 +519,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
 
           {/* Mobile List View */}
           <div className="sm:hidden">
-            {loading ? (
+            {loading && filtered.length === 0 ? (
               <LedgerMobileSkeleton />
             ) : filtered.length === 0 ? (
               <div className="p-16 text-center flex flex-col items-center justify-center text-slate-400">
@@ -650,7 +654,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             }}
             defaults={{ from: defaultFrom, to: defaultTo, categories }}
             onApply={(p) => {
-              if (p.from && p.to && p.from > p.to) { alert("Tanggal awal tidak boleh melebihi tanggal akhir."); return; }
+              if (p.from && p.to && p.from > p.to) { showToast("Tanggal awal tidak boleh melebihi tanggal akhir.", "error"); return; }
               setTypeFilter(p.type);
               setCategoryFilter(p.category);
               setDateFrom(p.from);
@@ -686,7 +690,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
       </AnimatePresence>
 
       {/* Mobile Share Report Button */}
-      {!loading && !error && filtered.length > 0 && (
+      {!error && filtered.length > 0 && (
         <button
           onClick={handleShareReport}
           className="sm:hidden fixed bottom-52 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
@@ -697,7 +701,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
       )}
 
       {/* Mobile Export Excel Button */}
-      {!loading && !error && filtered.length > 0 && (
+      {!error && filtered.length > 0 && (
         <button
           onClick={handleExport}
           className="sm:hidden fixed bottom-36 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"

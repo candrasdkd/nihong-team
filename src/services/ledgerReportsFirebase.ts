@@ -34,7 +34,14 @@ export async function createLedgerReport(filters: LedgerFilters, title: string, 
   if (filters.to) validateLedgerDate(filters.to);
   if (filters.from && filters.to && filters.from > filters.to) throw new Error("Tanggal awal tidak boleh melebihi tanggal akhir.");
   if (![1, 7, 30].includes(days)) throw new Error("Masa berlaku laporan tidak valid.");
-  const rows = publicLedgerRows(filterLedger(await fetchLedger(), filters));
+  // Baca hanya cakupan filter, bukan seluruh buku kas. Pencarian teks tetap disaring di aplikasi.
+  const scoped = await fetchLedger({
+    from: filters.from || undefined,
+    to: filters.to || undefined,
+    type: filters.type === "Masuk" || filters.type === "Keluar" ? filters.type : undefined,
+    category: filters.category || undefined,
+  });
+  const rows = publicLedgerRows(filterLedger(scoped, filters));
   if (!rows.length) throw new Error("Tidak ada transaksi untuk dibagikan.");
   const capturedAt = Date.now();
   const report = { title: title.trim().slice(0, 120) || "Laporan Buku Kas", scope: describeLedgerScope(filters), rows,

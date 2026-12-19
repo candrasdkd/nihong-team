@@ -17,6 +17,7 @@ import {
 } from "../services/ledgerFirebase";
 import { filterLedger, visibleSelectedIds } from "../utils/ledger";
 import { MONTHS_ID_SHORT } from "../utils/format";
+import type { ShowToast } from "./useAdminOutlet";
 
 const knownCategories = ["Belanja", "Keuntungan Bulanan", "Lainnya", "Operasional", "Pengembalian Modal", "Refund", "Tiket Pesawat"];
 
@@ -29,7 +30,7 @@ function ledgerLoadError(err: unknown, fallback: string): string {
 }
 export const LEDGER_PAGE_SIZE = 15;
 
-export function useLedger() {
+export function useLedger({ showToast }: { showToast: ShowToast }) {
   const params = useMemo(() => new URLSearchParams(typeof window !== "undefined" ? window.location.search : ""), []);
 
   // ===== Filters =====
@@ -50,7 +51,10 @@ export function useLedger() {
   // ===== Data =====
   const [rows, setRows] = useState<LedgerEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  // Muat ulang setelah simpan/batal. `keep` = jumlah baris yang sedang dimuat,
+  // supaya daftar tidak kembali ke halaman pertama. Hanya berlaku selama filter
+  // dan pencarian masih sama dengan saat muat ulang diminta.
+  const [reload, setReload] = useState<{ key: number; keep: number; scope: string }>({ key: 0, keep: 0, scope: "" });
   const [globalSummary, setGlobalSummary] = useState<LedgerSummary | null>(null);
   const [syncingSummary, setSyncingSummary] = useState(false);
   const [renderLimit, setRenderLimit] = useState(LEDGER_PAGE_SIZE);
@@ -82,6 +86,9 @@ export function useLedger() {
     const timeout = window.setTimeout(() => setSearchTerm(q.trim()), 350);
     return () => window.clearTimeout(timeout);
   }, [q]);
+
+  const loadScope = [searchTerm, typeFilter, categoryFilter, dateFrom, dateTo].join("\u0000");
+  const refresh = () => setReload((prev) => ({ key: prev.key + 1, keep: renderLimit, scope: loadScope }));
 
   const pageParams = {
     from: dateFrom || undefined,
@@ -130,9 +137,14 @@ export function useLedger() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    setHasMore(false);
-    setRows([]);
-    setRenderLimit(LEDGER_PAGE_SIZE);
+    const keep = reload.keep > 0 && reload.scope === loadScope
+      ? Math.max(LEDGER_PAGE_SIZE, reload.keep)
+      : 0;
+    if (!keep) {
+      setHasMore(false);
+      setRows([]);
+      setRenderLimit(LEDGER_PAGE_SIZE);
+    }
     pageCursor.current = undefined;
     loadingMoreRef.current = false;
 
@@ -147,7 +159,7 @@ export function useLedger() {
     // but run the complete read only after the user enters a search term.
     const load = searchTerm
       ? fetchLedger(params).then((allRows) => ({ rows: filterLedger(allRows, { ...params, q: searchTerm }), hasMore: false, cursor: undefined }))
-      : getLedgerPage(params, undefined, LEDGER_PAGE_SIZE);
+      : getLedgerPage(params, undefined, keep || LEDGER_PAGE_SIZE);
 
     load.then((page) => {
       if (cancelled) return;
@@ -159,11 +171,13 @@ export function useLedger() {
       if (cancelled) return;
       console.error("Gagal memuat transaksi kas:", err);
       setError(ledgerLoadError(err, "Data kas gagal dimuat. Periksa koneksi atau akses akun, lalu coba lagi."));
+      setRows([]);
+      setHasMore(false);
       setLoading(false);
     });
 
     return () => { cancelled = true; };
-  }, [reloadKey, searchTerm, typeFilter, categoryFilter, dateFrom, dateTo]);
+  }, [reload, searchTerm, typeFilter, categoryFilter, dateFrom, dateTo]);
 
   useEffect(() => {
     let cancelled = false;
@@ -189,12 +203,12 @@ export function useLedger() {
     setSyncingSummary(true);
     try {
       await recalculateLedgerSummary();
-      setReloadKey((value) => value + 1);
+      refresh();
       setError(null);
-      alert("Saldo kas berhasil disinkronisasi ulang!");
+      showToast("Saldo kas berhasil disinkronisasi ulang", "success");
     } catch (err) {
       console.error("Gagal melakukan sinkronisasi:", err);
-      alert("Gagal melakukan sinkronisasi saldo.");
+      showToast("Gagal melakukan sinkronisasi saldo", "error");
     } finally {
       setSyncingSummary(false);
     }
@@ -227,12 +241,15 @@ export function useLedger() {
     });
   };
 
+  // Hanya transaksi yang tampil. Saat mencari, hasil di luar yang tampil tidak
+  // ikut terpilih, supaya pembatalan massal tidak mengenai baris yang belum dilihat.
+  const allDisplayedSelected = displayedRows.length > 0 && displayedRows.every(r => selectedIds.has(r.id));
   const toggleSelectAll = () => {
-    if (visibleSelectedIds(filtered, selectedIds).length === filtered.length && filtered.length > 0) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filtered.map(r => r.id)));
-    }
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      displayedRows.forEach(r => allDisplayedSelected ? next.delete(r.id) : next.add(r.id));
+      return next;
+    });
   };
 
   const { selectedTotalMasuk, selectedTotalKeluar, selectedCount } = useMemo(() => {
@@ -348,8 +365,8 @@ export function useLedger() {
       isOpen: true, title: "Batalkan Transaksi", type: "warning", confirmText: "Batalkan Transaksi",
       message: "Transaksi dikeluarkan dari saldo, tetapi tetap tersimpan dan bisa dipulihkan melalui Riwayat.",
       onConfirm: async () => {
-        try { await deleteLedgerEntry(id); setReloadKey((value) => value + 1); }
-        catch (error) { alert(error instanceof Error ? error.message : "Pembatalan gagal."); throw error; }
+        try { await deleteLedgerEntry(id); refresh(); }
+        catch (error) { showToast(error instanceof Error ? error.message : "Pembatalan gagal.", "error"); throw error; }
       },
     });
   }
@@ -362,8 +379,8 @@ export function useLedger() {
       isOpen: true, title: "Batalkan Transaksi Terpilih", type: "warning", confirmText: "Batalkan Transaksi",
       message: `Batalkan ${ids.length} transaksi terpilih? Seluruh perubahan disimpan bersamaan dan dapat dipulihkan melalui Riwayat.`,
       onConfirm: async () => {
-        try { await voidLedgerEntries(ids); setSelectedIds(new Set()); setReloadKey((value) => value + 1); }
-        catch (error) { alert(error instanceof Error ? error.message : "Pembatalan gagal."); throw error; }
+        try { await voidLedgerEntries(ids); setSelectedIds(new Set()); refresh(); }
+        catch (error) { showToast(error instanceof Error ? error.message : "Pembatalan gagal.", "error"); throw error; }
       },
     });
   }
@@ -371,7 +388,7 @@ export function useLedger() {
   async function handleSubmitForm(val: LedgerUpsert, opts?: { trackAsCapital?: boolean }) {
     if (showForm.editing?.id) await updateLedgerEntry(showForm.editing.id, val, { ...opts, expectedRevision: showForm.editing.revision || 0 });
     else await createLedgerEntry(val, opts);
-    setReloadKey((value) => value + 1);
+    refresh();
   }
 
   async function fetchAllFilteredLedger() {
@@ -392,7 +409,7 @@ export function useLedger() {
   ].filter(Boolean).length;
 
   return {
-    error, retry: () => setReloadKey(value => value + 1),
+    error, retry: refresh,
     q,
     setQ,
     typeFilter,
@@ -426,6 +443,7 @@ export function useLedger() {
     saldo,
     toggleSelect,
     toggleSelectAll,
+    allDisplayedSelected,
     selectedTotalMasuk,
     selectedTotalKeluar,
     selectedCount,
