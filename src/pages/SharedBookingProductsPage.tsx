@@ -580,7 +580,7 @@ function ProductEditor({ booking, token }: { booking: PreOrder; token: string })
                             placeholder="Contoh: Sepatu Onitsuka Tiger Mexico 66 sz 42 / Snack Tokyo Banana..."
                             value={item.namaBarang}
                             onChange={(e) => update(index, e.target.value)}
-                            className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 pr-14 text-sm font-medium text-slate-900 transition-all focus:border-brand-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
+                            className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 pr-14 text-base font-medium text-slate-900 transition-all focus:border-brand-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-orange/20"
                           />
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-400">
                             {item.namaBarang.length}/200

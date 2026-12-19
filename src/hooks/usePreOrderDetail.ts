@@ -105,7 +105,12 @@ export function usePreOrderDetail(
     const updatedItems = po.items.map((item, idx) =>
       idx === itemIdx ? { ...item, checked: !item.checked } : item
     );
-    await updatePreOrder(po.id, { items: updatedItems });
+    try {
+      await updatePreOrder(po.id, { items: updatedItems }, { expectedItems: po.items });
+    } catch (err) {
+      toast(errorMessage(err) || "Gagal mengubah status barang", "error");
+      return;
+    }
     setViewItemsPO((prev) => {
       if (!prev || prev.id !== po.id) return prev;
       const updated = [...prev.items];
@@ -115,8 +120,8 @@ export function usePreOrderDetail(
   }
 
   // ─── Save items (dari modal daftar barang) ────────────────────────────────
-  async function handleSaveItems(poId: string, items: PreOrderItem[]) {
-    await updatePreOrder(poId, { items });
+  async function handleSaveItems(poId: string, items: PreOrderItem[], baseItems: PreOrderItem[]) {
+    await updatePreOrder(poId, { items }, { expectedItems: baseItems });
     // Sync viewItemsPO state
     setViewItemsPO((prev) => prev ? { ...prev, items } : prev);
   }

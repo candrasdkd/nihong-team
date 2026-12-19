@@ -22,12 +22,15 @@ import {
   type QueryConstraint,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { PreOrder, PreOrderStatus } from "../types";
+import { PreOrder, PreOrderItem, PreOrderStatus } from "../types";
+import { productRevision } from "../utils/bookingProducts";
 import { storeDb } from "./nihongStoreFirebase";
 import { autoBookingPricing, readPricingStandards, type CustomerPricingDefaults } from "../utils/orderPricing";
 import { getJpyIdrRate } from "../hooks/useExchangeRate";
 
 const COL = "pre_orders";
+const isShareToken = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{48}$/.test(value);
+export const ITEMS_CHANGED_MESSAGE = "Daftar barang booking ini baru saja berubah, mungkin diubah pelanggan lewat link produk. Muat ulang, lalu coba lagi.";
 
 export type PreOrdersPageCursor = QueryDocumentSnapshot<DocumentData>;
 
@@ -141,6 +144,12 @@ export async function addPreOrder(
 export async function updatePreOrder(
   id: string,
   data: Partial<Omit<PreOrder, "id" | "createdAt">>,
+  /**
+   * `expectedItems`: daftar barang yang dilihat admin saat mulai mengedit. Jika
+   * `data.items` ikut disimpan dan daftar di server sudah berbeda (mis. pelanggan
+   * mengubahnya lewat link publik), simpan ditolak agar perubahan itu tidak tertimpa.
+   */
+  opts?: { expectedItems?: PreOrderItem[] },
 ) {
   const docRef = doc(db, COL, id);
   await runTransaction(db, async (transaction) => {
@@ -148,6 +157,10 @@ export async function updatePreOrder(
     if (!snap.exists()) throw new Error("Pre Order tidak ditemukan");
 
     const oldData = snap.data() as PreOrder;
+    if (data.items !== undefined && opts?.expectedItems
+      && productRevision(oldData.items || []) !== productRevision(opts.expectedItems)) {
+      throw new Error(ITEMS_CHANGED_MESSAGE);
+    }
     const oldTotalKg = Number(oldData.totalKg || 0);
     const oldScheduleId = oldData.idJadwal;
     const newTotalKg = typeof data.totalKg === "number" ? data.totalKg : oldTotalKg;
@@ -215,8 +228,15 @@ export async function deletePreOrder(id: string) {
     const data = snap.data() as PreOrder;
     const scheduleRef = data.idJadwal ? doc(db, "departure_schedules", data.idJadwal) : null;
     const scheduleSnap = scheduleRef ? await transaction.get(scheduleRef) : null;
+    // Link alamat yang sudah dipakai menyimpan alamat kiriman pelanggan, jadi dibiarkan.
+    const addressLinkRef = isShareToken(data.deliveryAddressShareToken)
+      ? doc(db, "delivery_address_links", data.deliveryAddressShareToken) : null;
+    const addressLinkSnap = addressLinkRef ? await transaction.get(addressLinkRef) : null;
 
     transaction.delete(docRef);
+    // Bersihkan dokumen link publik agar tidak tertinggal tanpa booking.
+    if (isShareToken(data.productShareToken)) transaction.delete(doc(db, "booking_product_links", data.productShareToken));
+    if (addressLinkRef && addressLinkSnap?.exists() && !addressLinkSnap.data().usedAt) transaction.delete(addressLinkRef);
     // Booking tanpa jadwal / jadwal sudah dihapus: tidak ada berat yang perlu dikembalikan.
     if (!scheduleRef || !scheduleSnap?.exists()) return;
     transaction.update(scheduleRef, {

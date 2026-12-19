@@ -15,7 +15,7 @@ export function ItemsEditModal({
 }: {
   po: PreOrder;
   onClose: () => void;
-  onSaveItems: (poId: string, items: PreOrderItem[]) => Promise<void>;
+  onSaveItems: (poId: string, items: PreOrderItem[], baseItems: PreOrderItem[]) => Promise<void>;
   isRotated?: boolean;
   canShare?: boolean;
 }) {
@@ -23,6 +23,9 @@ export function ItemsEditModal({
     po.items.map((i) => ({ ...i }))
   );
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  // Daftar saat modal dibuka; dipakai untuk mendeteksi perubahan dari pelanggan.
+  const [baseItems] = useState<PreOrderItem[]>(() => po.items.map((i) => ({ ...i })));
   const isReadOnly = po.status === "Selesai";
 
   const addItem = () => {
@@ -48,9 +51,12 @@ export function ItemsEditModal({
   const handleSave = async () => {
     const cleaned = localItems.filter((i) => i.namaBarang.trim() !== "");
     setSaving(true);
+    setSaveError("");
     try {
-      await onSaveItems(po.id, cleaned);
+      await onSaveItems(po.id, cleaned, baseItems);
       onClose();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Gagal menyimpan daftar barang.");
     } finally {
       setSaving(false);
     }
@@ -163,6 +169,10 @@ export function ItemsEditModal({
             ))}
           </div>
         </div>
+
+        {saveError && (
+          <p role="alert" className="px-4 py-2 text-xs font-semibold text-rose-700 bg-rose-50 border-t border-rose-100">{saveError}</p>
+        )}
 
         {/* Footer */}
         <div className="px-4 py-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">

@@ -267,3 +267,42 @@ test("menghitung pesanan tanpa harga dan memuat pesanan milik satu jadwal", asyn
   const rows = await h.orders.fetchOrdersForSchedule("s1", ["lama", "a"]);
   assert.deepEqual(plain(rows.map((r) => r.id).sort()), ["a", "lama"]);
 });
+
+test("simpan daftar barang oleh admin ditolak bila pelanggan sudah mengubahnya", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule());
+  const id = await h.po.addPreOrder(booking());
+  const seen = [{ namaBarang: "Sepatu", checked: false }];
+
+  // Pelanggan mengganti nama barang lewat link publik setelah admin memuat halaman.
+  h.seed(`pre_orders/${id}`, { ...rec(h, `pre_orders/${id}`), items: [{ namaBarang: "Sepatu merah", checked: false }] });
+
+  await assert.rejects(
+    h.po.updatePreOrder(id, { items: [{ namaBarang: "Sepatu", checked: true }] }, { expectedItems: seen }),
+    /baru saja berubah/,
+  );
+  assert.equal(rec(h, `pre_orders/${id}`).items[0].namaBarang, "Sepatu merah", "perubahan pelanggan tidak tertimpa");
+
+  // Dengan daftar terbaru, centang tersimpan.
+  const latest = plain(rec(h, `pre_orders/${id}`).items);
+  await h.po.updatePreOrder(id, { items: [{ ...latest[0], checked: true }] }, { expectedItems: latest });
+  assert.equal(rec(h, `pre_orders/${id}`).items[0].checked, true);
+});
+
+test("hapus booking ikut menghapus link produk dan link alamat yang belum dipakai", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule());
+  const product = "a".repeat(48), unused = "b".repeat(48), used = "c".repeat(48);
+
+  const first = await h.po.addPreOrder(booking({ productShareToken: product, deliveryAddressShareToken: unused }));
+  h.seed(`booking_product_links/${product}`, { bookingId: first, customerId: "c1" });
+  h.seed(`delivery_address_links/${unused}`, { bookingId: first, customerId: "c1", usedAt: null });
+  await h.po.deletePreOrder(first);
+  assert.equal(h.records.has(`booking_product_links/${product}`), false);
+  assert.equal(h.records.has(`delivery_address_links/${unused}`), false);
+
+  const second = await h.po.addPreOrder(booking({ deliveryAddressShareToken: used }));
+  h.seed(`delivery_address_links/${used}`, { bookingId: second, customerId: "c1", usedAt: 1 });
+  await h.po.deletePreOrder(second);
+  assert.equal(h.records.has(`delivery_address_links/${used}`), true, "link alamat yang sudah dipakai dibiarkan");
+});

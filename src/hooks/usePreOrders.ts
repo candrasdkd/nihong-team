@@ -330,7 +330,7 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
 
   async function handleSubmit(data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">) {
     if (editing) {
-      await updatePreOrder(editing.id, data);
+      await updatePreOrder(editing.id, data, { expectedItems: editing.items });
       toast("Booking berhasil diperbarui");
     } else {
       await addPreOrder(data);
@@ -361,7 +361,7 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
       const updatedItems = po.items.map((item, idx) =>
         idx === itemIdx ? { ...item, checked: !item.checked } : item
       );
-      await updatePreOrder(po.id, { items: updatedItems });
+      await updatePreOrder(po.id, { items: updatedItems }, { expectedItems: po.items });
       toast("Status check barang berhasil diubah");
       refreshBookings();
     } catch (err) {
