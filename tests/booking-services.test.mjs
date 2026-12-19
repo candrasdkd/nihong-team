@@ -320,3 +320,46 @@ test("salinan jadwal di booking hanya diperbarui untuk field yang berubah", () =
   // Field jadwal lain (mis. status) tidak pernah disalin ke booking.
   assert.equal(schedules.scheduleCopyPatch({ status: "Closed", slotBeratKg: 10 }, stored), null);
 });
+
+test("ganti nama pelanggan ikut memperbarui salinan di pesanan dan bookingnya", async () => {
+  const h = setup();
+  const customers = h.load("src/services/customersFirebase.ts");
+  h.seed("customer/c1", { nama: "BUDI", telpon: "0811" });
+  h.seed("orders/o1", { idPelanggan: "c1", namaPelanggan: "BUDI", revision: 3 });
+  h.seed("orders/o2", { idPelanggan: "c2", namaPelanggan: "BUDI", revision: 1 });
+  h.seed("pre_orders/b1", { idPelanggan: "c1", namaPelanggan: "BUDI", noTelponPelanggan: "0811" });
+
+  const result = await customers.updateCustomer("c1", { nama: "budi santoso", telpon: "0822" }, { syncCopies: true });
+  assert.deepEqual(plain(result), { syncedOrders: 1, syncedBookings: 1 });
+  assert.equal(rec(h, "customer/c1").nama, "BUDI SANTOSO");
+  assert.equal(rec(h, "orders/o1").namaPelanggan, "BUDI SANTOSO");
+  assert.equal(rec(h, "orders/o1").revision, 4, "revisi pesanan naik agar form lama ditolak");
+  assert.equal(rec(h, "orders/o2").namaPelanggan, "BUDI", "pelanggan lain bernama sama tidak tersentuh");
+  assert.equal(rec(h, "pre_orders/b1").namaPelanggan, "BUDI SANTOSO");
+  assert.equal(rec(h, "pre_orders/b1").noTelponPelanggan, "0822");
+});
+
+test("pelanggan yang masih punya pesanan atau booking tidak bisa dihapus", async () => {
+  const h = setup();
+  const customers = h.load("src/services/customersFirebase.ts");
+  h.seed("customer/c1", { nama: "BUDI" });
+  h.seed("customer/c2", { nama: "SARI" });
+  h.seed("orders/o1", { idPelanggan: "c1" });
+  h.seed("pre_orders/b1", { idPelanggan: "c1" });
+
+  await assert.rejects(customers.deleteCustomer("c1"), /1 pesanan dan 1 booking/);
+  assert.equal(h.records.has("customer/c1"), true);
+  await customers.deleteCustomer("c2");
+  assert.equal(h.records.has("customer/c2"), false);
+});
+
+test("alamat Indonesia dari link publik wajib lengkap dan wajar", () => {
+  const h = setup();
+  const { validateIndonesiaDeliveryAddress: validate } = h.load("src/utils/deliveryAddress.ts");
+  const ok = { namaPenerima: "Budi", alamatPenerima: "Jl. Mawar 1", kodePos: "40123", noHp: "0812 3456 7890" };
+  assert.equal(validate(ok), null);
+  assert.match(validate({ ...ok, namaPenerima: "   " }), /Nama penerima/);
+  assert.match(validate({ ...ok, alamatPenerima: "" }), /Alamat penerima/);
+  assert.match(validate({ ...ok, kodePos: "4012" }), /5 angka/);
+  assert.match(validate({ ...ok, noHp: "abc" }), /nomor HP/i);
+});

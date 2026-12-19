@@ -10,6 +10,7 @@ import {
   getCountFromServer,
   getDocs,
   getDocsFromServer,
+  increment,
   limit,
   onSnapshot,
   orderBy,
@@ -20,6 +21,7 @@ import {
   startAfter,
   updateDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 
 import { db } from "../lib/firebase";
@@ -190,6 +192,8 @@ export async function addCustomer(
 export async function updateCustomer(
   id: string,
   data: Partial<Omit<Customer, "id" | "createdAt">>,
+  /** `syncCopies`: perbarui juga salinan nama/telepon di pesanan dan booking pelanggan ini. */
+  opts?: { syncCopies?: boolean },
 ) {
   const cleanData: Record<string, unknown> = { ...data };
   if (data.nama) {
@@ -205,7 +209,50 @@ export async function updateCustomer(
     }
   });
 
-  await updateDoc(doc(db, COL, id), { ...cleanData, updatedAt: serverTimestamp() });
+  const customerUpdate = { ...cleanData, updatedAt: serverTimestamp() };
+  if (!opts?.syncCopies) {
+    await updateDoc(doc(db, COL, id), customerUpdate);
+    return { syncedOrders: 0, syncedBookings: 0 };
+  }
+
+  // Pesanan dan booking menyimpan salinan nama (booking juga telepon) yang dipakai
+  // daftar, invoice, dan pencarian. Pesanan lama tanpa idPelanggan tidak bisa dikenali.
+  const nama = typeof cleanData.nama === "string" ? cleanData.nama : undefined;
+  const telpon = typeof data.telpon === "string" ? data.telpon : undefined;
+  const [orders, bookings] = await Promise.all([
+    getDocsFromServer(query(collection(db, "orders"), where("idPelanggan", "==", id))),
+    getDocsFromServer(query(collection(db, "pre_orders"), where("idPelanggan", "==", id))),
+  ]);
+  const writes: Array<{ ref: (typeof orders.docs)[number]["ref"]; patch: Record<string, unknown> }> = [];
+  let syncedOrders = 0;
+  for (const order of orders.docs) {
+    if (nama === undefined || order.data().namaPelanggan === nama) continue;
+    // Revisi dinaikkan agar form pesanan yang sedang terbuka tidak menyimpan nama lama.
+    writes.push({ ref: order.ref, patch: { namaPelanggan: nama, revision: increment(1), updatedAt: serverTimestamp() } });
+    syncedOrders += 1;
+  }
+  let syncedBookings = 0;
+  for (const booking of bookings.docs) {
+    const patch: Record<string, unknown> = {};
+    if (nama !== undefined && booking.data().namaPelanggan !== nama) patch.namaPelanggan = nama;
+    if (telpon !== undefined && (booking.data().noTelponPelanggan || "") !== telpon) patch.noTelponPelanggan = telpon;
+    if (!Object.keys(patch).length) continue;
+    writes.push({ ref: booking.ref, patch: { ...patch, updatedAt: Date.now() } });
+    syncedBookings += 1;
+  }
+
+  // Batch Firestore maksimal 500 operasi; pelanggan diperbarui di batch pertama.
+  const BATCH_LIMIT = 450;
+  for (let start = 0; start < writes.length || start === 0; start += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    if (start === 0) {
+      batch.update(doc(db, COL, id), customerUpdate);
+      if (syncedOrders) batch.set(doc(db, "metadata", "orders_revision"), { revision: increment(1) }, { merge: true });
+    }
+    for (const entry of writes.slice(start, start + BATCH_LIMIT)) batch.update(entry.ref, entry.patch);
+    await batch.commit();
+  }
+  return { syncedOrders, syncedBookings };
 }
 
 /**
@@ -214,6 +261,17 @@ export async function updateCustomer(
  * @param id - ID dokumen pelanggan yang akan dihapus.
  */
 export async function deleteCustomer(id: string) {
+  // Pesanan dan booking menunjuk pelanggan lewat idPelanggan; menghapusnya membuat
+  // nomor WhatsApp tidak ditemukan dan link produk/alamat pelanggan itu mati.
+  const [orders, bookings] = await Promise.all([
+    getCountFromServer(query(collection(db, "orders"), where("idPelanggan", "==", id))),
+    getCountFromServer(query(collection(db, "pre_orders"), where("idPelanggan", "==", id))),
+  ]);
+  const orderCount = orders.data().count, bookingCount = bookings.data().count;
+  if (orderCount || bookingCount) {
+    const parts = [orderCount && `${orderCount} pesanan`, bookingCount && `${bookingCount} booking`].filter(Boolean);
+    throw new Error(`Pelanggan ini masih punya ${parts.join(" dan ")}, jadi tidak bisa dihapus.`);
+  }
   await deleteDoc(doc(db, COL, id));
 }
 

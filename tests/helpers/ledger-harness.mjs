@@ -49,7 +49,7 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
       queries.push({ path: ref.path, constraints: [...(ref.constraints || [])] });
       let docs = [...records.keys()].filter(path => path.startsWith(ref.path + "/") && path.split("/").length === ref.path.split("/").length + 1).map(path => {
         const value = clone(records.get(path));
-        return { id: path.split("/").at(-1), data: () => value };
+        return { id: path.split("/").at(-1), ref: { path, id: path.split("/").at(-1) }, data: () => value };
       });
       for (const c of ref.constraints || []) {
         if (c.field) docs = docs.filter(d => {
@@ -91,6 +91,16 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
     },
     setDoc: async (ref, value, options) => write(ref.path, value, options?.merge),
     updateDoc: async (ref, value) => write(ref.path, value, true),
+    deleteDoc: async ref => { records.delete(ref.path); versions.set(ref.path, (versions.get(ref.path) || 0) + 1); },
+    writeBatch: () => {
+      const writes = [];
+      return {
+        set: (ref, value, options) => writes.push(() => write(ref.path, value, options?.merge)),
+        update: (ref, value) => writes.push(() => write(ref.path, value, true)),
+        delete: ref => writes.push(() => { records.delete(ref.path); versions.set(ref.path, (versions.get(ref.path) || 0) + 1); }),
+        commit: async () => { writes.forEach(apply => apply()); },
+      };
+    },
     runTransaction: async (_, callback) => {
       for (let attempt = 0; attempt < 10; attempt++) {
         const reads = new Map();

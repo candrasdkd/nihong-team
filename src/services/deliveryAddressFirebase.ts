@@ -15,7 +15,9 @@ import {
   PreOrder,
 } from "../types";
 import {
+  cleanIndonesiaDeliveryAddress,
   cleanJapanDeliveryAddress,
+  validateIndonesiaDeliveryAddress,
   validateJapanDeliveryAddress,
 } from "../utils/deliveryAddress";
 import type { FirestoreTime } from "../types";
@@ -142,6 +144,12 @@ export async function submitPublicDeliveryAddress(
     const validationErrors = validateJapanDeliveryAddress(cleanedAddress);
     const firstError = Object.values(validationErrors)[0];
     if (firstError) throw new Error(firstError);
+    storedAddress = cleanedAddress;
+  } else {
+    // Link ini sekali pakai, jadi alamat kosong atau tidak wajar ditolak sebelum disimpan.
+    const cleanedAddress = cleanIndonesiaDeliveryAddress(address as IndonesiaDeliveryAddress);
+    const error = validateIndonesiaDeliveryAddress(cleanedAddress);
+    if (error) throw new Error(error);
     storedAddress = cleanedAddress;
   }
 

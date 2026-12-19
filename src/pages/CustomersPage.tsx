@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
+import { useAdminOutlet } from "../hooks/useAdminOutlet";
 
 import { Customer } from "../types";
 import { openWhatsApp } from "../utils/whatsapp";
@@ -120,6 +121,7 @@ const MobileListSkeleton = () => (
 
 // ─── Halaman Utama ────────────────────────────────────────────
 export function CustomersPage() {
+  const { showToast } = useAdminOutlet();
   const [searchParams, setSearchParams] = useSearchParams();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -233,7 +235,7 @@ export function CustomersPage() {
           await deleteCustomer(id);
           refreshCustomers();
         } catch (err) {
-          alert("Gagal menghapus: " + (errorMessage(err) || err));
+          showToast(errorMessage(err) || "Gagal menghapus pelanggan", "error");
         }
       },
     });
@@ -256,7 +258,7 @@ export function CustomersPage() {
           await clearCustomerDeliveryAddress(c.id!, country);
           refreshCustomers();
         } catch (err) {
-          alert("Gagal menghapus alamat: " + (errorMessage(err) || err));
+          showToast(errorMessage(err) || "Gagal menghapus alamat", "error");
         }
       },
     });
@@ -732,13 +734,16 @@ export function CustomersPage() {
             }
 
             if (editing?.id) {
+              // Pesanan dan booking menyimpan salinan nama/telepon pelanggan.
+              const syncCopies = (editing.nama || "") !== cleanName
+                || (editing.telpon || "") !== (val.telpon || "");
               await updateCustomer(editing.id, {
                 nama: cleanName,
                 alamat: val.alamat,
                 telpon: val.telpon,
                 alamatPengirimanIndonesia: val.alamatPengirimanIndonesia,
                 alamatPengirimanJepang: val.alamatPengirimanJepang,
-              });
+              }, { syncCopies });
             } else {
               await addCustomer({
                 nama: cleanName,

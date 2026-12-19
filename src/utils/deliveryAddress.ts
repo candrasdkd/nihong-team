@@ -95,6 +95,21 @@ export function cleanIndonesiaDeliveryAddress(
   };
 }
 
+/** Pesan kesalahan pertama untuk alamat Indonesia, atau null jika valid. */
+export function validateIndonesiaDeliveryAddress(value: IndonesiaDeliveryAddress): string | null {
+  const address = cleanIndonesiaDeliveryAddress(value);
+  if (!address.namaPenerima) return "Nama penerima wajib diisi.";
+  if (address.namaPenerima.length > 100) return "Nama penerima terlalu panjang (maksimal 100 karakter).";
+  if (!address.alamatPenerima) return "Alamat penerima wajib diisi.";
+  if (address.alamatPenerima.length > 500) return "Alamat penerima terlalu panjang (maksimal 500 karakter).";
+  if (!/^\d{5}$/.test(address.kodePos)) return "Kode pos Indonesia harus 5 angka.";
+  const phoneDigits = address.noHp.replace(/\D/g, "");
+  if (!/^\+?[\d\s()-]+$/.test(address.noHp) || phoneDigits.length < 9 || phoneDigits.length > 15) {
+    return "Masukkan nomor HP yang valid (9–15 angka).";
+  }
+  return null;
+}
+
 export function cleanJapanDeliveryAddress(
   value: JapanDeliveryAddress,
 ): JapanDeliveryAddress {
