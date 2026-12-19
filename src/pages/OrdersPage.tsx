@@ -415,6 +415,12 @@ export function OrdersPage({
           </div>
         </div>
 
+        {!currencyFilter && (sortBy === "totalPembayaran" || sortBy === "keuntungan") && (
+          <p className="-mt-1 px-1 text-[11px] sm:text-xs font-medium text-slate-500">
+            Urutan ini membandingkan angka Yen dan Rupiah apa adanya. Pilih satu mata uang di filter agar urutannya akurat.
+          </p>
+        )}
+
         <AnimatePresence>
           {needsPriceCount > 0 && !(sortBy === "totalPembayaran" && sortOrder === "asc") && (
             <motion.div
@@ -830,6 +836,7 @@ export function OrdersPage({
           setEditing(null);
           setShowForm(true);
         }}
+        aria-label="Buat pesanan"
         className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-40 ${FAB_COLOR_CLASS}`}
       >
         <Plus className="w-6 h-6 stroke-[3]" />
@@ -846,6 +853,7 @@ export function OrdersPage({
             onClick={handleShareAdminRekap}
             className="fixed right-6 z-40 h-14 w-14 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-xl flex items-center justify-center transition-all hover:scale-105 active:scale-95 border border-emerald-500/50 cursor-pointer bottom-36 sm:bottom-6"
             title="Share Rekap Admin ke WA"
+            aria-label="Bagikan rekap belum lunas ke WhatsApp"
           >
             <MessageCircle className="w-6 h-6 stroke-[2.5]" />
           </motion.button>

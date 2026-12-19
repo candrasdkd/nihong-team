@@ -65,7 +65,10 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
   );
   const [allOrders, setAllOrders] = useState<ExtendedOrder[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  // Muat ulang setelah simpan/hapus. `keep` = jumlah baris yang sedang tampil,
+  // supaya daftar tidak kembali ke halaman pertama. Hanya berlaku selama filter
+  // dan pencarian masih sama dengan saat muat ulang diminta.
+  const [reload, setReload] = useState<{ key: number; keep: number; filters?: OrdersPageFilters; search?: string }>({ key: 0, keep: 0 });
   const [renderLimit, setRenderLimit] = useState(ORDERS_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -116,10 +119,15 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
   useEffect(() => {
     let cancelled = false;
     const requestKey = ++requestKeyRef.current;
+    const keep = reload.keep > 0 && reload.filters === pageFilters && reload.search === searchTerm
+      ? Math.max(ORDERS_PAGE_SIZE, reload.keep)
+      : 0;
     cursorRef.current = undefined;
-    setAllOrders([]);
-    setHasMore(false);
-    setRenderLimit(ORDERS_PAGE_SIZE);
+    if (!keep) {
+      setAllOrders([]);
+      setHasMore(false);
+      setRenderLimit(ORDERS_PAGE_SIZE);
+    }
     setLoading(true);
     setLoadingMore(false);
     setError(null);
@@ -133,15 +141,17 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
           const filtered = filterOrders(rows, { q: searchTerm, status: statusFilter, currency: currencyFilter, from: dateFrom, to: dateTo });
           if (!cancelled && requestKeyRef.current === requestKey) {
             setAllOrders(sortOrders(filtered, sortBy, sortOrder, unitPrice));
-            setHasMore(filtered.length > ORDERS_PAGE_SIZE);
+            setHasMore(filtered.length > (keep || ORDERS_PAGE_SIZE));
+            if (keep) setRenderLimit(keep);
             setLoading(false);
           }
           return;
         }
 
-        const page = await getOrdersPage(pageFilters, ORDERS_PAGE_SIZE);
+        const page = await getOrdersPage(pageFilters, keep || ORDERS_PAGE_SIZE);
         if (!cancelled && requestKeyRef.current === requestKey) {
           setAllOrders(page.rows.map(toExtended));
+          if (keep) setRenderLimit(Math.max(ORDERS_PAGE_SIZE, page.rows.length));
           cursorRef.current = page.cursor;
           setHasMore(page.hasMore);
           setLoading(false);
@@ -159,7 +169,7 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
 
     void load();
     return () => { cancelled = true; };
-  }, [pageFilters, searchTerm, statusFilter, dateFrom, dateTo, sortBy, sortOrder, unitPrice, reloadKey]);
+  }, [pageFilters, searchTerm, statusFilter, dateFrom, dateTo, sortBy, sortOrder, unitPrice, reload]);
 
   const sortedOrders = useMemo(() => searchTerm
     ? sortOrders(orders, sortBy, sortOrder, unitPrice)
@@ -247,7 +257,7 @@ export function useOrdersQuery({ unitPrice, onOrdersUpdated }: UseOrdersQueryPro
 
   return {
     error,
-    retry: () => setReloadKey((value) => value + 1),
+    retry: () => setReload((prev) => ({ key: prev.key + 1, keep: renderLimit, filters: pageFilters, search: searchTerm })),
     q,
     setQ,
     statusFilter,
