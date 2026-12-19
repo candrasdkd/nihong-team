@@ -38,7 +38,10 @@ export default defineConfig({
           "sw-legacy-takeover.js",
           "client/**",
           "server/**",
+          "privacy.html",
         ],
+        // Halaman statis publik (kebijakan privasi Play Store): jangan diganti index.html oleh SW.
+        navigateFallbackDenylist: [/^\/privacy(\.html)?$/],
         // Ikut dimuat service worker (keduanya ada di public/): handler klik notifikasi, dan
         // peralihan satu kali dari mode autoUpdate lama.
         importScripts: ["sw-notifications.js", "sw-legacy-takeover.js"],
