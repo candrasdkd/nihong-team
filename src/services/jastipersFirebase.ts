@@ -14,6 +14,7 @@ import {
   where,
   limit,
   startAfter,
+  writeBatch,
 } from "firebase/firestore";
 import type { DocumentData, QueryDocumentSnapshot } from "firebase/firestore";
 import { db } from "../lib/firebase";
@@ -122,6 +123,14 @@ export function listenJastipers(cb: (rows: Jastiper[]) => void) {
   });
 }
 
+/** Cek nama kembar langsung di Firestore, tidak bergantung pada halaman yang sedang dimuat. */
+export async function jastiperNameExists(name: string, excludeId?: string) {
+  const normalizedName = name.toUpperCase().trim();
+  if (!normalizedName) return false;
+  const snapshot = await getDocsFromServer(query(collection(db, COL), where("nama", "==", normalizedName), limit(2)));
+  return snapshot.docs.some((item) => item.id !== excludeId);
+}
+
 /**
  * Menambahkan data Jastiper baru ke Firestore.
  * Nama dikonversi menjadi HURUF KAPITAL untuk konsistensi.
@@ -145,17 +154,49 @@ export async function addJastiper(
 export async function updateJastiper(
   id: string,
   data: Partial<Omit<Jastiper, "id" | "createdAt">>,
+  /** `syncCopies`: perbarui juga salinan nama di jadwal jastiper ini dan booking jadwal itu. */
+  opts?: { syncCopies?: boolean },
 ) {
   const payload = { ...data, updatedAt: serverTimestamp() };
   if (payload.nama) {
     payload.nama = payload.nama.toUpperCase().trim();
   }
-  await updateDoc(doc(db, COL, id), payload);
+  if (!opts?.syncCopies || !payload.nama) {
+    await updateDoc(doc(db, COL, id), payload);
+    return { syncedSchedules: 0, syncedBookings: 0 };
+  }
+
+  // Jadwal dan booking menyimpan salinan nama jastiper untuk daftar dan pesan WhatsApp.
+  const nama = payload.nama;
+  const schedules = await getDocsFromServer(query(collection(db, "departure_schedules"), where("idJastiper", "==", id)));
+  const bookingSnaps = await Promise.all(schedules.docs.map((schedule) =>
+    getDocsFromServer(query(collection(db, "pre_orders"), where("idJadwal", "==", schedule.id)))));
+  const staleSchedules = schedules.docs.filter((item) => item.data().namaJastiper !== nama);
+  const staleBookings = bookingSnaps.flatMap((snap) => snap.docs).filter((item) => item.data().namaJastiper !== nama);
+  const writes = [
+    ...staleSchedules.map((item) => ({ ref: item.ref, patch: { namaJastiper: nama, updatedAt: serverTimestamp() } })),
+    ...staleBookings.map((item) => ({ ref: item.ref, patch: { namaJastiper: nama, updatedAt: Date.now() } })),
+  ];
+  // Batch Firestore maksimal 500 operasi; jastiper diperbarui di batch pertama.
+  const BATCH_LIMIT = 450;
+  for (let start = 0; start < writes.length || start === 0; start += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    if (start === 0) batch.update(doc(db, COL, id), payload);
+    for (const entry of writes.slice(start, start + BATCH_LIMIT)) batch.update(entry.ref, entry.patch);
+    await batch.commit();
+  }
+  return { syncedSchedules: staleSchedules.length, syncedBookings: staleBookings.length };
 }
 
 /**
  * Menghapus data Jastiper secara permanen dari database.
  */
 export async function deleteJastiper(id: string) {
+  // Jadwal menunjuk jastiper lewat idJastiper; tanpa jastipernya, jadwal tidak bisa diedit dengan benar.
+  const schedules = await getCountFromServer(query(collection(db, "departure_schedules"), where("idJastiper", "==", id)));
+  const scheduleCount = schedules.data().count;
+  if (scheduleCount) {
+    throw new Error(`Jastiper ini masih punya ${scheduleCount} jadwal, jadi tidak bisa dihapus. Hapus atau pindahkan jadwalnya dulu.`);
+  }
   await deleteDoc(doc(db, COL, id));
 }

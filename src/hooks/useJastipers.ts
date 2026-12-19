@@ -6,6 +6,7 @@ import {
   fetchJastipers,
   getJastiperMetrics,
   getJastipersPage,
+  jastiperNameExists,
   JastiperPageCursor,
   JastiperProfileFilter,
   updateJastiper,
@@ -33,7 +34,10 @@ export function useJastipers(showToast?: (message: string, type: "success" | "er
   const [metrics, setMetrics] = useState({ total: 0, contact: 0, complete: 0 });
   const [metricsLoading, setMetricsLoading] = useState(true);
   const [metricsError, setMetricsError] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  // `keep`: jumlah baris yang dipertahankan saat muat ulang, selama filter dan
+  // pencarian (`scope`) belum berubah. Tanpa itu daftar kembali ke halaman pertama.
+  const [reload, setReload] = useState({ key: 0, keep: 0, scope: "" });
+  const refreshKey = reload.key;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Jastiper | null>(null);
   const [confirmModal, setConfirmModal] = useState<{
@@ -75,12 +79,15 @@ export function useJastipers(showToast?: (message: string, type: "success" | "er
   useEffect(() => {
     let cancelled = false;
     const requestKey = ++requestKeyRef.current;
+    const keep = reload.scope === `${profileFilter}|${searchTerm}` ? reload.keep : 0;
     cursorRef.current = undefined;
-    setPageJastipers([]);
-    setSearchResults(null);
-    setPageHasMore(false);
+    if (!keep) {
+      setPageJastipers([]);
+      setSearchResults(null);
+      setPageHasMore(false);
+      setVisibleSearchCount(JASTIPER_PAGE_SIZE);
+    }
     setLoadingMore(false);
-    setVisibleSearchCount(JASTIPER_PAGE_SIZE);
     setLoading(true);
     setLoadError(null);
 
@@ -94,13 +101,14 @@ export function useJastipers(showToast?: (message: string, type: "success" | "er
           if (!cancelled && requestKeyRef.current === requestKey) {
             setSearchResults(matches);
             setPageJastipers(matches.slice(0, JASTIPER_PAGE_SIZE));
+            if (keep) setVisibleSearchCount(Math.max(keep, JASTIPER_PAGE_SIZE));
             setPageHasMore(matches.length > JASTIPER_PAGE_SIZE);
             setLoading(false);
           }
           return;
         }
 
-        const page = await getJastipersPage(profileFilter, JASTIPER_PAGE_SIZE);
+        const page = await getJastipersPage(profileFilter, Math.max(keep, JASTIPER_PAGE_SIZE));
         if (!cancelled && requestKeyRef.current === requestKey) {
           setPageJastipers(page.rows);
           cursorRef.current = page.cursor;
@@ -121,6 +129,8 @@ export function useJastipers(showToast?: (message: string, type: "success" | "er
 
     void load();
     return () => { cancelled = true; };
+    // `reload` berubah bersama refreshKey; keep/scope sengaja tidak jadi dependensi sendiri.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileFilter, refreshKey, searchTerm]);
 
   const jastipers = searchResults
@@ -145,12 +155,17 @@ export function useJastipers(showToast?: (message: string, type: "success" | "er
 
   const refreshJastipers = () => {
     cursorRef.current = undefined;
-    setRefreshKey((value) => value + 1);
+    setReload((prev) => ({ key: prev.key + 1, keep: jastipers.length, scope: `${profileFilter}|${searchTerm}` }));
   };
 
   async function handleSubmit(data: Omit<Jastiper, "id" | "createdAt" | "updatedAt">) {
+    if (await jastiperNameExists(data.nama, editing?.id)) {
+      throw new Error(`Jastiper "${data.nama.toUpperCase().trim()}" sudah terdaftar.`);
+    }
     if (editing) {
-      await updateJastiper(editing.id, data);
+      // Jadwal dan booking menyimpan salinan nama jastiper.
+      const syncCopies = (editing.nama || "") !== data.nama.toUpperCase().trim();
+      await updateJastiper(editing.id, data, { syncCopies });
       toast("Jastiper berhasil diperbarui");
     } else {
       await addJastiper(data);
@@ -169,8 +184,8 @@ export function useJastipers(showToast?: (message: string, type: "success" | "er
           await deleteJastiper(jastiper.id);
           toast("Jastiper berhasil dihapus");
           refreshJastipers();
-        } catch {
-          toast("Gagal menghapus jastiper", "error");
+        } catch (err) {
+          toast(err instanceof Error && err.message ? err.message : "Gagal menghapus jastiper", "error");
         }
       },
     });

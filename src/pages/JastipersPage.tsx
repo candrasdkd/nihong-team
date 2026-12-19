@@ -205,7 +205,7 @@ export function JastipersPage() {
           </div>
         )}
 
-        {loading ? (
+        {loading && jastipers.length === 0 ? (
           <>
             <div className="hidden overflow-hidden rounded-card border border-surface-border bg-surface-card shadow-card lg:block">
               <div className="animate-pulse divide-y divide-slate-100">

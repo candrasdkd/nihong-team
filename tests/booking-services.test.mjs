@@ -363,3 +363,30 @@ test("alamat Indonesia dari link publik wajib lengkap dan wajar", () => {
   assert.match(validate({ ...ok, kodePos: "4012" }), /5 angka/);
   assert.match(validate({ ...ok, noHp: "abc" }), /nomor HP/i);
 });
+
+test("ganti nama jastiper ikut memperbarui jadwal dan bookingnya; hapus ditolak bila masih punya jadwal", async () => {
+  const h = setup();
+  const jastipers = h.load("src/services/jastipersFirebase.ts");
+  h.seed("jastipers/j1", { nama: "NAJMI" });
+  h.seed("jastipers/j2", { nama: "RINA" });
+  h.seed("departure_schedules/s1", { idJastiper: "j1", namaJastiper: "NAJMI" });
+  h.seed("departure_schedules/s2", { idJastiper: "j9", namaJastiper: "NAJMI" });
+  h.seed("pre_orders/b1", { idJadwal: "s1", namaJastiper: "NAJMI" });
+  h.seed("pre_orders/b2", { idJadwal: "s2", namaJastiper: "NAJMI" });
+
+  assert.equal(await jastipers.jastiperNameExists("rina", "j1"), true);
+  assert.equal(await jastipers.jastiperNameExists("najmi", "j1"), false);
+
+  const result = await jastipers.updateJastiper("j1", { nama: "najmi a" }, { syncCopies: true });
+  assert.deepEqual(plain(result), { syncedSchedules: 1, syncedBookings: 1 });
+  assert.equal(rec(h, "jastipers/j1").nama, "NAJMI A");
+  assert.equal(rec(h, "departure_schedules/s1").namaJastiper, "NAJMI A");
+  assert.equal(rec(h, "pre_orders/b1").namaJastiper, "NAJMI A");
+  assert.equal(rec(h, "departure_schedules/s2").namaJastiper, "NAJMI", "jadwal jastiper lain tidak tersentuh");
+  assert.equal(rec(h, "pre_orders/b2").namaJastiper, "NAJMI");
+
+  await assert.rejects(jastipers.deleteJastiper("j1"), /1 jadwal/);
+  assert.equal(h.records.has("jastipers/j1"), true);
+  await jastipers.deleteJastiper("j2");
+  assert.equal(h.records.has("jastipers/j2"), false);
+});
