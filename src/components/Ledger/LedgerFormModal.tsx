@@ -8,11 +8,11 @@ import { Button } from "../ui/Button";
 import type { LedgerEntry, LedgerUpsert } from "../../services/ledgerFirebase";
 import { RupiahInput } from "../ui/RupiahInput";
 import { calculateProfitFromOrders } from "../../services/ordersReport";
-import { localDateInput } from "../../utils/ledger";
+import { formatLedgerDate, localDateInput } from "../../utils/ledger";
+import { endOfMonth, startOfMonth, toInputDate } from "../../utils/date";
 import { formatIDR } from "../../utils/format";
 import {
   Calendar,
-  Coins,
   FileText,
   Calculator,
   Loader2,
@@ -65,6 +65,25 @@ export function LedgerFormModal({
   const [profitCalcFrom, setProfitCalcFrom] = useState("");
   const [profitCalcTo, setProfitCalcTo] = useState("");
   const [isCalculating, setIsCalculating] = useState(false);
+  const [calcError, setCalcError] = useState("");
+  const [calcResult, setCalcResult] = useState<{
+    from: string; to: string; profitIdr: number; profitJpy: number; jpyCount: number;
+  } | null>(null);
+
+  // Pintasan periode kalkulator: bulan berjalan dan bulan sebelumnya (tanggal lokal).
+  const calcPresets = (() => {
+    const today = new Date();
+    const lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    return [
+      { label: "Bulan ini", from: toInputDate(startOfMonth(today)), to: toInputDate(endOfMonth(today)) },
+      { label: "Bulan lalu", from: toInputDate(startOfMonth(lastMonth)), to: toInputDate(endOfMonth(lastMonth)) },
+    ];
+  })();
+  const setCalcPeriod = (from: string, to: string) => {
+    setProfitCalcFrom(from);
+    setProfitCalcTo(to);
+    setCalcError("");
+  };
 
   const isMonthlyProfitCategory =
     tipe === "Masuk" && kategori === "Keuntungan Bulanan";
@@ -101,28 +120,27 @@ export function LedgerFormModal({
 
   async function handleCalculateProfit() {
     if (!profitCalcFrom || !profitCalcTo) {
-      alert("Silakan pilih rentang tanggal kalkulasi terlebih dahulu.");
+      setCalcError("Pilih rentang tanggal kalkulasi terlebih dahulu.");
+      return;
+    }
+    if (profitCalcFrom > profitCalcTo) {
+      setCalcError("Tanggal awal tidak boleh melebihi tanggal akhir.");
       return;
     }
     setIsCalculating(true);
+    setCalcError("");
     try {
-      const profit = await calculateProfitFromOrders(
-        profitCalcFrom,
-        profitCalcTo,
-      );
-
-      setJumlah(profit);
-
-      const formattedFrom = formatReadableDate(profitCalcFrom);
-      const formattedTo = formatReadableDate(profitCalcTo);
-      setKeterangan(`Laba bersih periode ${formattedFrom} - ${formattedTo}`);
-
-      alert(`Keuntungan berhasil dihitung: ${formatIDR(profit)}`);
+      const from = profitCalcFrom, to = profitCalcTo;
+      // Profit pesanan Yen tersimpan dalam yen, jadi tidak dijumlahkan ke nominal Rupiah.
+      const result = await calculateProfitFromOrders(from, to);
+      // Nominal kas harus rupiah bulat, dan kolomnya terkunci untuk kategori ini.
+      const profitIdr = Math.round(result.profitIdr);
+      setJumlah(profitIdr);
+      setKeterangan(`Laba bersih periode ${formatReadableDate(from)} - ${formatReadableDate(to)}${result.jpyCount > 0 ? " (pesanan Rupiah saja)" : ""}`);
+      setCalcResult({ from, to, ...result, profitIdr });
     } catch (error) {
       console.error("Gagal menghitung keuntungan:", error);
-      alert(
-        "Terjadi kesalahan saat menghitung keuntungan. Periksa konsol untuk detail.",
-      );
+      setCalcError("Keuntungan gagal dihitung. Periksa koneksi, lalu coba lagi.");
     } finally {
       setIsCalculating(false);
     }
@@ -132,19 +150,15 @@ export function LedgerFormModal({
     if (submitting) return;
     setError("");
     if (!tanggal) {
-      alert("Tanggal wajib diisi");
+      setError("Tanggal wajib diisi.");
       return;
     }
     if (isMonthlyProfitCategory && !keterangan) {
-      alert(
-        "Keterangan wajib diisi. Silakan hitung keuntungan terlebih dahulu.",
-      );
+      setError("Keterangan wajib diisi. Silakan hitung keuntungan terlebih dahulu.");
       return;
     }
     if (!Number.isSafeInteger(jumlah) || jumlah <= 0) {
-      alert(
-        "Jumlah tidak valid atau nol. Jika ini adalah keuntungan bulanan, pastikan Anda sudah menghitungnya.",
-      );
+      setError("Jumlah tidak valid atau nol. Jika ini adalah keuntungan bulanan, pastikan Anda sudah menghitungnya.");
       return;
     }
 
@@ -318,58 +332,115 @@ export function LedgerFormModal({
                 transition={{ duration: 0.15 }}
                 className="overflow-hidden"
               >
-                <div className="p-4 border border-amber-200 bg-gradient-to-br from-amber-50 to-amber-100/30 rounded-xl space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-amber-800">
-                      <Calculator size={15} className="text-amber-600 animate-pulse" />
-                      <span className="text-xs font-extrabold uppercase tracking-wider">Kalkulator Keuntungan Otomatis</span>
-                    </div>
-                    <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                      Keuntungan Bersih
-                    </span>
+                <div className="p-4 border border-surface-border bg-surface-base rounded-xl space-y-3">
+                  <div className="flex items-center gap-2 text-brand-navy">
+                    <Calculator size={15} />
+                    <span className="text-sm font-bold">Hitung dari pesanan</span>
+                  </div>
+
+                  {/* Pintasan periode */}
+                  <div className="flex gap-2" role="group" aria-label="Pintasan periode">
+                    {calcPresets.map((preset) => {
+                      const active = profitCalcFrom === preset.from && profitCalcTo === preset.to;
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setCalcPeriod(preset.from, preset.to)}
+                          aria-pressed={active}
+                          className={`flex-1 min-h-[44px] rounded-xl border px-3 text-sm font-bold transition-colors ${
+                            active
+                              ? "border-brand-navy bg-brand-navy text-white"
+                              : "border-surface-border bg-surface-card text-slate-600 hover:border-brand-navy/40"
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold text-amber-700 uppercase tracking-wider">Dari Tanggal</span>
+                    <label className="space-y-1 block">
+                      <span className="text-xs font-semibold text-slate-500">Dari tanggal</span>
                       <input
                         type="date"
                         value={profitCalcFrom}
-                        onChange={(e) => setProfitCalcFrom(e.target.value)}
+                        onChange={(e) => setCalcPeriod(e.target.value, profitCalcTo)}
                         style={{ WebkitAppearance: "none", appearance: "none" }}
-                        className="w-full bg-white border border-amber-200/70 text-slate-800 rounded-xl px-3 h-11 text-base focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 min-h-[44px]"
+                        className="w-full bg-surface-card border border-surface-border text-slate-800 rounded-xl px-3 h-11 text-base focus:outline-none focus:ring-2 focus:ring-brand-navy/20 focus:border-brand-navy min-h-[44px]"
                       />
-                    </div>
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-extrabold text-amber-700 uppercase tracking-wider">Sampai Tanggal</span>
+                    </label>
+                    <label className="space-y-1 block">
+                      <span className="text-xs font-semibold text-slate-500">Sampai tanggal</span>
                       <input
                         type="date"
                         value={profitCalcTo}
-                        onChange={(e) => setProfitCalcTo(e.target.value)}
+                        onChange={(e) => setCalcPeriod(profitCalcFrom, e.target.value)}
                         style={{ WebkitAppearance: "none", appearance: "none" }}
-                        className="w-full bg-white border border-amber-200/70 text-slate-800 rounded-xl px-3 h-11 text-base focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 min-h-[44px]"
+                        className="w-full bg-surface-card border border-surface-border text-slate-800 rounded-xl px-3 h-11 text-base focus:outline-none focus:ring-2 focus:ring-brand-navy/20 focus:border-brand-navy min-h-[44px]"
                       />
-                    </div>
+                    </label>
                   </div>
 
                   <Button
                     onClick={handleCalculateProfit}
                     disabled={isCalculating}
                     variant="outline"
-                    className="w-full bg-white hover:bg-amber-50 text-amber-800 border-amber-300 hover:border-amber-400 rounded-xl h-10 text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm"
+                    className="w-full bg-surface-card hover:bg-white text-brand-navy border-brand-navy/30 hover:border-brand-navy rounded-xl min-h-[44px] text-sm font-bold transition-all flex items-center justify-center gap-2"
                   >
                     {isCalculating ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Menghitung Laba Bersih...</span>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Menghitung...</span>
                       </>
                     ) : (
-                      <>
-                        <Coins className="w-3.5 h-3.5 text-amber-600 animate-bounce" />
-                        <span>Hitung Keuntungan Bersih</span>
-                      </>
+                      <span>{calcResult ? "Hitung ulang" : "Hitung keuntungan"}</span>
                     )}
                   </Button>
+
+                  {calcError && (
+                    <p role="alert" className="text-sm font-medium text-rose-700">{calcError}</p>
+                  )}
+
+                  {/* Rincian hasil */}
+                  <AnimatePresence initial={false}>
+                    {calcResult && (
+                      <motion.div
+                        key={`${calcResult.from}-${calcResult.to}`}
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                        role="status"
+                        className="rounded-xl border border-surface-border bg-surface-card divide-y divide-surface-border"
+                      >
+                        <p className="px-3 py-2 text-xs font-semibold text-slate-500">
+                          {formatLedgerDate(calcResult.from)} – {formatLedgerDate(calcResult.to)}
+                        </p>
+                        <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-800">Pesanan Rupiah</p>
+                            <p className="text-xs text-slate-500">Masuk ke nominal transaksi</p>
+                          </div>
+                          <p className="text-sm font-extrabold text-emerald-700 tabular-nums whitespace-nowrap">
+                            {formatIDR(calcResult.profitIdr)}
+                          </p>
+                        </div>
+                        {calcResult.jpyCount > 0 && (
+                          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-slate-800">Pesanan Yen ({calcResult.jpyCount})</p>
+                              <p className="text-xs text-slate-500">Tidak ikut dihitung; catat sebagai transaksi terpisah bila perlu</p>
+                            </div>
+                            <p className="text-sm font-extrabold text-slate-500 tabular-nums whitespace-nowrap">
+                              ¥{calcResult.profitJpy.toLocaleString("id-ID")}
+                            </p>
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </motion.div>
             )}

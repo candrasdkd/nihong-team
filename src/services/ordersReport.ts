@@ -1,43 +1,31 @@
 // src/services/ordersReport.ts
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocsFromServer } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { sumStoredProfitByCurrency } from "../utils/orders";
 
 /**
- * Menghitung total keuntungan dari koleksi 'orders' berdasarkan rentang tanggal tertentu.
- * Fungsi ini digunakan untuk membuat rekap laporan keuntungan manual di periode tertentu.
- * 
- * @param from - Tanggal mulai filter dalam format string 'YYYY-MM-DD'
- * @param to - Tanggal selesai filter dalam format string 'YYYY-MM-DD'
- * @returns {Promise<number>} Jumlah total keuntungan (profit) dari seluruh order dalam periode.
+ * Menghitung keuntungan dari koleksi 'orders' pada rentang tanggal tertentu,
+ * dipakai untuk mencatat "Keuntungan Bulanan" di buku kas (Rupiah).
+ *
+ * Hanya pesanan Rupiah yang masuk ke `profitIdr`. Profit pesanan Yen tersimpan
+ * dalam yen, jadi dilaporkan terpisah (`profitJpy`, `jpyCount`) dan tidak
+ * dijumlahkan; pemanggil memberi tahu admin agar menambahkannya manual.
+ *
+ * @param from - Tanggal mulai, format 'YYYY-MM-DD'
+ * @param to - Tanggal selesai, format 'YYYY-MM-DD'
  */
-export async function calculateProfitFromOrders(
-  from: string,
-  to: string,
-): Promise<number> {
+export async function calculateProfitFromOrders(from: string, to: string) {
   // Validasi input agar query range di Firestore tidak error
   if (!from || !to) {
     throw new Error("Tanggal mulai dan selesai harus diisi.");
   }
 
-  const ordersRef = collection(db, "orders");
-  // Membuat query dengan filter range tanggal inklusif (lexicographical comparison)
-  const q = query(
-    ordersRef,
+  // Rentang tanggal inklusif (perbandingan leksikografis). Dibaca dari server
+  // agar angka yang masuk ke kas tidak berasal dari cache.
+  const snapshot = await getDocsFromServer(query(
+    collection(db, "orders"),
     where("tanggal", ">=", from),
     where("tanggal", "<=", to),
-  );
-
-  const querySnapshot = await getDocs(q);
-  let totalProfit = 0;
-  
-  // Melakukan perulangan di setiap dokumen order yang terfilter
-  querySnapshot.forEach((doc) => {
-    const data = doc.data();
-    // Memastikan field 'totalKeuntungan' ada dan merupakan tipe angka sebelum ditambahkan ke total
-    if (data.totalKeuntungan && typeof data.totalKeuntungan === "number") {
-      totalProfit += data.totalKeuntungan;
-    }
-  });
-
-  return totalProfit;
+  ));
+  return sumStoredProfitByCurrency(snapshot.docs.map((doc) => doc.data()));
 }

@@ -140,3 +140,16 @@ test('filterOrders filters by currency (IDR and JPY)', () => {
   assert.deepEqual(utils.filterOrders(rows, { currency: 'IDR' }).map(r => r.id), ['idr-explicit', 'idr-legacy']);
   assert.equal(utils.filterOrders(rows, { currency: '' }).length, 3);
 });
+
+test('sumStoredProfitByCurrency keeps yen profit out of the rupiah total', () => {
+  const result = utils.sumStoredProfitByCurrency([
+    { tipeNominal: 'IDR', totalKeuntungan: 100000 },
+    { totalKeuntungan: 50000 },
+    { tipeNominal: 'JPY', totalKeuntungan: 5000 },
+    { tipeNominal: 'JPY', totalKeuntungan: 'bukan angka' },
+    { tipeNominal: 'IDR' },
+  ]);
+  assert.equal(result.profitIdr, 150000);
+  assert.equal(result.profitJpy, 5000);
+  assert.equal(result.jpyCount, 2);
+});

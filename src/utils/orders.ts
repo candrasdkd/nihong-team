@@ -38,6 +38,20 @@ export function summarizeInvoice(items: ExtendedOrder[], unitPrice: number) {
   }, { subtotal: 0, dp: 0, settlement: 0, remaining: 0, currency: items[0]?.tipeNominal || "IDR" });
 }
 
+/**
+ * Menjumlahkan profit tersimpan per mata uang. Profit pesanan Yen tersimpan
+ * dalam yen, jadi tidak boleh dijumlahkan dengan Rupiah.
+ */
+export function sumStoredProfitByCurrency(rows: Array<{ tipeNominal?: string | null; totalKeuntungan?: unknown }>) {
+  let profitIdr = 0, profitJpy = 0, jpyCount = 0;
+  for (const row of rows) {
+    const profit = typeof row.totalKeuntungan === "number" && Number.isFinite(row.totalKeuntungan) ? row.totalKeuntungan : 0;
+    if (row.tipeNominal === "JPY") { jpyCount++; profitJpy += profit; }
+    else profitIdr += profit;
+  }
+  return { profitIdr, profitJpy, jpyCount };
+}
+
 export type OrderFilters = { q?: string; status?: string; currency?: "" | "IDR" | "JPY"; from?: string; to?: string };
 export function filterOrders(orders: ExtendedOrder[], filters: OrderFilters) {
   const text = (filters.q || "").trim().toLocaleLowerCase("id-ID");
