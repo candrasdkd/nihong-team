@@ -95,7 +95,6 @@ export function OrdersPage({
     setShowInvoice,
     expandedRows,
     setExpandedRows,
-    sortedOrders,
     displayedOrders,
     metrics,
     openPreview,
@@ -206,7 +205,7 @@ export function OrdersPage({
         />
 
         {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}<button onClick={retry} className="ml-3 min-h-11 font-bold underline">Coba lagi</button></div>}
-        {loading && <p role="status" className="text-sm text-slate-500">Memuat pesanan...</p>}
+        {loading && displayedOrders.length === 0 && <p role="status" className="text-sm text-slate-500">Memuat pesanan...</p>}
 
         {/* ── Mini Stats Grid ── */}
         <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -457,15 +456,19 @@ export function OrdersPage({
                     <input
                       type="checkbox"
                       className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                      aria-label="Pilih semua pesanan yang tampil"
                       checked={
-                        sortedOrders.length > 0 &&
-                        selectedIds.length === sortedOrders.length
+                        displayedOrders.length > 0 &&
+                        displayedOrders.every((o) => selectedIds.includes(o.id || ""))
                       }
-                      onChange={(e) =>
-                        setSelectedIds(
-                          e.target.checked ? sortedOrders.map((o) => o.id || "") : [],
-                        )
-                      }
+                      onChange={(e) => {
+                        // Hanya pesanan yang tampil, sama seperti "Pilih Semua" di mobile.
+                        const displayedIds = displayedOrders.map((o) => o.id || "");
+                        const displayedSet = new Set(displayedIds);
+                        setSelectedIds((prev) => e.target.checked
+                          ? Array.from(new Set([...prev, ...displayedIds]))
+                          : prev.filter((id) => !displayedSet.has(id)));
+                      }}
                     />
                   </th>
                   <th
