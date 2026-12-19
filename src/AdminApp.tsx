@@ -23,6 +23,7 @@ const SchedulesPage = React.lazy(() => import("./pages/SchedulesPage").then(m =>
 const PreOrdersPage = React.lazy(() => import("./pages/PreOrdersPage").then(m => ({ default: m.PreOrdersPage })));
 const ShoppingNotesPage = React.lazy(() => import("./pages/ShoppingNotesPage").then(m => ({ default: m.ShoppingNotesPage })));
 const InboxPage = React.lazy(() => import("./pages/InboxPage").then(m => ({ default: m.InboxPage })));
+const ShippingCalculatorPage = React.lazy(() => import("./pages/ShippingCalculatorPage").then(m => ({ default: m.ShippingCalculatorPage })));
 const WhatsAppTemplatesPage = React.lazy(() => import("./pages/WhatsAppTemplatesPage").then(m => ({ default: m.WhatsAppTemplatesPage })));
 
 // Components
@@ -343,6 +344,7 @@ const router = createBrowserRouter([
       { path: "shopping-notes", element: <ShoppingNotesPage /> },
       { path: "inbox", element: <InboxRoute /> },
       { path: "whatsapp-templates", element: <WhatsAppTemplatesPage /> },
+      { path: "shipping-calculator", element: <ShippingCalculatorPage /> },
       { path: "menu", element: <MenuRoute /> },
     ],
   },

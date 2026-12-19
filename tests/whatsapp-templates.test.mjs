@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-// Halaman template dipecah: data template, preview balon, dan kalkulator ongkir ada di components/WhatsAppTemplate.
+// Halaman template dipecah: data template dan preview balon ada di components/WhatsAppTemplate.
+// Kalkulator ongkir sudah menjadi halaman sendiri (ShippingCalculatorPage).
 const templatesPageSource = (
   await Promise.all(
     [
       "../src/pages/WhatsAppTemplatesPage.tsx",
       "../src/components/WhatsAppTemplate/templates.ts",
       "../src/components/WhatsAppTemplate/WhatsAppBubblePreview.tsx",
-      "../src/components/WhatsAppTemplate/ShippingCalculators.tsx",
     ].map((path) => readFile(new URL(path, import.meta.url), "utf8")),
   )
 ).join("\n");
@@ -78,4 +78,14 @@ test("OrderWhatsAppModal exists and is wired into MobileOrderCard and OrdersPage
   assert.match(ordersPageSource, /onWhatsApp=\{\(\) => setWhatsAppModalOrder\(o\)\}/);
   assert.match(ordersPageSource, /onWhatsApp: \(\) => void/);
   assert.match(ordersPageSource, /title="Kirim Pesan WhatsApp"/);
+});
+
+test("kalkulator ongkir adalah halaman sendiri, bukan bagian dari template chat", async () => {
+  assert.doesNotMatch(templatesPageSource, /yamato-estimate|letterpack-estimate|YamatoCalculator|LetterPackCalculator/);
+  assert.match(templatesPageSource, /to="\/shipping-calculator"/);
+  const app = await readFile(new URL("../src/AdminApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /path: "shipping-calculator", element: <ShippingCalculatorPage \/>/);
+  for (const nav of ["components/layout/Sidebar.tsx", "components/layout/BottomTabBar.tsx", "pages/MenuPage.tsx"]) {
+    assert.match(await readFile(new URL(`../src/${nav}`, import.meta.url), "utf8"), /id: "shipping-calculator"/, nav);
+  }
 });

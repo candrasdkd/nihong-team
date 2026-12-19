@@ -1,5 +1,5 @@
 // Data template pesan WhatsApp untuk halaman Template WA.
-import { ArrowLeftRight, Clock, Landmark, Mail, MapPin, MessageCircle, PackageCheck, PackageX, Ruler, ShieldAlert, Truck, CreditCard } from "lucide-react";
+import { ArrowLeftRight, Clock, Landmark, MapPin, MessageCircle, PackageCheck, PackageX, Ruler, ShieldAlert, Truck, CreditCard } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type TemplateId =
@@ -12,8 +12,6 @@ export type TemplateId =
   | "tracking-number"
   | "indo-japan"
   | "japan-indo"
-  | "yamato-estimate"
-  | "letterpack-estimate"
   | "last-drop-reminder"
   | "oversized-item"
   | "cannot-carry"
@@ -95,37 +93,6 @@ Terima kasih banyak atas pengertian dan kerja samanya.`,
   },
 
   // ─── ONGKIR & TARIF ───
-  {
-    id: "yamato-estimate",
-    category: "ongkir",
-    title: "Estimasi ongkir Yamato · Jepang",
-    description: "Hitung otomatis ongkir domestik dari rute dan berat.",
-    icon: ArrowLeftRight,
-    badge: "Kalkulator",
-    text: `Halo Kak! Berikut perkiraan biaya pengiriman domestik Jepang menggunakan Yamato:
-
-📍 Rute: [prefektur asal] → [prefektur tujuan]
-⚖️ Berat paket: [berat] kg
-📦 Ukuran minimum berdasarkan berat: [ukuran]
-🚚 Estimasi ongkir Yamato: *¥[nominal]*
-
-Estimasi ini memakai tarif tunai Yamato dan ukuran minimum berdasarkan berat saja. Ukuran final ditentukan dari dimensi dan berat paket, sehingga ongkir dapat berubah setelah paket diukur. Biaya ini belum termasuk tarif handcarry.`,
-  },
-  {
-    id: "letterpack-estimate",
-    category: "ongkir",
-    title: "Estimasi Letter Pack · Jepang",
-    description: "Tarif tetap Japan Post, divalidasi berdasarkan berat dan ketebalan.",
-    icon: Mail,
-    badge: "Kalkulator",
-    text: `Halo Kak! Berikut perkiraan biaya pengiriman domestik Jepang menggunakan Japan Post Letter Pack:
-
-📮 Jenis: [Letter Pack Light / Letter Pack Plus]
-⚖️ Berat paket: [berat] kg
-🚚 Ongkir domestik: *¥[nominal]* (tarif tetap seluruh Jepang)
-
-Letter Pack hanya berlaku untuk pengiriman domestik di Jepang dan menggunakan amplop khusus Japan Post. Biaya ini belum termasuk tarif handcarry.`,
-  },
   {
     id: "indo-japan",
     category: "ongkir",

@@ -110,3 +110,80 @@ export function estimateYamatoByRouteAndWeight(
     usesSamePrefectureRate,
   };
 }
+
+// ─── Ukuran paket dari berat DAN dimensi ───────────────────────────────────
+// Yamato menentukan ukuran dari yang lebih besar di antara dua batas: jumlah
+// panjang + lebar + tinggi (cm) dan berat. Ukuran 180 dan 200 sama-sama maksimal 30 kg.
+export const YAMATO_SIZE_LIMITS = [
+  ...WEIGHT_SIZE_BANDS,
+  { size: 200, maxWeightKg: 30 },
+] as const;
+export type YamatoSize = (typeof YAMATO_SIZE_LIMITS)[number]["size"];
+
+export interface YamatoParcel {
+  weightKg: number;
+  /** Ketiga sisi (cm) opsional; tanpa dimensi, ukuran hanya diperkirakan dari berat. */
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+}
+
+export type YamatoSizing =
+  | {
+      ok: true;
+      size: YamatoSize;
+      maxWeightKg: number;
+      sizeByWeight: YamatoSize;
+      /** null jika dimensi tidak diisi lengkap. */
+      sizeByDimensions: YamatoSize | null;
+      totalCm: number | null;
+      decidedBy: "weight" | "dimensions" | "both";
+    }
+  | { ok: false; reason: "weight-invalid" | "weight-over" | "dimensions-over" };
+
+const positive = (value?: number) => typeof value === "number" && Number.isFinite(value) && value > 0;
+
+export function yamatoSizeForParcel(parcel: YamatoParcel): YamatoSizing {
+  const { weightKg } = parcel;
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return { ok: false, reason: "weight-invalid" };
+  const weightBand = YAMATO_SIZE_LIMITS.find((band) => weightKg <= band.maxWeightKg);
+  if (!weightBand) return { ok: false, reason: "weight-over" };
+
+  const hasDimensions = positive(parcel.lengthCm) && positive(parcel.widthCm) && positive(parcel.heightCm);
+  if (!hasDimensions) {
+    return {
+      ok: true, size: weightBand.size, maxWeightKg: weightBand.maxWeightKg,
+      sizeByWeight: weightBand.size, sizeByDimensions: null, totalCm: null, decidedBy: "weight",
+    };
+  }
+
+  const totalCm = (parcel.lengthCm as number) + (parcel.widthCm as number) + (parcel.heightCm as number);
+  const dimensionBand = YAMATO_SIZE_LIMITS.find((band) => totalCm <= band.size);
+  if (!dimensionBand) return { ok: false, reason: "dimensions-over" };
+
+  const size = Math.max(weightBand.size, dimensionBand.size) as YamatoSize;
+  const band = YAMATO_SIZE_LIMITS.find((item) => item.size === size)!;
+  return {
+    ok: true, size, maxWeightKg: band.maxWeightKg,
+    sizeByWeight: weightBand.size, sizeByDimensions: dimensionBand.size, totalCm,
+    decidedBy: weightBand.size === dimensionBand.size ? "both" : weightBand.size > dimensionBand.size ? "weight" : "dimensions",
+  };
+}
+
+/** Tarif tunai satu ukuran pada rute tertentu; null jika tabel tidak memuatnya. */
+export function yamatoRateForSize(origin: YamatoPrefecture, destination: YamatoPrefecture, size: YamatoSize): number | null {
+  const rateRow = CASH_RATES_BY_ORIGIN[YAMATO_PREFECTURE_ZONES[origin]][String(size) as `${YamatoSize}`];
+  if (!rateRow) return null;
+  const destinationIndex = YAMATO_REGIONS.indexOf(YAMATO_PREFECTURE_ZONES[destination]);
+  const amount = origin === destination ? (rateRow[0] ?? rateRow[destinationIndex + 1]) : rateRow[destinationIndex + 1];
+  return amount ?? null;
+}
+
+/** Seluruh tarif rute, satu baris per ukuran, untuk tabel pembanding. */
+export function yamatoRateTable(origin: YamatoPrefecture, destination: YamatoPrefecture) {
+  return YAMATO_SIZE_LIMITS.map((band) => ({
+    size: band.size,
+    maxWeightKg: band.maxWeightKg,
+    amountYen: yamatoRateForSize(origin, destination, band.size),
+  }));
+}

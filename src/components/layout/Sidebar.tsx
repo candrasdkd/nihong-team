@@ -16,6 +16,7 @@ import {
   Inbox,
   MessageCircle,
   ShoppingBasket,
+  Truck,
 } from "lucide-react";
 import logo from "../../assets/nihong.png";
 import { listenUnassignedNihongStoreCount } from "../../services/nihongStoreFirebase";
@@ -40,6 +41,7 @@ const SUB_MENU_ITEMS = [
   { id: "preorders",  label: "Booking",       icon: ShoppingBag },
   { id: "shopping-notes", label: "Catatan Belanja", icon: ShoppingBasket },
   { id: "whatsapp-templates", label: "Template WhatsApp", icon: MessageCircle },
+  { id: "shipping-calculator", label: "Kalkulator Ongkir", icon: Truck },
 ];
 
 function NavItem({

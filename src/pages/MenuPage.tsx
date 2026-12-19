@@ -4,7 +4,7 @@ import { PricingSettingsModal } from "../components/Order/PricingSettingsModal";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import {
   UserRound, Calendar, ShoppingBag, Users, Plane,
-  ArrowRight, Inbox, MessageCircle, ShoppingBasket, Coins,
+  ArrowRight, Inbox, MessageCircle, ShoppingBasket, Coins, Truck,
 } from "lucide-react";
 import { TabId } from "../types";
 
@@ -92,6 +92,16 @@ const MENU_ITEMS = [
     bg: "bg-emerald-50",
     iconColor: "text-emerald-700",
     accent: "ring-emerald-200/70",
+  },
+  {
+    id: "shipping-calculator" as TabId,
+    label: "Kalkulator Ongkir",
+    description: "Hitung ongkir Yamato dan Letter Pack untuk pengiriman dalam Jepang",
+    icon: Truck,
+    gradient: "from-sky-500 to-sky-700",
+    bg: "bg-sky-50",
+    iconColor: "text-sky-600",
+    accent: "ring-sky-200/70",
   },
 ];
 

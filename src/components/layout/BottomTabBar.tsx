@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   ShoppingBag,
   ShoppingBasket,
+  Truck,
   UserRound,
   Users,
   Wallet,
@@ -96,6 +97,7 @@ export function BottomTabBar() {
     { id: "customers", label: "Pelanggan", Icon: Users, tone: "bg-brand-mist text-brand-navy", onClick: () => setTab("customers") },
     { id: "jastipers", label: "Jastiper", Icon: UserRound, tone: "bg-violet-50 text-violet-600", onClick: () => setTab("jastipers") },
     { id: "whatsapp-templates", label: "Chat WA", Icon: MessageCircle, tone: "bg-emerald-50 text-emerald-600", onClick: () => setTab("whatsapp-templates") },
+    { id: "shipping-calculator", label: "Ongkir", Icon: Truck, tone: "bg-sky-50 text-sky-600", onClick: () => setTab("shipping-calculator") },
     {
       id: "pricing-settings",
       label: "Tarif & Kurs",
