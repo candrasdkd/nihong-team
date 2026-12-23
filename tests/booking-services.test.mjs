@@ -9,7 +9,6 @@ function setup({ rate = 110 } = {}) {
   const h = ledgerHarness({
     mocks: {
       "/hooks/useExchangeRate": { getJpyIdrRate: async () => rate },
-      "/nihongStoreFirebase": { storeDb: {} },
     },
   });
   return { ...h, po: h.load("src/services/preOrdersFirebase.ts"), orders: h.load("src/services/ordersFirebase.ts") };
@@ -405,4 +404,29 @@ test("harga catatan belanja: titik dan koma adalah pemisah ribuan", () => {
   assert.equal(parse("  "), 0);
   assert.equal(parse("abc"), null);
   assert.equal(parse("-500"), null);
+});
+
+test("booking ganda dicek ke server: hanya booking Pending pelanggan yang sama di jadwal yang sama", async () => {
+  const h = setup();
+  h.seed("departure_schedules/s1", schedule());
+  const id = await h.po.addPreOrder(booking());
+  assert.equal(await h.po.hasPendingBooking("c1", "s1"), true);
+  assert.equal(await h.po.hasPendingBooking("c1", "s1", id), false, "booking yang sedang diedit tidak dihitung");
+  assert.equal(await h.po.hasPendingBooking("c2", "s1"), false);
+  assert.equal(await h.po.hasPendingBooking("c1", ""), false);
+  await h.po.updatePreOrder(id, { status: "Selesai" });
+  assert.equal(await h.po.hasPendingBooking("c1", "s1"), false, "titipan baru setelah booking lama selesai diperbolehkan");
+});
+
+test("tutup jadwal otomatis tetap jalan untuk booking tanpa daftar barang dan membulatkan per 0,5 kg", async () => {
+  const h = setup();
+  h.seed("settings/global", {});
+  h.seed("departure_schedules/lama", schedule({ tanggalBerangkat: "2020-01-01" }));
+  const { items, ...tanpaBarang } = booking({ idJadwal: "lama", totalKg: 2.3 });
+  h.seed("pre_orders/legacy", tanpaBarang);
+  await h.po.addPreOrder(booking({ idJadwal: "lama", idPelanggan: "c2" }));
+  assert.deepEqual(plain(await h.po.checkAndProcessExpiredSchedules()), { closed: 1, converted: 2, failed: 0 });
+  const legacy = h.entries("orders").find((o) => o.idPelanggan === "c1");
+  assert.equal(legacy.kgCeil, 2.5);
+  assert.equal(legacy.namaBarang, "");
 });

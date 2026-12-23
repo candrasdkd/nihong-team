@@ -392,3 +392,23 @@ test("harga modal dan harga markup barang menghitung untung barang dan modal den
   assert.equal(built.barang[0].hargaModal, 1000);
   assert.equal(built.barang[1].hargaModal, 50000);
 });
+
+test("pesanan bertarif rupiah bisa disimpan, tarif kosong tetap ditolak", () => {
+  const custom = { ...base, tarifMode: "custom" };
+  assert.equal(mod.pricingInputError(base, S), null);
+  assert.equal(mod.pricingInputError({ ...custom, tarifCustomMataUang: "IDR", tarifCustomRupiah: 150000 }, S), null);
+  assert.match(mod.pricingInputError({ ...custom, tarifCustomMataUang: "IDR", tarifCustomRupiah: 0 }, S), /tarif bagasi/);
+  assert.match(mod.pricingInputError(custom, S), /tarif bagasi/);
+  assert.equal(mod.pricingInputError({ ...custom, beratTimbang: 0 }, S), null, "tanpa berat tidak butuh tarif");
+});
+
+test("kurs kosong ditolak hanya bila dipakai", () => {
+  assert.match(mod.pricingInputError({ ...base, kursTagih: 0 }, S), /kurs untuk tagihan/);
+  assert.match(mod.pricingInputError({ ...base, kursJastiperMode: "custom", kursModal: 0 }, S), /kurs jastiper/);
+});
+
+test("barang berharga tanpa nama ditolak karena tidak ikut tersimpan", () => {
+  const priced = { ...base, barang: [{ nama: " ", harga: 5000, mataUang: "JPY" }] };
+  assert.match(mod.pricingInputError(priced, S), /nama untuk setiap barang/);
+  assert.equal(mod.pricingInputError({ ...base, barang: [{ nama: "", harga: 0, mataUang: "JPY" }] }, S), null, "baris kosong boleh");
+});

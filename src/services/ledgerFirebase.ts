@@ -6,7 +6,8 @@ import {
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { getCurrentUser } from "../lib/currentUser";
-import { getReturnedAmount, localDateInput, summarizeLedger, validateAmount, validateLedgerDate } from "../utils/ledger";
+import { todayStr } from "../utils/date";
+import { getReturnedAmount, summarizeLedger, validateAmount, validateLedgerDate } from "../utils/ledger";
 
 export type LedgerEntry = {
   id: string;
@@ -347,7 +348,7 @@ export async function recordCapitalReturn(advanceId: string, input?: CapitalRetu
     const amount = input?.jumlah ?? advance.jumlah - returned;
     validateAmount(amount);
     if (amount > advance.jumlah - returned) throw new Error("Pengembalian melebihi sisa modal yang belum kembali.");
-    const tanggal = input?.tanggal || localDateInput();
+    const tanggal = input?.tanggal || todayStr();
     validateLedgerDate(tanggal);
     const row = { tanggal, tipe: "Masuk", kategori: "Pengembalian Modal", keterangan: `Pengembalian modal: ${advance.keterangan || "-"}`,
       jumlah: amount, metode: input?.metode || original.data().metode || null,

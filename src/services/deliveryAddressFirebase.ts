@@ -1,10 +1,8 @@
 import {
   doc,
-  DocumentData,
   getDoc,
   runTransaction,
   serverTimestamp,
-  writeBatch,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import {
@@ -17,9 +15,13 @@ import {
 import {
   cleanIndonesiaDeliveryAddress,
   cleanJapanDeliveryAddress,
+  getIndonesiaDeliveryAddress,
+  getJapanDeliveryAddress,
   validateIndonesiaDeliveryAddress,
   validateJapanDeliveryAddress,
 } from "../utils/deliveryAddress";
+import { errorCode } from "../utils/errors";
+import { createShareToken, isShareToken } from "../utils/shareToken";
 import type { FirestoreTime } from "../types";
 
 const LINK_COLLECTION = "delivery_address_links";
@@ -29,6 +31,9 @@ const BOOKING_COLLECTION = "pre_orders";
 interface DeliveryAddressLinkRecord {
   bookingId: string;
   customerId: string;
+  /** Salinan saat link dibuat; tidak ada pada link lama atau yang dibuat dari aplikasi mobile. */
+  customerName?: string;
+  savedAddress?: IndonesiaDeliveryAddress | JapanDeliveryAddress;
   route: string;
   country: DeliveryCountry;
   createdAt: FirestoreTime;
@@ -37,8 +42,7 @@ interface DeliveryAddressLinkRecord {
 }
 
 export type PublicDeliveryAddressLinkResult =
-  | { status: "active"; link: DeliveryAddressLinkRecord; customer: Customer }
-  | { status: "used"; link: DeliveryAddressLinkRecord; customer: Customer }
+  | { status: "active" | "used"; link: DeliveryAddressLinkRecord; customerName: string }
   | { status: "invalid" };
 
 export class PublicDeliveryAddressLinkError extends Error {
@@ -47,80 +51,90 @@ export class PublicDeliveryAddressLinkError extends Error {
   }
 }
 
-export function createDeliveryAddressToken() {
-  const bytes = new Uint8Array(24);
-  window.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
+/**
+ * Membuat link form alamat sekali pakai. Link lama yang belum dipakai dihapus.
+ * Nama dan alamat tersimpan disalin ke dokumen link supaya halaman publik tidak
+ * perlu membaca data pelanggan.
+ */
 export async function createDeliveryAddressLink(
   booking: PreOrder,
   country: DeliveryCountry,
-  token = createDeliveryAddressToken(),
+  token = createShareToken(),
 ) {
   if (!booking.id || !booking.idPelanggan) {
     throw new Error("Booking belum terhubung ke customer.");
   }
-
-  if (!/^[a-f0-9]{48}$/.test(token)) {
+  if (!isShareToken(token)) {
     throw new Error("Token link alamat tidak valid.");
   }
-  const linkRef = doc(db, LINK_COLLECTION, token);
-  const bookingRef = doc(db, BOOKING_COLLECTION, booking.id);
-  const batch = writeBatch(db);
 
-  batch.set(linkRef, {
-    bookingId: booking.id,
-    customerId: booking.idPelanggan,
-    route: booking.rute,
-    country,
-    createdAt: Date.now(),
-    usedAt: null,
-  } satisfies DeliveryAddressLinkRecord);
-  batch.update(bookingRef, {
-    deliveryAddressShareToken: token,
-    deliveryAddressShareCreatedAt: Date.now(),
-    updatedAt: Date.now(),
+  await runTransaction(db, async (transaction) => {
+    const bookingRef = doc(db, BOOKING_COLLECTION, booking.id);
+    const bookingSnap = await transaction.get(bookingRef);
+    if (!bookingSnap.exists()) throw new Error("Booking tidak ditemukan. Muat ulang halaman.");
+    const current = bookingSnap.data() as PreOrder;
+    if (!current.idPelanggan) throw new Error("Booking belum terhubung ke customer.");
+
+    const customerSnap = await transaction.get(doc(db, CUSTOMER_COLLECTION, current.idPelanggan));
+    if (!customerSnap.exists()) throw new Error("Data pelanggan booking ini tidak ditemukan.");
+    const customer = customerSnap.data() as Customer;
+
+    const oldToken = current.deliveryAddressShareToken;
+    const oldLinkRef = isShareToken(oldToken) && oldToken !== token ? doc(db, LINK_COLLECTION, oldToken) : null;
+    const oldLinkSnap = oldLinkRef ? await transaction.get(oldLinkRef) : null;
+
+    transaction.set(doc(db, LINK_COLLECTION, token), {
+      bookingId: booking.id,
+      customerId: current.idPelanggan,
+      customerName: customer.nama || current.namaPelanggan || "",
+      savedAddress: country === "japan"
+        ? getJapanDeliveryAddress(customer)
+        : getIndonesiaDeliveryAddress(customer),
+      route: current.rute || "",
+      country,
+      createdAt: Date.now(),
+      usedAt: null,
+    } satisfies DeliveryAddressLinkRecord);
+    transaction.update(bookingRef, {
+      deliveryAddressShareToken: token,
+      deliveryAddressShareCreatedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    // Link yang sudah dipakai menyimpan alamat kiriman pelanggan, jadi dibiarkan.
+    if (oldLinkRef && oldLinkSnap?.exists() && !oldLinkSnap.data().usedAt) transaction.delete(oldLinkRef);
   });
-
-  await batch.commit();
   return token;
 }
 
 export async function getPublicDeliveryAddressLink(
   token: string,
 ): Promise<PublicDeliveryAddressLinkResult> {
-  if (!token) return { status: "invalid" };
+  if (!isShareToken(token)) return { status: "invalid" };
 
-  const linkRef = doc(db, LINK_COLLECTION, token);
-  const linkSnap = await getDoc(linkRef);
+  const linkSnap = await getDoc(doc(db, LINK_COLLECTION, token));
   if (!linkSnap.exists()) return { status: "invalid" };
 
   const link = linkSnap.data() as DeliveryAddressLinkRecord;
+  // Diperiksa sebelum booking: alamat yang sudah dikirim tetap bisa dilihat walau bookingnya sudah dihapus.
+  if (link.usedAt) return { status: "used", link, customerName: link.customerName || "" };
 
-  const [bookingSnap, customerSnap] = await Promise.all([
-    getDoc(doc(db, BOOKING_COLLECTION, link.bookingId)),
-    getDoc(doc(db, CUSTOMER_COLLECTION, link.customerId)),
-  ]);
-  if (!customerSnap.exists()) return { status: "invalid" };
-
-  const customer = {
-    id: customerSnap.id,
-    ...(customerSnap.data() as DocumentData),
-  } as Customer;
-
-  if (link.usedAt) return { status: "used", link, customer };
-  if (!bookingSnap.exists()) return { status: "invalid" };
-
-  const booking = bookingSnap.data() as PreOrder;
+  let booking: PreOrder | null = null;
+  try {
+    const bookingSnap = await getDoc(doc(db, BOOKING_COLLECTION, link.bookingId));
+    if (bookingSnap.exists()) booking = bookingSnap.data() as PreOrder;
+  } catch (error) {
+    // Aturan menolak booking yang sudah dihapus atau tidak punya link aktif.
+    if (errorCode(error) !== "permission-denied") throw error;
+  }
   if (
-    booking.deliveryAddressShareToken !== token
+    !booking
+    || booking.deliveryAddressShareToken !== token
     || booking.idPelanggan !== link.customerId
   ) {
     return { status: "invalid" };
   }
 
-  return { status: "active", link, customer };
+  return { status: "active", link, customerName: link.customerName || booking.namaPelanggan || "" };
 }
 
 export async function submitPublicDeliveryAddress(
@@ -165,8 +179,7 @@ export async function submitPublicDeliveryAddress(
     const bookingRef = doc(db, BOOKING_COLLECTION, link.bookingId);
     const customerRef = doc(db, CUSTOMER_COLLECTION, link.customerId);
     const bookingSnap = await transaction.get(bookingRef);
-    const customerSnap = await transaction.get(customerRef);
-    if (!bookingSnap.exists() || !customerSnap.exists()) {
+    if (!bookingSnap.exists()) {
       throw new PublicDeliveryAddressLinkError("invalid");
     }
 

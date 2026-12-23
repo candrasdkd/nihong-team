@@ -1,5 +1,11 @@
 import type { Order, OrderStatus } from "../types";
 
+/** Nominal DP untuk pesan tagihan: DP yang sudah dicatat, atau 50% dari total. */
+export function dpBillAmount(order: Pick<Order, "dpNominal">, total: number) {
+  const recorded = Number(order.dpNominal) || 0;
+  return recorded > 0 ? recorded : Math.round(total * 0.5);
+}
+
 export function getPaymentSummary(
   order: Pick<Order, "dpNominal" | "pelunasanNominal">,
   total: number,

@@ -32,7 +32,7 @@ test("delivery address links are single-use and a new link replaces the active t
   assert.match(linkService, /if \(link\.usedAt\) throw new PublicDeliveryAddressLinkError\("used"\)/);
   assert.match(linkService, /transaction\.update\(linkRef, \{\s*usedAt: serverTimestamp\(\)/);
   assert.match(linkService, /submittedAddress: storedAddress/);
-  assert.match(linkService, /status: "used", link, customer/);
+  assert.match(linkService, /status: "used", link, customerName/);
   assert.match(linkService, /deliveryAddressShareToken: token/);
   assert.match(linkService, /booking\.deliveryAddressShareToken !== token/);
 });

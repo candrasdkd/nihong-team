@@ -3,10 +3,10 @@ import { db } from "../lib/firebase";
 import { getCurrentUser } from "../lib/currentUser";
 import { fetchLedger } from "./ledgerFirebase";
 import { filterLedger, formatLedgerDate, validateLedgerDate, type LedgerFilters } from "../utils/ledger";
+import { createShareToken, isShareToken } from "../utils/shareToken";
 
 // Enable only after the full Firestore rules in firestore/firestore.rules are deployed (see RULES_SETUP.md).
 export const publicLedgerReportsEnabled = import.meta.env.VITE_ENABLE_PUBLIC_LEDGER_REPORTS === "true";
-export const isLedgerReportToken = (value: string) => /^[a-f0-9]{48}$/.test(value);
 export type PublicLedgerRow = { tanggal: string; tipe: "Masuk" | "Keluar"; kategori: string | null; keterangan: string | null; jumlah: number };
 export type LedgerReport = {
   id: string; title: string; scope: string; rows: PublicLedgerRow[];
@@ -47,13 +47,13 @@ export async function createLedgerReport(filters: LedgerFilters, title: string, 
   const report = { title: title.trim().slice(0, 120) || "Laporan Buku Kas", scope: describeLedgerScope(filters), rows,
     capturedAt, expiresAt: capturedAt + days * 86400000, revoked: false };
   if (new TextEncoder().encode(JSON.stringify(report)).length > 850000) throw new Error("Laporan terlalu besar. Pilih periode yang lebih pendek.");
-  const token = Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, "0")).join("");
+  const token = createShareToken();
   await setDoc(doc(db, "ledger_reports", token), report);
   return token;
 }
 export async function revokeLedgerReport(token: string) {
   requireAdminSession();
-  if (!isLedgerReportToken(token)) throw new Error("Link laporan tidak valid.");
+  if (!isShareToken(token)) throw new Error("Link laporan tidak valid.");
   await updateDoc(doc(db, "ledger_reports", token), { revoked: true });
 }
 export function subscribeLedgerReports(onReports: (reports: LedgerReport[]) => void, onError: (error: Error) => void) {
@@ -63,7 +63,7 @@ export function subscribeLedgerReports(onReports: (reports: LedgerReport[]) => v
   }, onError);
 }
 export function subscribePublicLedgerReport(token: string, onReport: (report: LedgerReport | null) => void, onError: (error: Error) => void) {
-  if (!publicLedgerReportsEnabled || !isLedgerReportToken(token)) { onReport(null); return () => {}; }
+  if (!publicLedgerReportsEnabled || !isShareToken(token)) { onReport(null); return () => {}; }
   const ref = doc(db, "ledger_reports", token);
   let cancelled = false;
   let unsubscribe: (() => void) | undefined;

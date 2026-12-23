@@ -98,3 +98,15 @@ test('negative JPY profit remains visible next to positive IDR profit, including
  assert.equal(card(failed,'Total Laba').value,'—');
  assert.match(textOf(failed),/Gagal memuat/);
 });
+
+test("jumlah pelanggan dihitung di server, bukan dari daftar halaman Pesanan", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const page = await readFile(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const app = await readFile(new URL("../src/AdminApp.tsx", import.meta.url), "utf8");
+  assert.match(page, /getCustomerCount\(\)/);
+  assert.doesNotMatch(app, /customerCount/);
+  const { ledgerHarness } = await import("./helpers/ledger-harness.mjs");
+  const h = ledgerHarness();
+  for (const id of ["a", "b", "c"]) h.seed(`customer/${id}`, { nama: id });
+  assert.equal(await h.load("src/services/customersFirebase.ts").getCustomerCount(), 3);
+});

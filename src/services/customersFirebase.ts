@@ -102,6 +102,11 @@ export async function getCustomersPage({
   };
 }
 
+/** Jumlah pelanggan tanpa mengunduh isi koleksinya. */
+export async function getCustomerCount() {
+  return (await getCountFromServer(collection(db, COL))).data().count;
+}
+
 /** Aggregate counts keep the CRM summary accurate without downloading every customer. */
 export async function getCustomerMetrics() {
   const customers = collection(db, COL);

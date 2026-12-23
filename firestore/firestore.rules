@@ -43,8 +43,7 @@ service cloud.firestore {
     // ── Pelanggan ──
     match /customer/{customerId} {
       allow read, write: if isAdmin();
-      // Form alamat publik membaca satu pelanggan berdasarkan ID dari link alamat.
-      allow get: if true;
+      // Tanpa login data pelanggan tidak bisa dibaca; form alamat memakai salinan di dokumen link.
       // Form alamat publik: hanya field alamat sesuai negara link, sekali pakai, dalam transaksi
       // yang sama dengan penandaan link sebagai terpakai.
       allow update: if isToken(request.resource.data.deliveryAddressLinkToken)
@@ -59,14 +58,36 @@ service cloud.firestore {
       let before = get(deliveryLinkPath(token)).data;
       let after = getAfter(deliveryLinkPath(token)).data;
       let field = before.country == 'japan' ? 'alamatPengirimanJepang' : 'alamatPengirimanIndonesia';
-      return exists(deliveryLinkPath(token))
-        && before.customerId == customerId
+      return before.customerId == customerId
+        // Link lama yang sudah diganti link baru tidak berlaku lagi.
+        && get(/databases/$(database)/documents/pre_orders/$(before.bookingId)).data.deliveryAddressShareToken == token
         && before.usedAt == null
         && after.usedAt == request.time
         && changedOnly([field, 'deliveryAddressLinkToken', 'updatedAt'])
-        && request.resource.data[field] is map
+        && validDeliveryAddress(before.country, request.resource.data[field])
         && request.resource.data[field] == after.submittedAddress
         && request.resource.data.updatedAt == request.time;
+    }
+
+    function text(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // Field dan panjangnya sama dengan validasi di src/utils/deliveryAddress.ts.
+    function validDeliveryAddress(country, address) {
+      return address is map && (country == 'japan'
+        ? address.keys().hasOnly(['namaPenerima', 'alamatPenerimaRomaji', 'alamatPenerimaKanji', 'kodePos', 'noHpAktif', 'jamPenerimaPaket'])
+          && text(address.namaPenerima, 100) && address.namaPenerima.size() > 0
+          && text(address.alamatPenerimaRomaji, 500)
+          && text(address.alamatPenerimaKanji, 500)
+          && address.kodePos.matches('^[0-9]{7}$')
+          && text(address.noHpAktif, 30)
+          && text(address.jamPenerimaPaket, 40)
+        : address.keys().hasOnly(['namaPenerima', 'alamatPenerima', 'kodePos', 'noHp'])
+          && text(address.namaPenerima, 100) && address.namaPenerima.size() > 0
+          && text(address.alamatPenerima, 500) && address.alamatPenerima.size() > 0
+          && address.kodePos.matches('^[0-9]{5}$')
+          && text(address.noHp, 30));
     }
 
     // ── Booking (PreOrder) ──
@@ -82,7 +103,7 @@ service cloud.firestore {
         && resource.data.status == 'Pending'
         && changedOnly(['items', 'updatedAt'])
         && request.resource.data.items is list
-        && request.resource.data.items.size() <= 200;
+        && customerItemsValid(resource.data.get('items', []), request.resource.data.items);
     }
 
     function productLinkMatches(bookingId, booking) {
@@ -90,6 +111,99 @@ service cloud.firestore {
       return exists(path)
         && get(path).data.bookingId == bookingId
         && get(path).data.customerId == booking.idPelanggan;
+    }
+
+    // ── Isi daftar barang dari link produk ──
+    // Barang yang sudah dibeli (checked) tidak boleh hilang/berubah, dan pelanggan tidak boleh
+    // mencentang barang. Rules tidak punya perulangan, jadi daftar diperiksa per 10 barang.
+    // `padded` menambah 10 barang kosong supaya indeks di kelompok terakhir selalu ada.
+    // Batas jumlah menjaga pemeriksaan tetap di bawah batas 1000 ekspresi Firestore (sudah diukur
+    // di emulator); samakan dengan konstanta MAX_* di src/utils/bookingProducts.ts.
+    function customerItemsValid(before, after) {
+      let gone = before.removeAll(after);
+      let added = after.removeAll(before);
+      return after.size() <= 100
+        && gone.size() <= 40
+        && gone.size() + added.size() <= 100
+        && (gone.size() == 0 || goneOpen0(padded(gone), gone.size()))
+        && (added.size() == 0 || addedOpen0(padded(added), added.size()));
+    }
+
+    function padded(list) {
+      let empty = {'checked': false};
+      return list.concat([empty, empty, empty, empty, empty, empty, empty, empty, empty, empty]);
+    }
+
+    // Barang lama bisa tidak punya field checked, jadi dibaca dengan nilai bawaan.
+    function goneOpen0(list, n) {
+      return !(list[0].get('checked', false) || list[1].get('checked', false) || list[2].get('checked', false) || list[3].get('checked', false) || list[4].get('checked', false)
+        || list[5].get('checked', false) || list[6].get('checked', false) || list[7].get('checked', false) || list[8].get('checked', false) || list[9].get('checked', false))
+        && (n <= 10 || goneOpen1(list, n));
+    }
+    function goneOpen1(list, n) {
+      return !(list[10].get('checked', false) || list[11].get('checked', false) || list[12].get('checked', false) || list[13].get('checked', false) || list[14].get('checked', false)
+        || list[15].get('checked', false) || list[16].get('checked', false) || list[17].get('checked', false) || list[18].get('checked', false) || list[19].get('checked', false))
+        && (n <= 20 || goneOpen2(list, n));
+    }
+    function goneOpen2(list, n) {
+      return !(list[20].get('checked', false) || list[21].get('checked', false) || list[22].get('checked', false) || list[23].get('checked', false) || list[24].get('checked', false)
+        || list[25].get('checked', false) || list[26].get('checked', false) || list[27].get('checked', false) || list[28].get('checked', false) || list[29].get('checked', false))
+        && (n <= 30 || goneOpen3(list, n));
+    }
+    function goneOpen3(list, n) {
+      return !(list[30].get('checked', false) || list[31].get('checked', false) || list[32].get('checked', false) || list[33].get('checked', false) || list[34].get('checked', false)
+        || list[35].get('checked', false) || list[36].get('checked', false) || list[37].get('checked', false) || list[38].get('checked', false) || list[39].get('checked', false));
+    }
+
+    // Barang dari form publik selalu punya field checked.
+    function addedOpen0(list, n) {
+      return !(list[0].checked || list[1].checked || list[2].checked || list[3].checked || list[4].checked
+        || list[5].checked || list[6].checked || list[7].checked || list[8].checked || list[9].checked)
+        && (n <= 10 || addedOpen1(list, n));
+    }
+    function addedOpen1(list, n) {
+      return !(list[10].checked || list[11].checked || list[12].checked || list[13].checked || list[14].checked
+        || list[15].checked || list[16].checked || list[17].checked || list[18].checked || list[19].checked)
+        && (n <= 20 || addedOpen2(list, n));
+    }
+    function addedOpen2(list, n) {
+      return !(list[20].checked || list[21].checked || list[22].checked || list[23].checked || list[24].checked
+        || list[25].checked || list[26].checked || list[27].checked || list[28].checked || list[29].checked)
+        && (n <= 30 || addedOpen3(list, n));
+    }
+    function addedOpen3(list, n) {
+      return !(list[30].checked || list[31].checked || list[32].checked || list[33].checked || list[34].checked
+        || list[35].checked || list[36].checked || list[37].checked || list[38].checked || list[39].checked)
+        && (n <= 40 || addedOpen4(list, n));
+    }
+    function addedOpen4(list, n) {
+      return !(list[40].checked || list[41].checked || list[42].checked || list[43].checked || list[44].checked
+        || list[45].checked || list[46].checked || list[47].checked || list[48].checked || list[49].checked)
+        && (n <= 50 || addedOpen5(list, n));
+    }
+    function addedOpen5(list, n) {
+      return !(list[50].checked || list[51].checked || list[52].checked || list[53].checked || list[54].checked
+        || list[55].checked || list[56].checked || list[57].checked || list[58].checked || list[59].checked)
+        && (n <= 60 || addedOpen6(list, n));
+    }
+    function addedOpen6(list, n) {
+      return !(list[60].checked || list[61].checked || list[62].checked || list[63].checked || list[64].checked
+        || list[65].checked || list[66].checked || list[67].checked || list[68].checked || list[69].checked)
+        && (n <= 70 || addedOpen7(list, n));
+    }
+    function addedOpen7(list, n) {
+      return !(list[70].checked || list[71].checked || list[72].checked || list[73].checked || list[74].checked
+        || list[75].checked || list[76].checked || list[77].checked || list[78].checked || list[79].checked)
+        && (n <= 80 || addedOpen8(list, n));
+    }
+    function addedOpen8(list, n) {
+      return !(list[80].checked || list[81].checked || list[82].checked || list[83].checked || list[84].checked
+        || list[85].checked || list[86].checked || list[87].checked || list[88].checked || list[89].checked)
+        && (n <= 90 || addedOpen9(list, n));
+    }
+    function addedOpen9(list, n) {
+      return !(list[90].checked || list[91].checked || list[92].checked || list[93].checked || list[94].checked
+        || list[95].checked || list[96].checked || list[97].checked || list[98].checked || list[99].checked);
     }
 
     // ── Link publik bertoken ──

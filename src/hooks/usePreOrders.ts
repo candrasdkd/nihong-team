@@ -3,16 +3,15 @@ import { PreOrder, DepartureSchedule, Customer } from "../types";
 import {
   addPreOrder,
   updatePreOrder,
-  deletePreOrder,
   fetchPreOrders,
   getPreOrderCounts,
   getPreOrdersPage,
   PreOrdersPageCursor,
+  type PreOrderFormValues,
 } from "../services/preOrdersFirebase";
 import { listenSchedules } from "../services/schedulesFirebase";
 import { listenCustomers } from "../services/customersFirebase";
-import { formatDate, formatIDR, compareDepartureDates } from "../utils/format";
-import { errorMessage } from "../utils/errors";
+import { compareDepartureDates } from "../utils/format";
 
 export const PREORDER_PAGE_SIZE = 15;
 
@@ -49,7 +48,7 @@ export function createUnscheduledSchedule(orphans: PreOrder[]): DepartureSchedul
     slotBeratKg: totalKg,
     beratTerpakai: totalKg,
     status: "Open",
-    catatan: "Pre-order yang belum dialokasikan ke jadwal keberangkatan handcarry",
+    catatan: "Booking yang belum dialokasikan ke jadwal keberangkatan handcarry",
   };
 }
 
@@ -70,23 +69,10 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<PreOrder | null>(null);
   const [convertTarget, setConvertTarget] = useState<PreOrder | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const cursorRef = useRef<PreOrdersPageCursor | undefined>(undefined);
   const requestKeyRef = useRef(0);
   const toastRef = useRef(showToast);
   toastRef.current = showToast;
-  const [confirmModal, setConfirmModal] = useState<{
-    isOpen: boolean;
-    title: string;
-    message: string;
-    onConfirm: () => void;
-  }>({
-    isOpen: false,
-    title: "",
-    message: "",
-    onConfirm: () => { },
-  });
-
   useEffect(() => {
     const timeout = window.setTimeout(() => setSearchTerm(q.trim()), 300);
     return () => window.clearTimeout(timeout);
@@ -180,61 +166,12 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
     [searchResults, visibleSearchCount, pagePreOrders]);
   const filtered = visiblePreOrders;
 
-  const groupedBySchedule = useMemo(() => {
-    const list: {
-      schedule?: DepartureSchedule;
-      preOrders: PreOrder[];
-      allPreOrders: PreOrder[];
-      label: string;
-      date?: string;
-      jastiper?: string;
-    }[] = [];
-
-    // Group by known schedules
-    schedules.forEach((sch) => {
-      if (statusFilter === "Pending" && sch.status === "Closed") return;
-
-      const matchPO = filtered.filter((p) => p.idJadwal === sch.id);
-      const allPOsForCapacity = preOrders.filter((p) => p.idJadwal === sch.id);
-      if (matchPO.length > 0) {
-        list.push({
-          schedule: sch,
-          preOrders: matchPO,
-          allPreOrders: allPOsForCapacity,
-          label: `${sch.rute} (${sch.status})`,
-          date: sch.tanggalBerangkat,
-          jastiper: sch.namaJastiper,
-        });
-      }
-    });
-
-    // Selesai tab: terbaru dulu (descending); Pending/All: terdekat dulu (ascending)
-    list.sort((a, b) => {
-      const cmp = compareDepartureDates(a.date, b.date);
-      return statusFilter === "Selesai" ? -cmp : cmp;
-    });
-
-    // Check if there are pre-orders with schedules not in the list (or empty idJadwal)
-    const orphans = filtered.filter((p) => !schedules.some((s) => s.id === p.idJadwal));
-    if (orphans.length > 0) {
-      list.push({
-        schedule: createUnscheduledSchedule(orphans),
-        preOrders: orphans,
-        allPreOrders: orphans,
-        label: "Lainnya / Tanpa Jadwal",
-      });
-    }
-
-    return list;
-  }, [schedules, filtered, q, statusFilter]);
-
   const groupedByJastiper = useMemo(() => {
     const jastiperMap = new Map<string, JastiperGroup>();
 
-    // 1. Group active schedules by Jastiper
+    // 1. Kelompokkan per jastiper. Jadwal Closed yang masih punya booking tetap tampil
+    // supaya booking itu bisa dipindahkan ke Pesanan.
     schedules.forEach((sch) => {
-      if (statusFilter === "Pending" && sch.status === "Closed") return;
-
       const matchPO = filtered.filter((p) => p.idJadwal === sch.id);
       // Semua PO (Pending + Selesai) untuk hitung kapasitas aktual
       const allPOsForCapacity = preOrders.filter((p) => p.idJadwal === sch.id);
@@ -317,7 +254,7 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
     }
 
     return result;
-  }, [schedules, filtered, q, statusFilter]);
+  }, [schedules, filtered, preOrders, statusFilter]);
 
   const toast = (message: string, type: "success" | "error" | "info" | "warning" = "success") => {
     showToast?.(message, type);
@@ -328,7 +265,7 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
     setRefreshKey((value) => value + 1);
   };
 
-  async function handleSubmit(data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">) {
+  async function handleSubmit(data: PreOrderFormValues) {
     if (editing) {
       await updatePreOrder(editing.id, data, { expectedItems: editing.items });
       toast("Booking berhasil diperbarui");
@@ -338,93 +275,6 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
     }
     refreshBookings();
   }
-
-  function handleDelete(po: PreOrder) {
-    setConfirmModal({
-      isOpen: true,
-      title: "Hapus Booking",
-      message: `Yakin ingin menghapus pre order "${po.namaPelanggan}"? Berat ${po.totalKg} Kg akan dikembalikan ke jadwal.`,
-      onConfirm: async () => {
-        try {
-          await deletePreOrder(po.id);
-          toast("Booking berhasil dihapus");
-          refreshBookings();
-        } catch {
-          toast("Gagal menghapus pre order", "error");
-        }
-      },
-    });
-  }
-
-  async function handleToggleItemCheck(po: PreOrder, itemIdx: number) {
-    try {
-      const updatedItems = po.items.map((item, idx) =>
-        idx === itemIdx ? { ...item, checked: !item.checked } : item
-      );
-      await updatePreOrder(po.id, { items: updatedItems }, { expectedItems: po.items });
-      toast("Status check barang berhasil diubah");
-      refreshBookings();
-    } catch (err) {
-      toast(errorMessage(err) || "Gagal mengubah status barang", "error");
-    }
-  }
-
-  const handleSelectToggle = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const handleShareMultipleWhatsApp = () => {
-    const selectedPOs = preOrders.filter((po) => selectedIds.includes(po.id));
-    if (selectedPOs.length === 0) return;
-
-    const groups: Record<
-      string,
-      {
-        jastiper: string;
-        rute: string;
-        lastDrop: string;
-        departure: string;
-        feeJastiper: string;
-        pos: PreOrder[];
-      }
-    > = {};
-
-    selectedPOs.forEach((po) => {
-      const schId = po.idJadwal || "no-schedule";
-      if (!groups[schId]) {
-        const sch = schedules.find((s) => s.id === po.idJadwal);
-        groups[schId] = {
-          jastiper: po.namaJastiper || sch?.namaJastiper || "-",
-          rute: po.rute || sch?.rute || "-",
-          lastDrop: sch?.tanggalLastDrop ? formatDate(sch.tanggalLastDrop) : "-",
-          departure: po.tanggalBerangkat ? formatDate(po.tanggalBerangkat) : "-",
-          feeJastiper: sch?.hargaFeeJastiper ? formatIDR(sch.hargaFeeJastiper) : "Rp 0",
-          pos: [],
-        };
-      }
-      groups[schId].pos.push(po);
-    });
-
-    const formattedGroups = Object.values(groups).map((g) => {
-      const header = `*Jastiper:* ${g.jastiper}
-*Rute:* ${g.rute}
-*Last Drop:* ${g.lastDrop}
-*Keberangkatan:* ${g.departure}
-*Fee Jastip:* ${g.feeJastiper} / Kg`;
-
-      const poDetails = g.pos
-        .map((po, idx) => `${idx + 1}. ${po.namaPelanggan} (${po.totalKg.toFixed(1)} Kg)`)
-        .join("\n");
-
-      return `${header}\n\n*Konsumen:*\n${poDetails}`;
-    });
-
-    const message = formattedGroups.join("\n\n-----------------------------\n\n");
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
 
   const counts = totalCounts;
   const hasMore = searchResults ? visibleSearchCount < searchResults.length : pageHasMore;
@@ -479,18 +329,9 @@ export function usePreOrders(showToast?: (message: string, type: "success" | "er
     setEditing,
     convertTarget,
     setConvertTarget,
-    selectedIds,
-    setSelectedIds,
-    confirmModal,
-    setConfirmModal,
     counts,
-    groupedBySchedule,
     groupedByJastiper,
     loadMore,
     handleSubmit,
-    handleDelete,
-    handleToggleItemCheck,
-    handleSelectToggle,
-    handleShareMultipleWhatsApp,
   };
 }

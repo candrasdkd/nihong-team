@@ -8,7 +8,8 @@ import { Button } from "../ui/Button";
 import type { LedgerEntry, LedgerUpsert } from "../../services/ledgerFirebase";
 import { RupiahInput } from "../ui/RupiahInput";
 import { calculateProfitFromOrders } from "../../services/ordersReport";
-import { formatLedgerDate, localDateInput } from "../../utils/ledger";
+import { formatLedgerDate } from "../../utils/ledger";
+import { todayStr } from "../../utils/date";
 import { endOfMonth, startOfMonth, toInputDate } from "../../utils/date";
 import { formatIDR } from "../../utils/format";
 import {
@@ -22,16 +23,6 @@ import {
   X,
 } from "lucide-react";
 
-function formatReadableDate(dateString: string): string {
-  if (!dateString) return "";
-  const date = new Date(dateString + "T00:00:00");
-  return date.toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
 export function LedgerFormModal({
   initial,
   onClose: closeModal,
@@ -42,7 +33,7 @@ export function LedgerFormModal({
   onSubmit: (val: LedgerUpsert, opts?: { trackAsCapital?: boolean }) => Promise<void> | void;
 }) {
   const [tanggal, setTanggal] = useState<string>(
-    initial?.tanggal || localDateInput()
+    initial?.tanggal || todayStr()
   );
   const [tipe, setTipe] = useState<"Masuk" | "Keluar">(
     initial?.tipe || "Masuk",
@@ -136,7 +127,7 @@ export function LedgerFormModal({
       // Nominal kas harus rupiah bulat, dan kolomnya terkunci untuk kategori ini.
       const profitIdr = Math.round(result.profitIdr);
       setJumlah(profitIdr);
-      setKeterangan(`Laba bersih periode ${formatReadableDate(from)} - ${formatReadableDate(to)}${result.jpyCount > 0 ? " (pesanan Rupiah saja)" : ""}`);
+      setKeterangan(`Laba bersih periode ${formatLedgerDate(from)} - ${formatLedgerDate(to)}${result.jpyCount > 0 ? " (pesanan Rupiah saja)" : ""}`);
       setCalcResult({ from, to, ...result, profitIdr });
     } catch (error) {
       console.error("Gagal menghitung keuntungan:", error);

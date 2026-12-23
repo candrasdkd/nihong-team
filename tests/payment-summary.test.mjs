@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPaymentSummary } from "../src/utils/payment.ts";
+import { dpBillAmount, getPaymentSummary } from "../src/utils/payment.ts";
 
 test("unrecorded payments leave the full invoice outstanding", () => {
   assert.deepEqual(getPaymentSummary({}, 1000000), {
@@ -45,4 +45,10 @@ test("full DP and overpayment keep the progress and remaining balance bounded", 
     assert.equal(payment.paid, dpNominal);
   }
   assert.equal(getPaymentSummary({}, 0).status, "Belum Membayar");
+});
+
+test("pesan tagihan DP memakai 50% bila DP belum dicatat, termasuk yang tersimpan 0", () => {
+  assert.equal(dpBillAmount({}, 1000001), 500001);
+  assert.equal(dpBillAmount({ dpNominal: 0 }, 1000000), 500000);
+  assert.equal(dpBillAmount({ dpNominal: 300000 }, 1000000), 300000);
 });

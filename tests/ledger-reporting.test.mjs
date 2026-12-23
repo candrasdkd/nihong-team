@@ -28,7 +28,7 @@ test("calendar dates stay local before 07:00 WIB and format with the full Indone
   const originalTZ = process.env.TZ;
   process.env.TZ = "Asia/Jakarta";
   try {
-    assert.equal(utils.localDateInput(new Date("2026-09-17T00:30:00+07:00")), "2026-09-17");
+    assert.equal(h.load("src/utils/date.ts").todayStr(new Date("2026-09-17T00:30:00+07:00")), "2026-09-17");
     assert.equal(utils.formatLedgerDate("2026-09-17"), "17 September 2026");
   } finally { if (originalTZ) process.env.TZ = originalTZ; else delete process.env.TZ; }
 });

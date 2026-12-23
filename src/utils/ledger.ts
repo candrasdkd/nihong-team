@@ -1,18 +1,13 @@
 import type { LedgerEntry, LedgerSummary } from "../services/ledgerFirebase";
+import { formatLongDateId, todayStr } from "./date";
 
-export function localDateInput(date = new Date()): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-export function formatLedgerDate(value: string): string {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-}
+/** Tanggal transaksi (YYYY-MM-DD) dengan nama bulan penuh. */
+export const formatLedgerDate = (value: string): string => formatLongDateId(value);
 
 export function validateLedgerDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Tanggal transaksi tidak valid.");
   const [year, month, day] = value.split("-").map(Number);
-  if (localDateInput(new Date(year, month - 1, day)) !== value) throw new Error("Tanggal transaksi tidak valid.");
+  if (todayStr(new Date(year, month - 1, day)) !== value) throw new Error("Tanggal transaksi tidak valid.");
 }
 
 export function validateAmount(value: number) {

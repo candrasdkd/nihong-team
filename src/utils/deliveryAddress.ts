@@ -14,6 +14,13 @@ export const JAPAN_DELIVERY_TIME_OPTIONS = [
   { value: "19:00–21:00", label: "19.00–21.00", japaneseLabel: "19時–21時" },
 ] as const;
 
+// Batas panjang sama dengan validDeliveryAddress di firestore/firestore.rules.
+const MAX_NAME_LENGTH = 100;
+const MAX_ADDRESS_LENGTH = 500;
+const MAX_PHONE_LENGTH = 30;
+const NAME_TOO_LONG = `Nama penerima terlalu panjang (maksimal ${MAX_NAME_LENGTH} karakter).`;
+const ADDRESS_TOO_LONG = `Alamat penerima terlalu panjang (maksimal ${MAX_ADDRESS_LENGTH} karakter).`;
+
 export function normalizeJapanPostalCode(value?: string) {
   return String(value || "").replace(/\D/g, "").slice(0, 7);
 }
@@ -99,12 +106,12 @@ export function cleanIndonesiaDeliveryAddress(
 export function validateIndonesiaDeliveryAddress(value: IndonesiaDeliveryAddress): string | null {
   const address = cleanIndonesiaDeliveryAddress(value);
   if (!address.namaPenerima) return "Nama penerima wajib diisi.";
-  if (address.namaPenerima.length > 100) return "Nama penerima terlalu panjang (maksimal 100 karakter).";
+  if (address.namaPenerima.length > MAX_NAME_LENGTH) return NAME_TOO_LONG;
   if (!address.alamatPenerima) return "Alamat penerima wajib diisi.";
-  if (address.alamatPenerima.length > 500) return "Alamat penerima terlalu panjang (maksimal 500 karakter).";
+  if (address.alamatPenerima.length > MAX_ADDRESS_LENGTH) return ADDRESS_TOO_LONG;
   if (!/^\d{5}$/.test(address.kodePos)) return "Kode pos Indonesia harus 5 angka.";
   const phoneDigits = address.noHp.replace(/\D/g, "");
-  if (!/^\+?[\d\s()-]+$/.test(address.noHp) || phoneDigits.length < 9 || phoneDigits.length > 15) {
+  if (!/^\+?[\d\s()-]+$/.test(address.noHp) || address.noHp.length > MAX_PHONE_LENGTH || phoneDigits.length < 9 || phoneDigits.length > 15) {
     return "Masukkan nomor HP yang valid (9–15 angka).";
   }
   return null;
@@ -143,7 +150,11 @@ export function validateJapanDeliveryAddress(
 
   if (!address.namaPenerima) {
     errors.namaPenerima = "Nama penerima wajib diisi.";
+  } else if (address.namaPenerima.length > MAX_NAME_LENGTH) {
+    errors.namaPenerima = NAME_TOO_LONG;
   }
+  if (address.alamatPenerimaRomaji.length > MAX_ADDRESS_LENGTH) errors.alamatPenerimaRomaji = ADDRESS_TOO_LONG;
+  if (address.alamatPenerimaKanji.length > MAX_ADDRESS_LENGTH) errors.alamatPenerimaKanji = ADDRESS_TOO_LONG;
 
   if (!address.kodePos) {
     errors.kodePos = "Kode pos wajib diisi.";
@@ -154,7 +165,7 @@ export function validateJapanDeliveryAddress(
     errors.noHpAktif = "No. HP aktif wajib diisi.";
   } else {
     const phoneDigits = address.noHpAktif.replace(/\D/g, "");
-    if (!/^\+?[\d\s()-]+$/.test(address.noHpAktif) || phoneDigits.length < 10 || phoneDigits.length > 12) {
+    if (!/^\+?[\d\s()-]+$/.test(address.noHpAktif) || address.noHpAktif.length > MAX_PHONE_LENGTH || phoneDigits.length < 10 || phoneDigits.length > 12) {
       errors.noHpAktif = "Masukkan nomor telepon aktif yang valid (10–12 angka).";
     }
   }

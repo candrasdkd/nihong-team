@@ -23,8 +23,8 @@ import {
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { ExtendedOrder, OrderDoc, OrderStatus, SubscribeOpts } from "../types";
-import { endOfMonth, normalizeTanggalString, startOfMonth, toInputDate } from "../utils/date";
-import { computeDerived } from "../utils/orderPricing";
+import { endOfMonth, monthKey as monthKeyOf, normalizeTanggalString, startOfMonth, toInputDate } from "../utils/date";
+import { ceilKg, computeDerived } from "../utils/orderPricing";
 
 import { storedOrderTotals } from "../utils/orderRepairs";
 import { getPaymentSummary } from "../utils/payment";
@@ -99,7 +99,7 @@ export async function createOrder(raw: Partial<OrderDoc>, unitPrice: number) {
   const rev = Number(payload.totalPembayaran || 0);
   const prof = Number(payload.totalKeuntungan || 0);
   // Mendapatkan Key Bulan (misal: "2026-05") dari tanggal pesanan
-  const monthKey = String(payload.tanggal || "").substring(0, 7) || new Date().toISOString().substring(0, 7);
+  const monthKey = String(payload.tanggal || "").substring(0, 7) || monthKeyOf(new Date());
   const idPelanggan = String(payload.idPelanggan || "");
   
   const newDocRef = doc(colRef);
@@ -181,7 +181,7 @@ export async function updateOrder(
     payload.revision = (oldData.revision || 0) + 1;
     const oldIsJpy = oldData.tipeNominal === "JPY";
     const canonicalOld = storedOrderTotals(oldData);
-    const oldMonthKey = String(oldData.tanggal || "").substring(0, 7) || new Date().toISOString().substring(0, 7);
+    const oldMonthKey = String(oldData.tanggal || "").substring(0, 7) || monthKeyOf(new Date());
     const oldIdPelanggan = String(oldData.idPelanggan || "");
     const oldMonth = await transaction.get(doc(db, "orders_monthly_summaries", oldMonthKey));
     const oldCustomer = oldIdPelanggan ? await transaction.get(doc(db, "customer", oldIdPelanggan)) : null;
@@ -192,7 +192,7 @@ export async function updateOrder(
     const newIsJpy = payload.tipeNominal === "JPY";
     const newRev = Number(payload.totalPembayaran || 0);
     const newProf = Number(payload.totalKeuntungan || 0);
-    const newMonthKey = String(payload.tanggal || "").substring(0, 7) || new Date().toISOString().substring(0, 7);
+    const newMonthKey = String(payload.tanggal || "").substring(0, 7) || monthKeyOf(new Date());
     const newIdPelanggan = String(payload.idPelanggan || "");
     
     // 1. Update dokumen pesanan utama
@@ -287,7 +287,7 @@ export async function deleteOrder(id: string) {
     const data = snap.data();
     const isJpy = data.tipeNominal === "JPY";
     const canonical = storedOrderTotals(data);
-    const monthKey = String(data.tanggal || "").substring(0, 7) || new Date().toISOString().substring(0, 7);
+    const monthKey = String(data.tanggal || "").substring(0, 7) || monthKeyOf(new Date());
     const idPelanggan = String(data.idPelanggan || "");
     const month = await transaction.get(doc(db, "orders_monthly_summaries", monthKey));
     const customer = idPelanggan ? await transaction.get(doc(db, "customer", idPelanggan)) : null;
@@ -537,7 +537,7 @@ export function fromExtended(ui: ExtendedOrder): Partial<OrderDoc> {
     kategori: ui.kategori,
     pengiriman: ui.pengiriman,
     jumlahKg: ui.jumlahKg,
-    kgCeil: ui.kgCeil ?? (Math.ceil(Number(ui.jumlahKg ?? 0) * 2) / 2),
+    kgCeil: ui.kgCeil ?? ceilKg(ui.jumlahKg),
     hargaJastip: ui.hargaJastip,
     hargaJastipMarkup: ui.hargaJastipMarkup,
     hargaOngkir: ui.hargaOngkir,

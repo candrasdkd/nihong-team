@@ -99,3 +99,14 @@ test("form booking, pindah booking, dan halaman jadwal terhubung", async () => {
   assert.match(orders, /ui\.idJadwal !== undefined/, "edit pesanan tidak boleh menghapus jadwal asal");
   assert.match(detail, /!isRotated && schedule\.id !== "__unscheduled__"/, "ringkasan keuangan tidak tampil untuk booking tanpa jadwal");
 });
+
+test("booking Pending di jadwal Closed tetap tampil di daftar", async () => {
+  const hook = await readFile(new URL("../src/hooks/usePreOrders.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(hook, /sch\.status === "Closed"\) return/);
+});
+
+test("form jadwal menolak last drop setelah keberangkatan dan slot kosong", async () => {
+  const form = await readFile(new URL("../src/components/Schedule/ScheduleFormModal.tsx", import.meta.url), "utf8");
+  assert.match(form, /if \(tanggalLastDrop > tanggalBerangkat\)/);
+  assert.match(form, /slotKg === null \|\| slotKg <= 0/);
+});

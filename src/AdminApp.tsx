@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense } from "react";
-import { RouterProvider, createBrowserRouter, Outlet, useNavigate, useLocation } from "react-router-dom";
+import { RouterProvider, createBrowserRouter, Navigate, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAdminOutlet, type AdminOutletContext } from "./hooks/useAdminOutlet";
 import { motion, AnimatePresence } from "framer-motion";
 import { useReducedMotion } from "./hooks/useReducedMotion";
@@ -22,7 +22,6 @@ const JastipersPage = React.lazy(() => import("./pages/JastipersPage").then(m =>
 const SchedulesPage = React.lazy(() => import("./pages/SchedulesPage").then(m => ({ default: m.SchedulesPage })));
 const PreOrdersPage = React.lazy(() => import("./pages/PreOrdersPage").then(m => ({ default: m.PreOrdersPage })));
 const ShoppingNotesPage = React.lazy(() => import("./pages/ShoppingNotesPage").then(m => ({ default: m.ShoppingNotesPage })));
-const InboxPage = React.lazy(() => import("./pages/InboxPage").then(m => ({ default: m.InboxPage })));
 const ShippingCalculatorPage = React.lazy(() => import("./pages/ShippingCalculatorPage").then(m => ({ default: m.ShippingCalculatorPage })));
 const WhatsAppTemplatesPage = React.lazy(() => import("./pages/WhatsAppTemplatesPage").then(m => ({ default: m.WhatsAppTemplatesPage })));
 
@@ -53,11 +52,9 @@ import logo from "./assets/nihong.png";
 // Route wrapper components
 function DashboardRoute() {
   const navigate = useNavigate();
-  const { customers, customersLoading, showToast } = useAdminOutlet();
+  const { showToast } = useAdminOutlet();
   return (
     <DashboardPage
-      customerCount={customers.length}
-      customersLoading={customersLoading}
       onToast={showToast}
       onSeeAllOrders={() => navigate("/orders")}
       setActiveFeature={(feature) => navigate(`/${feature}`)}
@@ -125,10 +122,6 @@ function PreOrdersRoute() {
   );
 }
 
-function InboxRoute() {
-  return <InboxPage />;
-}
-
 // Layout Shell for Authenticated Users
 function AppShell() {
   const location = useLocation();
@@ -161,7 +154,7 @@ function AppShell() {
     checkAndProcessExpiredSchedules()
       .then((res) => {
         if (res && res.closed > 0) {
-          console.log(`[Auto-Close] Berhasil menutup ${res.closed} jadwal kadaluarsa dan memindahkan ${res.converted} pre-order ke pesanan.`);
+          console.log(`[Auto-Close] Berhasil menutup ${res.closed} jadwal kadaluarsa dan memindahkan ${res.converted} booking ke pesanan.`);
         }
         if (res && res.failed > 0) {
           console.warn(`[Auto-Close] ${res.failed} booking gagal dipindah; akan dicoba lagi saat aplikasi dibuka berikutnya.`);
@@ -172,9 +165,7 @@ function AppShell() {
       });
   }, [user]);
 
-
-
-  // 🔊 Realtime customers
+  // Daftar pelanggan realtime hanya untuk form di halaman Pesanan.
   useEffect(() => {
     if (!user || currentTab !== "orders") return;
     const unsub = listenCustomers((rows) => {
@@ -340,10 +331,11 @@ const router = createBrowserRouter([
       { path: "schedules", element: <SchedulesRoute /> },
       { path: "preorders", element: <PreOrdersRoute /> },
       { path: "shopping-notes", element: <ShoppingNotesPage /> },
-      { path: "inbox", element: <InboxRoute /> },
       { path: "whatsapp-templates", element: <WhatsAppTemplatesPage /> },
       { path: "shipping-calculator", element: <ShippingCalculatorPage /> },
       { path: "menu", element: <MenuRoute /> },
+      // Alamat yang sudah tidak ada (mis. bookmark /inbox lama) kembali ke dashboard.
+      { path: "*", element: <Navigate to="/" replace /> },
     ],
   },
 ]);

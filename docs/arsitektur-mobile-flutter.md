@@ -21,10 +21,9 @@ Web adalah SPA React 18 + TypeScript + Vite, juga dipasang sebagai PWA. Data uta
 - Pre-order/booking (`pre_orders`), item belanja, status `Pending`/`Selesai`, konversi menjadi pesanan.
 - Jadwal keberangkatan (`departure_schedules`) dan kapasitas bagasi.
 - Pelanggan (`customer`), jastiper, kas (`ledger`) dan audit.
-- Inbox NihongStore dari Firebase project kedua `nihongstore-6210b`, koleksi `nihongstore_orders`.
 - Portal publik untuk produk booking, alamat pengiriman, pratinjau jadwal, dan laporan kas.
 
-Web melakukan autentikasi ke Firebase utama lalu mencoba autentikasi dengan kredensial yang sama ke Firebase NihongStore. Akun kedua harus terdaftar pada `admins/{uid}`. Jika login kedua gagal, implementasi web saat ini membatalkan login utama. Arsitektur mobile harus mempertahankan perilaku ini sampai kebijakan akses NihongStore diputuskan ulang.
+Web memakai satu Firebase project untuk autentikasi dan data. Akses data ditentukan oleh daftar `admins/{uid}`.
 
 ## 3. Arsitektur aplikasi
 
@@ -52,7 +51,6 @@ flowchart TD
   UC --> Repo
   Repo --> DS
   DS --> Main[Firebase utama: Auth + Firestore]
-  DS --> Store[Firebase NihongStore: Auth + Firestore]
 
   R -->|URL publik tanpa login| Public[Public-link feature]
   Public --> VM
@@ -84,7 +82,7 @@ nihong-mobile/                         # root repository Flutter terpisah
     │   ├── bootstrap.dart            # Firebase, ProviderScope, konfigurasi awal
     │   └── router.dart
     ├── core/
-    │   ├── firebase/                 # main app + FirebaseApp NihongStore
+    │   ├── firebase/                 # inisialisasi Firebase
     │   ├── config/                   # flavor dev/prod
     │   ├── design_system/            # warna, typography, komponen bersama
     │   ├── errors/
@@ -118,14 +116,13 @@ Gunakan shell dengan stack terpisah per tab. Pada ponsel, tampilkan empat tab ut
 
 | Area | Route Flutter (usulan) | Fitur utama |
 |---|---|---|
-| Login | `/login` | Email/password, status login utama dan NihongStore |
+| Login | `/login` | Email/password |
 | Beranda | `/` | Ringkasan order, pembayaran, jadwal aktif, aksi cepat |
 | Pesanan | `/orders`, `/orders/:id` | Cari/filter, detail, pembayaran bertahap, invoice |
 | Booking | `/preorders`, `/preorders/:id` | Pending/Selesai, item, checklist jastiper, konversi |
 | Jadwal | `/schedules`, `/schedules/:id` | Rute, tanggal, jastiper, kapasitas dan booking terkait |
 | Pelanggan | `/customers`, `/customers/:id` | Profil, telepon, alamat Indonesia/Jepang |
 | Kas | `/cash` | Masuk/keluar, filter, saldo, audit, modal belanja |
-| NihongStore | `/inbox` | Inbox, cek stok, assign ke jadwal/booking |
 | Jastiper & alat | `/jastipers`, `/whatsapp-templates` | Direktori, draft pesan |
 
 ### Deep link publik
@@ -157,7 +154,6 @@ Versi pertama mobile sebaiknya membaca/menulis kontrak Firestore yang ada, bukan
 | `ledger_reports/{token}` | Snapshot publik terbatas, waktu kedaluwarsa, status revoke |
 | `booking_product_links/{token}` | Pemetaan token ke booking dan customer |
 | `delivery_address_links/{token}` | Pemetaan token sekali pakai ke booking, customer, rute dan negara |
-| Project NihongStore: `nihongstore_orders/{id}` | Inbox toko dan timeline; hanya diakses lewat Firebase app kedua |
 
 Field waktu Firestore saat ini tidak sepenuhnya seragam (misalnya server timestamp, epoch milliseconds, dan string tanggal). Jangan parse semua nilai sebagai satu tipe tanpa mapper. Untuk tanggal kalender `YYYY-MM-DD`, pecah tahun/bulan/hari menjadi komponen lokal; jangan langsung memakai parser UTC yang dapat menggeser hari. Tampilan tanggal pelanggan memakai nama bulan penuh Bahasa Indonesia. Nilai uang tetap berupa bilangan dan mata uang IDR/JPY tidak dicampur dalam satu invoice.
 
@@ -165,7 +161,7 @@ Field waktu Firestore saat ini tidak sepenuhnya seragam (misalnya server timesta
 
 1. **Buat/ubah pre-order**: booking menyumbang `totalKg` terhadap kapasitas jadwal. Status `Selesai` tetap memakai kapasitas sampai booking dihapus; perubahan jadwal/berat mengubah kontribusi kapasitas.
 2. **Checklist barang**: perubahan `checked` adalah tindakan operasional admin/jastiper. Konversi booking ke pesanan menandai item sudah dibeli dan mempertahankan kontribusi berat pada jadwal.
-3. **Konversi booking → order**: jalankan validasi dan write order, status booking, summary bulanan, dan agregat pelanggan sesuai transaksi yang ada. Sinkronisasi timeline NihongStore saat ini merupakan langkah lintas Firebase terpisah dan best-effort; tampilkan status sinkronisasi/error dengan jelas.
+3. **Konversi booking → order**: jalankan validasi dan write order, status booking, summary bulanan, dan agregat pelanggan sesuai transaksi yang ada.
 4. **Pembayaran order**: pertahankan revision/concurrency check, kalkulasi total/markup, DP dan pelunasan. Ringkasan pembayaran yang sama harus dipakai di detail, invoice, dan dashboard.
 5. **Kas**: hanya payload transaksi yang diizinkan; perubahan harus menulis audit dan mengubah summary secara konsisten. Void/restore tidak menghapus sejarah.
 6. **Produk publik**: token 48 karakter lowercase hex dari 24 byte acak; simpan mapping pada `booking_product_links`. Simpan memakai transaction dan `productRevision`; hanya field produk yang boleh diubah pelanggan. Item `checked: true` terkunci. Booking selain `Pending` read-only.
@@ -181,7 +177,7 @@ Implementasi web `addPreOrder` saat ini menulis `pre_orders`, lalu memperbarui b
 - Lindungi seluruh layar operasional dengan Firebase Auth state. Otorisasi final harus ditegakkan oleh Firestore Security Rules/backend, bukan hanya visibilitas tombol atau validasi Dart.
 - Aturan publik wajib sama ketatnya dengan AGENTS.md: token acak 48 karakter lowercase hex tervalidasi `/^[a-f0-9]{48}$/`, mapping terpisah, strict field whitelist, barang checked immutable, revision + Firestore transaction, mode read-only ketika status booking bukan `Pending`, dan hanya listen dokumen yang lolos verifikasi token.
 - Jangan pernah membuka stream global `pre_orders` atau `customer` dari layar publik. Mulai dari dokumen mapping token yang valid, lalu baca/listen hanya booking terkait.
-- App login utama dan NihongStore memakai dua `FirebaseApp`/`FirebaseAuth` terpisah. Simpan konfigurasi Firebase per environment lewat FlutterFire; jangan menaruh password atau credential admin di aplikasi.
+- Simpan konfigurasi Firebase per environment lewat FlutterFire; jangan menaruh password atau credential admin di aplikasi.
 - Di repo terdapat `firestore/firestore.rules` (aturan lengkap, termasuk laporan kas publik) dan aktivasi fitur dikendalikan konfigurasi web. Sebelum mengaktifkan route kas publik dari Flutter, verifikasi rules yang benar sudah dipasang pada project dan pertahankan default nonaktif sampai siap.
 - Firestore native menyediakan cache offline; tandai data dari cache/stale pada layar operasional. Transaction Firestore tidak dapat diselesaikan saat perangkat offline, jadi aksi konversi, penyimpanan produk publik, alamat satu-kali, dan perubahan kas harus memerlukan koneksi dan menampilkan retry yang jelas. Jangan anggap write yang tertunda sebagai keberhasilan final.
 - FCM web saat ini menyimpan token pada `fcm_tokens/{uid}` dengan platform `web`. Push native perlu token per instalasi/platform dan lifecycle refresh/unregister; jangan menimpa token web dengan token ponsel pada dokumen yang sama. Pertimbangkan subkoleksi `fcm_tokens/{uid}/devices/{installationId}` setelah kontrak pengiriman server disiapkan.
@@ -214,7 +210,7 @@ Mulai dengan dependensi berikut; pilih versi yang kompatibel saat pembuatan proj
 | Push native (tahap lanjutan) | `firebase_messaging` |
 | Invoice PDF/print (tahap lanjutan) | `pdf`, `printing` |
 
-FlutterFire CLI menghasilkan konfigurasi platform (`firebase_options.dart`). Firebase NihongStore perlu opsi terpisah untuk project kedua dan instance bernama, misalnya `nihongStoreApp`, lalu repository menggunakan Auth/Firestore dari instance itu.
+FlutterFire CLI menghasilkan konfigurasi platform (`firebase_options.dart`).
 
 ## 10. Langkah pengerjaan bertahap
 
@@ -224,10 +220,9 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 1. Pilih target awal: Android saja untuk prototipe, atau Android + iOS untuk rilis pertama.
 2. Tentukan nama aplikasi, Android application ID, dan iOS bundle ID.
-3. Pastikan Firebase project utama, Firebase NihongStore, akun admin, dan akses Firebase Console tersedia.
+3. Pastikan Firebase project, akun admin, dan akses Firebase Console tersedia.
 4. Pastikan `firestore/firestore.rules` sudah terpasang di project produksi dan akun admin mobile terdaftar di `admins/<UID>`.
-5. Putuskan apakah seluruh pengguna mobile wajib lolos login NihongStore seperti web sekarang.
-6. Sepakati cara menyelaraskan operasi kapasitas booking di web dan mobile agar tidak terjadi update parsial.
+5. Sepakati cara menyelaraskan operasi kapasitas booking di web dan mobile agar tidak terjadi update parsial.
 
 **Checkpoint:** keputusan dan akses di atas tercatat; belum ada perubahan database produksi.
 
@@ -284,17 +279,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 **Checkpoint:** login, restart aplikasi dengan sesi tersimpan, logout, dan route guard berfungsi di emulator.
 
-### Langkah 6 — login Firebase NihongStore
-
-1. Daftarkan konfigurasi Firebase project NihongStore secara terpisah.
-2. Inisialisasi Firebase app bernama (contoh `nihongStoreApp`) dan ambil instance Auth/Firestore spesifik dari app tersebut.
-3. Login dengan kredensial yang sama, lalu validasi dokumen `admins/{uid}` pada project NihongStore.
-4. Buat state koneksi NihongStore terpisah supaya error store tidak tercampur dengan status sesi Firebase utama.
-5. Pertahankan logout kedua sesi; cocokkan perilaku gagal-login terhadap keputusan pada Langkah 0.
-
-**Checkpoint:** app bisa membedakan main session dan store session serta menampilkan error akses store yang bisa ditindaklanjuti.
-
-### Langkah 7 — buat satu fitur tipis: daftar pelanggan
+### Langkah 6 — buat satu fitur tipis: daftar pelanggan
 
 1. Buat `CustomerDataSource`, `CustomerRepository`, `CustomersViewModel`, lalu `CustomersScreen`.
 2. Mulai dari daftar real-time dan detail profil saja.
@@ -303,7 +288,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 **Checkpoint:** perubahan dari web muncul di mobile dan perubahan mobile muncul di web; tidak ada field pelanggan tak terkait yang tertimpa.
 
-### Langkah 8 — jadwal dan kapasitas
+### Langkah 7 — jadwal dan kapasitas
 
 1. Tampilkan daftar jadwal, status Open/Closed, tanggal berangkat, last drop, kapasitas total/terpakai/sisa.
 2. Tambahkan detail jadwal dan daftar pre-order berdasarkan `idJadwal`.
@@ -312,7 +297,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 **Checkpoint:** angka kapasitas di mobile sama dengan web pada jadwal yang sama.
 
-### Langkah 9 — booking/pre-order
+### Langkah 8 — booking/pre-order
 
 1. Tampilkan Pending/Selesai, cari booking, dan buka detail items.
 2. Tambahkan create/edit booking dan checklist barang admin.
@@ -322,7 +307,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 **Checkpoint:** pengulangan request tidak membuat booking/order ganda; berat jadwal tetap benar dan barang yang selesai dibeli tetap checked.
 
-### Langkah 10 — pesanan dan pembayaran
+### Langkah 9 — pesanan dan pembayaran
 
 1. Tampilkan daftar order dengan filter status, tanggal, dan pelanggan.
 2. Buat detail pesanan dengan total, mata uang, pembayaran DP, pelunasan, dan sisa tagihan.
@@ -331,7 +316,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 **Checkpoint:** uji IDR dan JPY terpisah; DP, pelunasan, edit bersamaan, dan invoice menghasilkan nilai yang sama di web dan mobile.
 
-### Langkah 11 — kas/ledger
+### Langkah 10 — kas/ledger
 
 1. Pastikan rules produksi dan izin user sudah diaudit.
 2. Implementasikan baca ledger dengan pagination/filter dan summary.
@@ -340,7 +325,7 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 **Checkpoint:** audit menyimpan before/after dan actor; saldo tidak berubah ganda saat retry; transaksi yang di-void tidak masuk saldo aktif.
 
-### Langkah 12 — portal publik dan deep links
+### Langkah 11 — portal publik dan deep links
 
 1. Daftarkan domain produksi untuk Android App Links dan iOS Universal Links, dengan web sebagai fallback.
 2. Implementasikan route pembaca query lama: `products`, `delivery`, `share`, dan `share_ledger`.
@@ -351,16 +336,14 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 
 **Checkpoint:** kasus token invalid, expired, revoked, reused, offline, dan concurrent edit menampilkan state aman; link lama tetap membuka web fallback.
 
-### Langkah 13 — NihongStore inbox dan fitur pelengkap
+### Langkah 12 — fitur pelengkap
 
-1. Bangun inbox dari secondary Firestore setelah sesi store aktif.
-2. Tambahkan cek stok/ubah status, assign ke jadwal, dan timeline.
-3. Tambahkan WhatsApp/Threads melalui deep link yang sudah dinormalisasi.
-4. Setelah alur dasar stabil, tambahkan FCM per instalasi, PDF/print, dan export yang paling dibutuhkan tim.
+1. Tambahkan WhatsApp/Threads melalui deep link yang sudah dinormalisasi.
+2. Setelah alur dasar stabil, tambahkan FCM per instalasi, PDF/print, dan export yang paling dibutuhkan tim.
 
-**Checkpoint:** feature store gagal tertutup saat sesi secondary tidak valid; notifikasi satu instalasi tidak menimpa token perangkat lain.
+**Checkpoint:** notifikasi satu instalasi tidak menimpa token perangkat lain.
 
-### Langkah 14 — rilis bertahap
+### Langkah 13 — rilis bertahap
 
 1. Jalankan unit test untuk mapper, kalkulasi, parser tanggal, dan aturan whitelist.
 2. Jalankan integration test dengan Firebase Emulator untuk auth, transaction, rules, token publik, dan write lintas koleksi.
@@ -377,7 +360,6 @@ Gunakan sumber ini saat implementasi untuk menjaga parity:
 - Entry point, route guard, navigasi dan query share: `src/App.tsx`.
 - Model TypeScript: `src/types.ts`.
 - Auth utama: `src/services/authFirebase.ts`, `src/context/authContext.tsx`.
-- Auth/data NihongStore: `src/services/nihongStoreFirebase.ts`.
 - Orders: `src/services/ordersFirebase.ts` dan `src/utils/payment.ts`.
 - Pre-order, konversi dan auto-close: `src/services/preOrdersFirebase.ts`.
 - Kapasitas/jadwal: `src/services/schedulesFirebase.ts`.

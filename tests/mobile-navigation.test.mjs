@@ -9,7 +9,7 @@ test("menu oranye hanya berisi halaman, tanpa bagian Buat Baru", async () => {
   const bar = await read("src/components/layout/BottomTabBar.tsx");
   assert.doesNotMatch(bar, /Buat Baru|onAddOrder|onAddBooking|onAddSchedule|onAddTransaction/);
   assert.match(bar, /bg-brand-orange/);
-  for (const page of ["inbox", "shopping-notes", "schedules", "customers", "jastipers", "whatsapp-templates", "pricing-settings"]) {
+  for (const page of ["shopping-notes", "schedules", "customers", "jastipers", "whatsapp-templates", "pricing-settings"]) {
     assert.match(bar, new RegExp(`id: "${page}"`), page);
   }
 });

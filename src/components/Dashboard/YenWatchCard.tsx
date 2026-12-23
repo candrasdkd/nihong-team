@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { RefreshCw, TrendingDown, AlertCircle, Clock3 } from "lucide-react";
 import { useExchangeRate } from "../../hooks/useExchangeRate";
-import { YEN_CHEAP_THRESHOLD, evaluateYenRate, yenAlertDayKey } from "../../utils/yenWatch";
+import { YEN_CHEAP_THRESHOLD, evaluateYenRate } from "../../utils/yenWatch";
+import { formatLongDateId, todayStr } from "../../utils/date";
 import { notificationService } from "../../services/notificationService";
 import { FlagJP } from "../ui/Flags";
 
@@ -12,7 +13,7 @@ const SCALE_MIN = YEN_CHEAP_THRESHOLD - 8;
 const SCALE_MAX = YEN_CHEAP_THRESHOLD + 8;
 
 function formatRateTime(date: Date) {
-  const day = date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const day = formatLongDateId(date);
   const time = date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
   return `${day}, ${time}`;
 }
@@ -36,7 +37,8 @@ export function YenWatchCard() {
   // Notifikasi lokal sekali per hari saat yen murah (hanya jika izin notifikasi sudah diberikan).
   useEffect(() => {
     if (!status?.isCheap || rate === null) return;
-    const today = yenAlertDayKey(new Date());
+    // Notifikasi "yen murah" hanya dikirim sekali per hari.
+    const today = todayStr();
     if (localStorage.getItem(ALERT_KEY) === today) return;
     localStorage.setItem(ALERT_KEY, today);
     void notificationService.showLocalNotification("Yen lagi murah 🇯🇵", {

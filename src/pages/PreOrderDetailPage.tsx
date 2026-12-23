@@ -24,6 +24,7 @@ import { ConvertPreOrderModal } from "../components/PreOrder/ConvertPreOrderModa
 import { ScheduleOrdersSummary } from "../components/Schedule/ScheduleOrdersSummary";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { usePreOrderDetail } from "../hooks/usePreOrderDetail";
+import type { PreOrderFormValues } from "../services/preOrdersFirebase";
 import { capacityBalanceLabel } from "../utils/bookingWarnings";
 import { useBookingDeliveryAddress } from "../hooks/useBookingDeliveryAddress";
 import { useRotatedKeyboard } from "../hooks/useRotatedKeyboard";
@@ -51,7 +52,6 @@ interface Props {
   schedule: DepartureSchedule;
   schedules: DepartureSchedule[];
   customers: Customer[];
-  preOrders: PreOrder[];
   onBack: () => void;
   onOpenCreateForm: () => void;
   showForm: boolean;
@@ -60,7 +60,7 @@ interface Props {
   setEditing: (v: PreOrder | null) => void;
   convertTarget: PreOrder | null;
   setConvertTarget: (v: PreOrder | null) => void;
-  handleSubmit: (data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">) => Promise<void>;
+  handleSubmit: (data: PreOrderFormValues) => Promise<void>;
   showToast?: (message: string, type: "success" | "error" | "info" | "warning") => void;
   isRotated?: boolean;
   onToggleRotate?: (v: boolean) => void;
@@ -70,7 +70,6 @@ export function PreOrderDetailPage({
   schedule,
   schedules,
   customers,
-  preOrders: allPreOrders,
   onBack,
   onOpenCreateForm,
   showForm,
@@ -676,7 +675,6 @@ export function PreOrderDetailPage({
               initial={editing}
               schedules={schedules}
               customers={customers}
-              preOrders={allPreOrders}
               defaultScheduleId={schedule.id}
               onClose={() => { setShowForm(false); setEditing(null); setFocusedInput(null); }}
               onSubmit={handleSubmit}

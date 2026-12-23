@@ -10,7 +10,6 @@ import {
   Save,
 } from "lucide-react";
 import {
-  Customer,
   DeliveryCountry,
   IndonesiaDeliveryAddress,
   JapanDeliveryAddress,
@@ -59,13 +58,13 @@ function ReadOnlyField({
 }
 
 function CompletedView({
-  customer,
+  customerName,
   country,
   route,
   indonesiaAddress,
   japanAddress,
 }: {
-  customer: Customer | null;
+  customerName: string;
   country: DeliveryCountry;
   route: string;
   indonesiaAddress: IndonesiaDeliveryAddress;
@@ -96,7 +95,7 @@ function CompletedView({
               Data yang dikirim
             </p>
             <p className="mt-1 text-sm font-semibold text-slate-500">
-              {customer?.nama ? `${customer.nama} · ` : ""}{route || destinationLabel}
+              {customerName ? `${customerName} · ` : ""}{route || destinationLabel}
             </p>
           </div>
 
@@ -136,7 +135,7 @@ function CompletedView({
 
 export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }) {
   const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [customerName, setCustomerName] = useState("");
   const [country, setCountry] = useState<DeliveryCountry>("indonesia");
   const [route, setRoute] = useState("");
   const [indonesiaAddress, setIndonesiaAddress] = useState<IndonesiaDeliveryAddress>(
@@ -161,22 +160,21 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
           return;
         }
 
-        setCustomer(result.customer);
+        setCustomerName(result.customerName);
         setCountry(result.link.country);
         setRoute(result.link.route);
-        if (result.status === "used" && result.link.submittedAddress) {
-          if (result.link.country === "japan") {
-            setJapanAddress(cleanJapanDeliveryAddress(
-              result.link.submittedAddress as JapanDeliveryAddress,
-            ));
-          } else {
-            setIndonesiaAddress(cleanIndonesiaDeliveryAddress(
-              result.link.submittedAddress as IndonesiaDeliveryAddress,
-            ));
-          }
+        // Setelah dikirim tampilkan kiriman pelanggan; sebelum itu alamat yang sudah tersimpan.
+        const address = result.status === "used" ? result.link.submittedAddress : result.link.savedAddress;
+        if (result.link.country === "japan") {
+          setJapanAddress(getJapanDeliveryAddress({
+            nama: result.customerName,
+            alamatPengirimanJepang: address as JapanDeliveryAddress | undefined,
+          }));
         } else {
-          setIndonesiaAddress(getIndonesiaDeliveryAddress(result.customer));
-          setJapanAddress(getJapanDeliveryAddress(result.customer));
+          setIndonesiaAddress(getIndonesiaDeliveryAddress({
+            nama: result.customerName,
+            alamatPengirimanIndonesia: address as IndonesiaDeliveryAddress | undefined,
+          }));
         }
         setLoadState(result.status === "used" ? "used" : "ready");
       })
@@ -248,7 +246,7 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
   if (loadState === "used") {
     return (
       <CompletedView
-        customer={customer}
+        customerName={customerName}
         country={country}
         route={route}
         indonesiaAddress={indonesiaAddress}
@@ -257,7 +255,7 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
     );
   }
 
-  if (loadState !== "ready" || !customer) {
+  if (loadState !== "ready") {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-5 text-center shadow-xl shadow-slate-200/60">
@@ -308,7 +306,7 @@ export function SharedDeliveryAddressPage({ shareToken }: { shareToken: string }
           <div className="flex items-start gap-2 text-xs leading-relaxed text-brand-navyDark">
             <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              Halo <strong>{customer.nama}</strong>. Periksa kembali sebelum menyimpan karena form hanya dapat dikirim satu kali.
+              Halo{customerName && <> <strong>{customerName}</strong></>}. Periksa kembali sebelum menyimpan karena form hanya dapat dikirim satu kali.
             </p>
           </div>
         </div>

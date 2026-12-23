@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { formatIDR } from "../../utils/format";
-import { localDateInput } from "../../utils/ledger";
+import { todayStr } from "../../utils/date";
 import { formatLongDateId } from "../../utils/date";
 import {
   TrendingUp,
@@ -22,7 +22,7 @@ function toInputDate(d: Date) {
   return iso.slice(0, 10);
 }
 export function formatGroupDate(dateStr: string) {
-  const today = localDateInput();
+  const today = todayStr();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const yesterdayStr = toInputDate(yesterday);

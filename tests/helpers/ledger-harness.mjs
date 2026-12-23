@@ -88,7 +88,7 @@ export function ledgerHarness({ publicReportsEnabled = true, authenticated = tru
         if (c.count) docs = docs.slice(0, c.count);
       }
       if (afterQuery) { const callback = afterQuery; afterQuery = undefined; await callback(ref); }
-      return { docs, size: docs.length, empty: !docs.length, forEach: callback => docs.forEach(callback) };
+      return { docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false }, forEach: callback => docs.forEach(callback) };
     },
     setDoc: async (ref, value, options) => write(ref.path, value, options?.merge),
     updateDoc: async (ref, value) => write(ref.path, value, true),

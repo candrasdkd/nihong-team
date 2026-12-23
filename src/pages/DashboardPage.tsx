@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/authContext";
 import { useSettings } from "../context/settingsContext";
 import { motion } from "framer-motion";
@@ -7,6 +7,7 @@ import { formatCurrency, formatIDR } from "../utils/format";
 import { compute } from "../utils/orderPricing";
 import { dashboardMoney, dashboardRangeLabel, summarizeActiveOrders, summarizeDashboard } from "../utils/dashboard";
 import { useDashboardData } from "../hooks/useDashboardData";
+import { getCustomerCount } from "../services/customersFirebase";
 import { FlagID, FlagJP } from "../components/ui/Flags";
 import {
   ResponsiveContainer,
@@ -166,7 +167,8 @@ function DashboardView({
   unitPrice: number;
   userName: string;
   /** Jumlah pelanggan dari daftar yang sudah dimuat kerangka aplikasi admin. */
-  customerCount: number;
+  /** null jika jumlah pelanggan gagal dimuat. */
+  customerCount: number | null;
   customersLoading: boolean;
   onToast: (message: string, type?: "success" | "error") => void;
   onSeeAllOrders: () => void;
@@ -242,8 +244,8 @@ function DashboardView({
     },
     {
       label: "Total Pelanggan",
-      value: customersLoading ? "—" : customerCount,
-      sub: customersLoading ? "Memuat pelanggan..." : reportReady ? `${kpi.totalOrders} total transaksi · periode terpilih` : reportPlaceholder,
+      value: customerCount ?? "—",
+      sub: customersLoading ? "Memuat pelanggan..." : customerCount === null ? "Jumlah pelanggan gagal dimuat" : reportReady ? `${kpi.totalOrders} total transaksi · periode terpilih` : reportPlaceholder,
       icon: Users,
       tone: "navy" as const,
       badge: "Database",
@@ -534,10 +536,8 @@ function DashboardView({
 }
 
 export function DashboardPage({
-  customerCount, customersLoading, onToast, onSeeAllOrders, setActiveFeature, onRecalculateStats,
+  onToast, onSeeAllOrders, setActiveFeature, onRecalculateStats,
 }: {
-  customerCount: number;
-  customersLoading: boolean;
   onToast: (message: string, type?: "success" | "error") => void;
   onSeeAllOrders: () => void;
   setActiveFeature: (v: string) => void;
@@ -545,6 +545,17 @@ export function DashboardPage({
 }) {
   const { user } = useAuth();
   const { unitPrice } = useSettings();
+  const [customerCount, setCustomerCount] = useState<number | null>(null);
+  const [customersLoading, setCustomersLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getCustomerCount()
+      .then((count) => { if (active) setCustomerCount(count); })
+      .catch((err: unknown) => console.error("Gagal memuat jumlah pelanggan:", err))
+      .finally(() => { if (active) setCustomersLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   return (
     <div className="min-h-screen bg-surface-base font-sans text-slate-800">

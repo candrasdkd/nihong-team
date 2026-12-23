@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { ADMIN_PHONE } from "../src/utils/constants.ts";
-import { normalizeWhatsAppPhone } from "../src/utils/whatsapp.ts";
+import { ledgerHarness } from "./helpers/ledger-harness.mjs";
+
+const { normalizeWhatsAppPhone } = ledgerHarness().load("src/utils/whatsapp.ts");
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 

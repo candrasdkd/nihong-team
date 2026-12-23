@@ -1,11 +1,8 @@
-export function normalizeWhatsAppPhone(value?: string) {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
+import { internationalPhoneDigits } from "./phone";
 
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("00")) digits = digits.slice(2);
-  if (digits.startsWith("0")) digits = `62${digits.slice(1)}`;
-  return digits;
+/** Nomor untuk wa.me: angka saja dengan kode negara, tanpa "+". */
+export function normalizeWhatsAppPhone(value?: string) {
+  return internationalPhoneDigits(value);
 }
 
 /** Buka chat WhatsApp (wa.me) dengan pesan opsional. */

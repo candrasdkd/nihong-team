@@ -4,7 +4,7 @@ import { listenPreOrdersBySchedule, updatePreOrder, deletePreOrder } from "../se
 import { setScheduleUsedWeight } from "../services/schedulesFirebase";
 import { capacityOverflowKg } from "../utils/bookingWarnings";
 import { UNSCHEDULED_SCHEDULE_ID } from "./usePreOrders";
-import { formatDate, formatIDR } from "../utils/format";
+import { formatDate, formatIDR, parseDecimal } from "../utils/format";
 import { errorMessage } from "../utils/errors";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -30,6 +30,8 @@ export function usePreOrderDetail(
 ) {
   const [pos, setPOs] = useState<PreOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  /** True setelah server memastikan daftar booking lengkap (bukan dari cache perangkat). */
+  const [syncedWithServer, setSyncedWithServer] = useState(false);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const [savingCell, setSavingCell] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -48,9 +50,11 @@ export function usePreOrderDetail(
   // mendengarkan seluruh koleksi pre_orders untuk mencari booking yatim.
   useEffect(() => {
     setLoading(true);
+    setSyncedWithServer(false);
     const scheduleId = schedule.id === UNSCHEDULED_SCHEDULE_ID ? "" : schedule.id;
-    const unsub = listenPreOrdersBySchedule(scheduleId, (rows) => {
+    const unsub = listenPreOrdersBySchedule(scheduleId, (rows, fromCache) => {
       setPOs(rows);
+      setSyncedWithServer(!fromCache);
       setLoading(false);
     });
     return () => unsub();
@@ -70,8 +74,13 @@ export function usePreOrderDetail(
 
       let newVal: string | number = rawVal;
       if (field === "totalKg") {
-        newVal = parseFloat(String(rawVal).replace(",", ".")) || 0;
-        if (newVal === po.totalKg) return;
+        const kg = parseDecimal(rawVal);
+        if (kg === null || kg < 0) {
+          toast("Berat tidak diubah. Isi angka 0 atau lebih.", "error");
+          return;
+        }
+        if (kg === Number(po.totalKg || 0)) return;
+        newVal = kg;
       } else {
         if (rawVal === (po[field] ?? "")) return;
       }
@@ -131,13 +140,15 @@ export function usePreOrderDetail(
     setConfirmModal({
       isOpen: true,
       title: "Hapus Booking",
-      message: `Yakin ingin menghapus pre order "${po.namaPelanggan}"? Berat ${po.totalKg} Kg akan dikembalikan ke jadwal.`,
+      message: `Yakin ingin menghapus booking "${po.namaPelanggan}"?`
+        + (po.idJadwal ? ` Berat ${po.totalKg || 0} Kg akan dikembalikan ke jadwal.` : "")
+        + (po.status === "Selesai" ? " Pesanan yang sudah dibuat dari booking ini tidak ikut terhapus." : ""),
       onConfirm: async () => {
         try {
           await deletePreOrder(po.id);
           toast("Booking berhasil dihapus");
         } catch {
-          toast("Gagal menghapus pre order", "error");
+          toast("Gagal menghapus booking", "error");
         }
       },
     });
@@ -251,6 +262,8 @@ export function usePreOrderDetail(
     if (
       loading
       || schedule.id === "__unscheduled__"
+      // Cache bisa hanya berisi sebagian booking; jangan menimpa berat jadwal dari situ.
+      || !syncedWithServer
       || reconciledScheduleIdRef.current === schedule.id
     ) {
       return;
@@ -263,7 +276,7 @@ export function usePreOrderDetail(
       reconciledScheduleIdRef.current = null;
       console.error("Gagal menyinkronkan kapasitas jadwal:", error);
     });
-  }, [loading, schedule.id, schedule.beratTerpakai, totalBeratPOs]);
+  }, [loading, syncedWithServer, schedule.id, schedule.beratTerpakai, totalBeratPOs]);
 
   return {
     // state

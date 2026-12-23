@@ -11,6 +11,7 @@ Fitur link publik (`/?products=<token>`, `/?delivery=<token>`, `/?share_ledger=<
 1. **Format Token**:
    - Token wajib menggunakan 48-karakter heksadesimal acak (`crypto.getRandomValues`) dan divalidasi dengan regex `/^[a-f0-9]{48}$/`.
    - Data pemetaan token disimpan di koleksi terpisah (`booking_product_links`, `delivery_address_links`).
+   - Data pelanggan (`customer`) tidak bisa dibaca tanpa login. Link alamat menyimpan salinan nama dan alamat tersimpan di dokumen link saat dibuat.
 2. **Strict Whitelisting (Tidak Boleh Mass Assignment)**:
    - Form publik **hanya diizinkan** memperbarui field yang memang menjadi hak pelanggan (contoh: `namaBarang` pada produk yang belum dibeli, atau field alamat pengiriman).
    - Form publik **mutlak dilarang** mengubah harga, markup, status pesanan admin, atau status checklist jastiper.
@@ -63,6 +64,7 @@ Fitur link publik (`/?products=<token>`, `/?delivery=<token>`, `/?share_ledger=<
    - Setiap fitur atau UI yang mengarahkan ke Threads wajib menyertakan tips/petunjuk visual bagi pengguna ponsel agar menekan tab **"Recent / Terbaru"** di dalam aplikasi Threads.
 2. **Integrasi WhatsApp**:
    - Format nomor telepon pelanggan selalu dinormalisasi ke awalan internasional (menghilangkan tanda `+`, spasi, strip, dan mengubah `08...` menjadi `628...`).
+   - Ponsel Jepang yang ditulis lokal (`070`/`080`/`090` + 8 angka) menjadi `81...`; nomor Indonesia yang ditulis tanpa 0 (`812...`) menjadi `62812...`. Nomor berawalan `+` atau `00` dibiarkan.
    - Tautan WhatsApp menggunakan format `https://wa.me/<nomor>?text=<pesan_terenkode>`.
 
 ---
@@ -112,7 +114,7 @@ Fitur daftar yang berpotensi memuat banyak dokumen wajib memakai pagination di q
    - **Order/Pesanan** adalah pesanan yang sudah dikonversi dari booking (koleksi `orders`).
    - Booking dengan `idJadwal: ""` berarti **"Belum ada jastiper"** (diparkir sementara). Booking ini tidak memakai kapasitas jadwal mana pun dan tampil di grup "Lainnya / Tanpa Jadwal". Jangan menitipkan booking ke jadwal jastiper lain hanya sebagai tempat parkir.
 2. **`src/components/`**:
-   - Folder **PascalCase** untuk komponen per domain: `Capital/`, `Customer/`, `Dashboard/`, `Jastiper/`, `Ledger/`, `NihongStore/`, `Order/`, `PreOrder/`, `Schedule/`, `ShoppingNote/`.
+   - Folder **PascalCase** untuk komponen per domain: `Capital/`, `Customer/`, `Dashboard/`, `Jastiper/`, `Ledger/`, `Order/`, `PreOrder/`, `Schedule/`, `Shipping/`, `ShoppingNote/`, `WhatsAppTemplate/`.
    - Folder **huruf kecil** untuk komponen generik: `ui/` (primitif yang dipakai lintas domain, termasuk `ConfirmModal` dan `Skeleton`) dan `layout/` (kerangka aplikasi: `Sidebar`, `BottomTabBar`, `LogoutModal`, prompt PWA).
    - Jangan menaruh komponen baru langsung di root `components/`.
 3. **Penamaan file**:
@@ -121,4 +123,4 @@ Fitur daftar yang berpotensi memuat banyak dokumen wajib memakai pagination di q
    - Akses Firestore ada di `src/services/<domain>Firebase.ts`; logika murni tanpa Firebase ada di `src/utils/`.
 4. **Utilitas bersama** (jangan buat salinan baru):
    - Tanggal: `utils/date.ts` (tanggal lokal, rentang bulan) dan `utils/format.ts` (format tampilan, `MONTHS_ID_LONG`/`MONTHS_ID_SHORT`).
-   - Harga pesanan: `utils/orderPricing.ts`. WhatsApp: `utils/whatsapp.ts`. Konstanta: `utils/constants.ts`.
+   - Harga pesanan: `utils/orderPricing.ts`. WhatsApp: `utils/whatsapp.ts`. Nomor telepon: `utils/phone.ts`. Token link publik: `utils/shareToken.ts`. Konstanta: `utils/constants.ts`.

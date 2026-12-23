@@ -1,33 +1,26 @@
 import type { OrderDoc, OrderStatus, PeriodType } from "../types";
 import { storedOrderTotals } from "./orderRepairs";
+import { formatLongDateId, monthKey, todayStr } from "./date";
 import { formatCurrency } from "./format";
-
-export function dashboardDateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 
 export function dashboardRange(period: PeriodType, today: string) {
   const [year, month, day] = today.split("-").map(Number);
   const from = period === "30d"
     ? new Date(year, month - 1, day - 29)
     : new Date(year, month - 1 - (period === "3m" ? 2 : 11), 1);
-  return { from: dashboardDateKey(from), to: today };
+  return { from: todayStr(from), to: today };
 }
 
 export function dashboardRangeLabel(range: { from: string; to: string }) {
-  const format = (value: string) => {
-    const [year, month, day] = value.split("-").map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  };
-  return `${format(range.from)} – ${format(range.to)}`;
+  return `${formatLongDateId(range.from)} – ${formatLongDateId(range.to)}`;
 }
 
 export function summarizeDashboard(orders: OrderDoc[], range: { from: string; to: string }) {
   const statusCounts: Record<OrderStatus, number> = { "Belum Membayar": 0, "DP Terbayar": 0, "Selesai": 0 };
   const months = new Map<string, { key: string; label: string; count: number; revIdr: number; revJpy: number; profIdr: number; profJpy: number }>();
   const [year, month] = range.from.split("-").map(Number);
-  for (const date = new Date(year, month - 1, 1); dashboardDateKey(date) <= range.to; date.setMonth(date.getMonth() + 1)) {
-    const key = dashboardDateKey(date).slice(0, 7);
+  for (const date = new Date(year, month - 1, 1); todayStr(date) <= range.to; date.setMonth(date.getMonth() + 1)) {
+    const key = monthKey(date);
     months.set(key, { key, label: date.toLocaleDateString("id-ID", { month: "long", year: "numeric" }), count: 0, revIdr: 0, revJpy: 0, profIdr: 0, profJpy: 0 });
   }
   const kpi = { revIdr: 0, revJpy: 0, profIdr: 0, profJpy: 0, totalOrders: 0, activeOrders: 0, hasIdr: false, hasJpy: false };

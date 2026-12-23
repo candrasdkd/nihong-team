@@ -5,10 +5,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { getBookingWarnings } from "../../utils/bookingWarnings";
 import { formatLongDateId } from "../../utils/date";
 import { PreOrder, PreOrderItem, PreOrderStatus, DepartureSchedule, Customer } from "../../types";
-import { formatIDR, formatDate, compareDepartureDates } from "../../utils/format";
+import { formatIDR, formatDate, compareDepartureDates, parseDecimal } from "../../utils/format";
 import { Button } from "../ui/Button";
 import SearchableSelect from "../ui/SearchableSelect";
 import { addCustomer } from "../../services/customersFirebase";
+import { hasPendingBooking, type PreOrderFormValues } from "../../services/preOrdersFirebase";
 import { CustomerFormModal } from "../Customer/CustomerFormModal";
 import { UNSCHEDULED_SCHEDULE_ID } from "../../hooks/usePreOrders";
 import { errorMessage } from "../../utils/errors";
@@ -318,7 +319,6 @@ export function PreOrderFormModal({
   initial,
   schedules,
   customers,
-  preOrders,
   onClose,
   onSubmit,
   defaultScheduleId,
@@ -327,9 +327,8 @@ export function PreOrderFormModal({
   initial?: PreOrder | null;
   schedules: DepartureSchedule[];
   customers: Customer[];
-  preOrders: PreOrder[];
   onClose: () => void;
-  onSubmit: (data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">) => Promise<void>;
+  onSubmit: (data: PreOrderFormValues) => Promise<void>;
   defaultScheduleId?: string;
   isRotated?: boolean;
 }) {
@@ -342,7 +341,8 @@ export function PreOrderFormModal({
   );
   const [idPelanggan, setIdPelanggan] = useState(initial?.idPelanggan || "");
   const [items, setItems] = useState<PreOrderItem[]>(initial?.items?.length ? initial.items : [{ ...EMPTY_ITEM }]);
-  const [status, setStatus] = useState<PreOrderStatus>(initial?.status || "Pending");
+  // Hanya ditampilkan. Status berubah lewat "Pindahkan", yang sekaligus membuat pesanannya.
+  const status: PreOrderStatus = initial?.status || "Pending";
   const [catatan, setCatatan] = useState(initial?.catatan || "");
   const [totalKgInput, setTotalKgInput] = useState(String(initial?.totalKg || ""));
   const [loading, setLoading] = useState(false);
@@ -389,7 +389,7 @@ export function PreOrderFormModal({
   const isNoSchedule = idJadwal === UNSCHEDULED_SCHEDULE_ID;
   const selectedSchedule = isNoSchedule ? undefined : schedules.find((s) => s.id === idJadwal);
   const selectedCustomer = customers.find((c) => c.id === idPelanggan);
-  const totalKg = Number(totalKgInput) || 0;
+  const totalKg = parseDecimal(totalKgInput) ?? 0;
 
   const bookingWarnings = useMemo(() => {
     if (!selectedSchedule) return [];
@@ -444,20 +444,9 @@ export function PreOrderFormModal({
     const savedScheduleId = isNoSchedule ? "" : idJadwal;
     if (!idPelanggan) { setError("Pilih Pelanggan."); return; }
     if (items.some((i) => !i.namaBarang.trim())) { setError("Nama barang wajib diisi di setiap baris."); return; }
+    if (totalKgInput.trim() && parseDecimal(totalKgInput) === null) { setError("Berat total belum valid. Contoh: 5.5"); return; }
     if (totalKg < 0) { setError("Total berat tidak boleh kurang dari 0 Kg."); return; }
 
-    const duplicate = preOrders.find(
-      (p) =>
-        (p.idJadwal || "") === savedScheduleId &&
-        p.idPelanggan === idPelanggan &&
-        p.id !== initial?.id
-    );
-    if (duplicate) {
-      setError(isNoSchedule
-        ? `Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah punya booking yang belum ada jastipernya.`
-        : `Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah memiliki pre-order pada jadwal ini.`);
-      return;
-    }
     if (bookingWarnings.length > 0 && !confirmedWarnings) {
       setError("");
       setNeedsWarningConfirm(true);
@@ -470,6 +459,14 @@ export function PreOrderFormModal({
 
     setLoading(true);
     try {
+      // Edit yang tidak mengganti jadwal/pelanggan tidak bisa menimbulkan booking ganda baru.
+      const samePlace = initial && (initial.idJadwal || "") === savedScheduleId && initial.idPelanggan === idPelanggan;
+      if (!samePlace && await hasPendingBooking(idPelanggan, savedScheduleId, initial?.id)) {
+        setError(isNoSchedule
+          ? `Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah punya booking yang belum ada jastipernya.`
+          : `Pelanggan "${selectedCustomer?.nama || "Pelanggan"}" sudah punya booking Pending di jadwal ini.`);
+        return;
+      }
       await onSubmit({
         idJadwal: savedScheduleId,
         namaJastiper: selectedSchedule?.namaJastiper || "",
@@ -483,7 +480,6 @@ export function PreOrderFormModal({
           checked: item.checked ?? false
         })),
         totalKg,
-        status: initial ? status : "Pending",
         catatan: catatan.trim(),
       });
       handleClose();
@@ -497,10 +493,12 @@ export function PreOrderFormModal({
   const fieldClass = isRotated
     ? "w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-rose-500 outline-none text-xs font-semibold text-slate-800 transition-all"
     : "w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none text-sm font-semibold text-slate-800 transition-all";
+  const statusClass = isRotated
+    ? "px-2.5 py-1.5 rounded-lg border border-dashed border-slate-200 bg-slate-100 text-xs font-semibold text-slate-500"
+    : "px-4 py-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-100 text-sm font-semibold text-slate-500";
   const labelClass = isRotated
     ? "text-[9px] font-bold text-slate-500 uppercase tracking-wider"
     : "text-xs font-bold text-slate-500 uppercase tracking-wider";
-  const statusOptions: PreOrderStatus[] = initial ? ["Pending", "Selesai"] : ["Pending"];
 
   // ── Landscape (rotated) layout ────────────────────────────────────────────
   if (isRotated) {
@@ -593,16 +591,7 @@ export function PreOrderFormModal({
                         </span>
                       )}
                     </div>
-                    <select
-                      value={initial ? status : "Pending"}
-                      onChange={(e) => setStatus(e.target.value as PreOrderStatus)}
-                      disabled={!initial}
-                      className={`${fieldClass} ${!initial ? "cursor-not-allowed bg-slate-100/80 text-slate-500 select-none" : ""}`}
-                    >
-                      {statusOptions.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
+                    <p className={statusClass}>{status}</p>
                   </div>
                 </div>
               </div>
@@ -889,16 +878,10 @@ export function PreOrderFormModal({
                     </span>
                   )}
                 </div>
-                <select
-                  value={initial ? status : "Pending"}
-                  onChange={(e) => setStatus(e.target.value as PreOrderStatus)}
-                  disabled={!initial}
-                  className={`${fieldClass} ${!initial ? "cursor-not-allowed bg-slate-100/80 text-slate-500 select-none" : ""}`}
-                >
-                  {statusOptions.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
+                <p className={statusClass}>{status}</p>
+                {initial && status === "Pending" && (
+                  <p className="text-xs text-slate-500 font-medium">Menjadi Selesai lewat tombol Pindahkan.</p>
+                )}
               </div>
             </div>
 

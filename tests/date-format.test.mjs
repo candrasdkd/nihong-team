@@ -45,3 +45,11 @@ test("tombol pindah ke pesanan butuh jastiper dan tombol cetak di bawah modal", 
   // Bottom nav z-50 < tombol cetak z-[60] < modal (z-[80] ke atas).
   assert.match(page, /right-6 z-\[60\]/);
 });
+
+test("parseDecimal menerima koma dan titik, dan menolak isian yang tidak valid", async () => {
+  const { parseDecimal } = await import("../src/utils/format.ts");
+  assert.equal(parseDecimal("5,5"), 5.5);
+  assert.equal(parseDecimal(" 5.5 "), 5.5);
+  assert.equal(parseDecimal("0"), 0);
+  for (const bad of ["", "  ", "abc", "5.5.5", null, undefined]) assert.equal(parseDecimal(bad), null, String(bad));
+});

@@ -15,7 +15,6 @@ import {
   getCountFromServer,
   writeBatch,
   serverTimestamp,
-  increment,
   type DocumentData,
   type QueryDocumentSnapshot,
   type QueryConstraint,
@@ -160,9 +159,6 @@ export function scheduleCopyPatch(
 }
 
 /**
- * Menghapus Jadwal Keberangkatan secara permanen.
- */
-/**
  * Menghapus jadwal. Booking di jadwal ini dipindah ke "Belum ada jastiper" (idJadwal "")
  * agar tetap terlihat di grup "Lainnya / Tanpa Jadwal" dan tidak menunjuk ke jadwal yang hilang.
  * Rute booking dipertahankan karena menentukan negara alamat pengiriman.
@@ -180,20 +176,6 @@ export async function deleteSchedule(id: string) {
     await batch.commit();
   }
   return { detachedBookings: docs.length };
-}
-
-/**
- * Memperbarui berat terpakai di Jadwal saat Pre Order dibuat/diubah/dihapus.
- * Menggunakan Firestore increment atomik agar tidak ada race condition.
- * 
- * @param scheduleId - ID Jadwal yang diperbarui
- * @param delta - Perubahan berat dalam Kg (positif = tambah, negatif = kurang)
- */
-export async function adjustScheduleWeight(scheduleId: string, delta: number) {
-  await updateDoc(doc(db, COL, scheduleId), {
-    beratTerpakai: increment(delta),
-    updatedAt: serverTimestamp(),
-  });
 }
 
 /**

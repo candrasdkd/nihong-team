@@ -9,18 +9,9 @@ import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import { FlagID, FlagJP } from "../components/ui/Flags";
-import { formatIDR } from "../utils/format";
+import { formatDate, formatIDR } from "../utils/format";
 import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { StatusBadge } from "../components/Schedule/StatusBadge";
-
-const formatDate = (d: string) => {
-  if (!d) return "-";
-  try {
-    return new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-  } catch {
-    return d;
-  }
-};
 
 const TableSkeleton = () => (
   <>

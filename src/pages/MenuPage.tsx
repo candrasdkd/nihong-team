@@ -4,7 +4,7 @@ import { PricingSettingsModal } from "../components/Order/PricingSettingsModal";
 import { HeroPageHeader } from "../components/ui/HeroPageHeader";
 import {
   UserRound, Calendar, ShoppingBag, Users, Plane,
-  ArrowRight, Inbox, MessageCircle, ShoppingBasket, Coins, Truck,
+  ArrowRight, MessageCircle, ShoppingBasket, Coins, Truck, type LucideIcon,
 } from "lucide-react";
 import { TabId } from "../types";
 
@@ -12,19 +12,21 @@ interface MenuPageProps {
   onTabChange: (tab: TabId) => void;
 }
 
-const MENU_ITEMS = [
+/** Item menu yang membuka dialog di halaman ini, bukan berpindah tab. */
+const PRICING_SETTINGS_ID = "pricing-settings";
+
+const MENU_ITEMS: {
+  id: TabId | typeof PRICING_SETTINGS_ID;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  gradient: string;
+  bg: string;
+  iconColor: string;
+  accent: string;
+}[] = [
   {
-    id: "inbox" as TabId,
-    label: "Inbox NihongStore",
-    description: "Pesanan masuk dari NihongStore untuk di-assign ke jadwal",
-    icon: Inbox,
-    gradient: "from-brand-orange to-rose-600",
-    bg: "bg-brand-cream",
-    iconColor: "text-brand-orange",
-    accent: "ring-brand-orange/20",
-  },
-  {
-    id: "preorders" as TabId,
+    id: "preorders",
     label: "Booking Jadwal",
     description: "Catat booking konsumen & konversi ke pesanan",
     icon: ShoppingBag,
@@ -34,7 +36,7 @@ const MENU_ITEMS = [
     accent: "ring-rose-200/70",
   },
   {
-    id: "shopping-notes" as TabId,
+    id: "shopping-notes",
     label: "Catatan Belanja",
     description: "Susun daftar barang jastip, jumlah, harga, dan status belanja",
     icon: ShoppingBasket,
@@ -44,7 +46,7 @@ const MENU_ITEMS = [
     accent: "ring-brand-orange/20",
   },
   {
-    id: "schedules" as TabId,
+    id: "schedules",
     label: "Jadwal Keberangkatan",
     description: "Buat & pantau jadwal perjalanan jastiper",
     icon: Calendar,
@@ -54,7 +56,7 @@ const MENU_ITEMS = [
     accent: "ring-amber-200/70",
   },
   {
-    id: "customers" as TabId,
+    id: "customers",
     label: "Pelanggan",
     description: "Kelola data dan info kontak pelanggan",
     icon: Users,
@@ -64,7 +66,7 @@ const MENU_ITEMS = [
     accent: "ring-brand-navy/10",
   },
   {
-    id: "jastipers" as TabId,
+    id: "jastipers",
     label: "Jastiper",
     description: "Daftar jastiper beserta kontak & alamat",
     icon: UserRound,
@@ -74,7 +76,7 @@ const MENU_ITEMS = [
     accent: "ring-violet-200/70",
   },
   {
-    id: "pricing-settings" as TabId,
+    id: PRICING_SETTINGS_ID,
     label: "Tarif dan Kurs Standar",
     description: "Atur tarif bagasi per kg dan kurs tetap untuk kalkulator harga",
     icon: Coins,
@@ -84,7 +86,7 @@ const MENU_ITEMS = [
     accent: "ring-brand-navy/10",
   },
   {
-    id: "whatsapp-templates" as TabId,
+    id: "whatsapp-templates",
     label: "Template Chat WhatsApp",
     description: "Salin atau kirim pesan siap pakai untuk pelanggan jastip",
     icon: MessageCircle,
@@ -94,7 +96,7 @@ const MENU_ITEMS = [
     accent: "ring-emerald-200/70",
   },
   {
-    id: "shipping-calculator" as TabId,
+    id: "shipping-calculator",
     label: "Kalkulator Ongkir",
     description: "Hitung ongkir Yamato dan Letter Pack untuk pengiriman dalam Jepang",
     icon: Truck,
@@ -104,9 +106,6 @@ const MENU_ITEMS = [
     accent: "ring-sky-200/70",
   },
 ];
-
-/** Item menu yang membuka dialog di halaman ini, bukan berpindah tab. */
-const PRICING_SETTINGS_ID = "pricing-settings";
 
 export function MenuPage({ onTabChange }: MenuPageProps) {
   const [showPricingSettings, setShowPricingSettings] = useState(false);

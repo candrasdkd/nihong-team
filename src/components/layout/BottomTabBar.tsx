@@ -6,7 +6,6 @@ import {
   ClipboardList,
   Coins,
   Home,
-  Inbox,
   MessageCircle,
   LayoutGrid,
   ShoppingBag,
@@ -91,7 +90,6 @@ export function BottomTabBar() {
   };
 
   const menuLinks = [
-    { id: "inbox", label: "Inbox", Icon: Inbox, tone: "bg-orange-50 text-brand-orange", onClick: () => setTab("inbox") },
     { id: "shopping-notes", label: "Belanja", Icon: ShoppingBasket, tone: "bg-amber-50 text-amber-600", onClick: () => setTab("shopping-notes") },
     { id: "schedules", label: "Jadwal", Icon: Calendar, tone: "bg-sky-50 text-sky-600", onClick: () => setTab("schedules") },
     { id: "customers", label: "Pelanggan", Icon: Users, tone: "bg-brand-mist text-brand-navy", onClick: () => setTab("customers") },

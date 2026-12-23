@@ -13,13 +13,11 @@ import {
   Calendar,
   ShoppingBag,
   PackageSearch,
-  Inbox,
   MessageCircle,
   ShoppingBasket,
   Truck,
 } from "lucide-react";
 import logo from "../../assets/nihong.png";
-import { listenUnassignedNihongStoreCount } from "../../services/nihongStoreFirebase";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -34,7 +32,6 @@ const MENU_ITEMS = [
 ];
 
 const SUB_MENU_ITEMS = [
-  { id: "inbox",      label: "Inbox Pesanan", icon: Inbox },
   { id: "customers",  label: "Pelanggan",     icon: Users },
   { id: "jastipers",  label: "Jastiper",      icon: UserRound },
   { id: "schedules",  label: "Jadwal",        icon: Calendar },
@@ -48,12 +45,10 @@ function NavItem({
   item,
   isActive,
   isCollapsed,
-  badge,
 }: {
   item: { id: string; label: string; icon: React.ElementType };
   isActive: boolean;
   isCollapsed: boolean;
-  badge?: number;
 }) {
   const Icon = item.icon;
   const to = item.id === "home" ? "/" : `/${item.id}`;
@@ -76,9 +71,6 @@ function NavItem({
       )}
       <div className="relative shrink-0">
         <Icon size={18} strokeWidth={isActive ? 2.4 : 1.9} className={`relative z-10 ${isActive ? "text-brand-orange" : ""}`} />
-        {isCollapsed && badge && badge > 0 ? (
-          <span className="absolute -top-1.5 -right-1.5 w-2.5 h-2.5 rounded-full bg-brand-orange ring-2 ring-[#071B33]" />
-        ) : null}
       </div>
       <AnimatePresence>
         {!isCollapsed && (
@@ -92,11 +84,6 @@ function NavItem({
             <span className="truncate relative z-10 text-[13px]">
               {item.label}
             </span>
-            {badge && badge > 0 ? (
-              <span className="relative z-10 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-brand-orange text-white leading-none shadow-sm">
-                {badge}
-              </span>
-            ) : null}
           </motion.div>
         )}
       </AnimatePresence>
@@ -111,15 +98,6 @@ export function Sidebar({
 }: SidebarProps) {
   const location = useLocation();
   const { user } = useAuth();
-  const [unassignedCount, setUnassignedCount] = React.useState(0);
-
-  React.useEffect(() => {
-    if (!user) return;
-    const unsub = listenUnassignedNihongStoreCount((cnt) => {
-      setUnassignedCount(cnt);
-    });
-    return () => unsub();
-  }, [user]);
 
   const currentTab = location.pathname === "/"
     ? "home"
@@ -226,7 +204,6 @@ export function Sidebar({
               item={item}
               isActive={isActive}
               isCollapsed={isCollapsed}
-              badge={item.id === "inbox" ? unassignedCount : undefined}
             />
           );
         })}

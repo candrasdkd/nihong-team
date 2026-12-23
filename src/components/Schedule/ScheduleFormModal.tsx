@@ -7,6 +7,7 @@ import { RupiahInput } from "../ui/RupiahInput";
 import { Button } from "../ui/Button";
 import { DecimalInput } from "../Order/OrderPriceCalculator";
 import { errorMessage } from "../../utils/errors";
+import { parseDecimal } from "../../utils/format";
 
 interface ScheduleFormModalProps {
   initial?: DepartureSchedule | null;
@@ -76,6 +77,16 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
       setError("Tanggal Last Drop wajib diisi.");
       return;
     }
+    // Keduanya YYYY-MM-DD, jadi urutan teks sama dengan urutan tanggal.
+    if (tanggalLastDrop > tanggalBerangkat) {
+      setError("Tanggal Last Drop tidak boleh setelah Tanggal Keberangkatan.");
+      return;
+    }
+    const slotKg = parseDecimal(slotBeratKg);
+    if (slotKg === null || slotKg <= 0) {
+      setError("Slot Berat wajib diisi dan harus lebih dari 0 Kg.");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -85,7 +96,7 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
         rute: rute.trim(),
         tanggalBerangkat,
         tanggalLastDrop,
-        slotBeratKg: Number(String(slotBeratKg).replace(",", ".")) || 0,
+        slotBeratKg: slotKg,
         status,
         catatan: catatan.trim(),
         hargaFeeJastiper: Number(hargaFeeJastiper) || 0,
@@ -336,6 +347,11 @@ export function ScheduleFormModal({ initial, jastipers, onClose, onSubmit }: Sch
                     </option>
                   ))}
                 </select>
+                {status === "Closed" && initial?.status !== "Closed" && (
+                  <p className="text-xs text-amber-700 font-medium">
+                    Booking Pending di jadwal Closed tidak dipindah otomatis ke Pesanan. Pindahkan sendiri dari halaman Booking.
+                  </p>
+                )}
               </div>
             </div>
 

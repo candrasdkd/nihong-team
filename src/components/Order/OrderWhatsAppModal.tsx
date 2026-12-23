@@ -17,6 +17,7 @@ import type { LucideIcon } from "lucide-react";
 import { Customer, ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
 import { compute } from "../../utils/orderPricing";
+import { dpBillAmount } from "../../utils/payment";
 import { normalizeWhatsAppPhone } from "../../utils/whatsapp";
 import { Button } from "../ui/Button";
 
@@ -76,9 +77,7 @@ export function OrderWhatsAppModal({
     const firstName = customerName.split(" ")[0] || "Kak";
     const orderNo = order.no || order.id || "-";
     const formattedTotal = formatCurrency(d.totalPembayaran, d.currency);
-    const halfTotal = Math.round(d.totalPembayaran * 0.5);
-    const dpNominal = order.dpNominal ?? halfTotal;
-    const formattedDp = formatCurrency(dpNominal, d.currency);
+    const formattedDp = formatCurrency(dpBillAmount(order, d.totalPembayaran), d.currency);
     const sisa = Math.max(0, d.totalPembayaran - (order.dpNominal || 0));
     const formattedSisa = formatCurrency(sisa, d.currency);
 

@@ -1,3 +1,22 @@
+/**
+ * Digit nomor dengan kode negara (tanpa "+"), dipakai untuk wa.me dan tampilan.
+ * - Diawali "+" atau "00": kode negara sudah tertulis, dibiarkan.
+ * - 070/080/090 dengan 11 angka: ponsel Jepang (+81).
+ * - Diawali 0 lainnya, atau 8xx tanpa 0: nomor Indonesia (+62).
+ */
+export function internationalPhoneDigits(raw?: string) {
+  const value = String(raw || "").trim();
+  const digits = value.replace(/\D/g, "");
+  if (value.startsWith("+")) return digits;
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (/^0[789]0\d{8}$/.test(digits)) return `81${digits.slice(1)}`;
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  // 81 + 70/80/90 + 8 angka adalah ponsel Jepang tanpa "+"; 8xx lainnya ponsel Indonesia tanpa 0.
+  if (/^81[789]0\d{8}$/.test(digits)) return digits;
+  if (/^8\d{8,11}$/.test(digits)) return `62${digits}`;
+  return digits;
+}
+
 function groupSubscriber(digits: string, prefixLength: number) {
   const prefix = digits.slice(0, prefixLength);
   const rest = digits.slice(prefixLength);
@@ -15,29 +34,14 @@ export function formatPhoneDisplay(raw?: string) {
   const digits = value.replace(/\D/g, "");
   if (!digits) return "";
 
-  if (digits.startsWith("62") && digits.length >= 10) {
-    return `+62 ${groupSubscriber(digits.slice(2), 3)}`;
+  const full = internationalPhoneDigits(value);
+  if (full.startsWith("62") && (digits.startsWith("0") || full.length >= 10)) {
+    return `+62 ${groupSubscriber(full.slice(2), 3)}`;
+  }
+  if (full.startsWith("81") && full.length >= 10) {
+    return `+81 ${groupSubscriber(full.slice(2), 2)}`;
   }
 
-  if (digits.startsWith("81") && digits.length >= 10) {
-    return `+81 ${groupSubscriber(digits.slice(2), 2)}`;
-  }
-
-  if (/^0(?:70|80|90)/.test(digits) && digits.length === 11) {
-    return `+81 ${groupSubscriber(digits.slice(1), 2)}`;
-  }
-
-  if (digits.startsWith("0")) {
-    return `+62 ${groupSubscriber(digits.slice(1), 3)}`;
-  }
-
-  if (digits.startsWith("8") && digits.length >= 9) {
-    return `+62 ${groupSubscriber(digits, 3)}`;
-  }
-
-  if (value.startsWith("+")) {
-    return `+${digits.match(/.{1,4}/g)?.join("-") ?? digits}`;
-  }
-
-  return digits.match(/.{1,4}/g)?.join("-") ?? digits;
+  const grouped = digits.match(/.{1,4}/g)?.join("-") ?? digits;
+  return value.startsWith("+") ? `+${grouped}` : grouped;
 }

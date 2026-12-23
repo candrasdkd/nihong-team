@@ -6,14 +6,15 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { returnCapitalAdvance, type CapitalAdvance } from "../../services/capitalAdvanceFirebase";
 import { formatIDR } from "../../utils/format";
-import { getReturnedAmount, localDateInput } from "../../utils/ledger";
+import { getReturnedAmount } from "../../utils/ledger";
+import { todayStr } from "../../utils/date";
 
 export function CapitalReturnModal({ advance, onClose, onCompleted }: {
   advance: CapitalAdvance; onClose: () => void; onCompleted?: () => void;
 }) {
   const remaining = advance.jumlah - getReturnedAmount(advance);
   const [jumlah, setJumlah] = useState(remaining);
-  const [tanggal, setTanggal] = useState(localDateInput);
+  const [tanggal, setTanggal] = useState(() => todayStr());
   const [metode, setMetode] = useState("Transfer");
   const [requestId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);

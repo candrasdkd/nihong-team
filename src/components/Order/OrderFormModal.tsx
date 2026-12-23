@@ -39,7 +39,8 @@ import {
   needsPriceCheck,
   normalizeRoute,
   pricingDefaultsFrom,
-  resolveTariff,
+  ceilKg,
+  pricingInputError,
   standardsForSavedOrder,
   type CustomerPricingDefaults,
   type PricingInput,
@@ -238,6 +239,8 @@ export function OrderFormModal({
 
   const [catatan, setCatatan] = useState<string>(initial?.catatan || prefill?.catatan || "");
   const [status, setStatus] = useState<OrderStatus>(initial?.status || "Belum Membayar");
+  // Setelah nominal dibayar dicatat, updateOrder selalu menghitung status dari nominal itu.
+  const paymentRecorded = Number(initial?.dpNominal) > 0 || Number(initial?.pelunasanNominal) > 0;
   const [imageUrls, setImageUrls] = useState<string[]>(() => {
     const saved = initial?.imageUrl;
     if (Array.isArray(saved)) return saved;
@@ -394,7 +397,6 @@ export function OrderFormModal({
 
   // Memoized Calculations
   const baseOngkir = useMemo(() => Number(hargaOngkir) || 0, [hargaOngkir]);
-  const ceilKg = useMemo(() => Math.ceil(Number(jumlahKg || 0) * 2) / 2, [jumlahKg]);
 
   const totalPembayaran = useMemo(
     () => (Number(hargaJastipMarkup) || 0) + (Number(hargaOngkirMarkup) || 0),
@@ -481,16 +483,9 @@ export function OrderFormModal({
       return;
     }
     if (useCalc) {
-      if (jumlahKg > 0 && resolveTariff(pricingInput, pricingStandards) <= 0) {
-        alert("Isi tarif bagasi per kg terlebih dahulu.");
-        return;
-      }
-      if (pricingResult.totalYen > 0 && kursTagih <= 0) {
-        alert("Pilih kurs untuk tagihan terlebih dahulu.");
-        return;
-      }
-      if (calc.kursJastiperMode === "custom" && kursJastiperCustom <= 0) {
-        alert("Isi kurs jastiper, atau pilih kurs hari ini.");
+      const pricingError = pricingInputError(pricingInput, pricingStandards);
+      if (pricingError) {
+        alert(pricingError);
         return;
       }
       if (routeOption === "Lainnya" && !pengiriman.trim()) {
@@ -539,7 +534,7 @@ export function OrderFormModal({
         pengiriman: pengiriman || "",
         catatan: catatan || "",
         ...priced,
-        kgCeil: ceilKg,
+        kgCeil: ceilKg(jumlahKg),
         imageUrl: imageUrls,
         dpNominal: initial?.dpNominal ?? 0,
         dpTanggal: initial?.dpTanggal ?? "",
@@ -757,6 +752,7 @@ export function OrderFormModal({
                       <Select
                         value={status}
                         onChange={(e) => setStatus(e.target.value as OrderStatus)}
+                        disabled={paymentRecorded}
                         className={getInputClass()}
                       >
                         {ORDER_STATUSES.map((s) => (
@@ -783,6 +779,11 @@ export function OrderFormModal({
                       {status === "Belum Membayar" ? "Belum Bayar" : status}
                     </div>
                   </div>
+                  {paymentRecorded && (
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      Pembayaran sudah dicatat, jadi status mengikuti nominal pembayaran.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -844,7 +845,7 @@ export function OrderFormModal({
                           className={`${getInputClass()} pr-20`}
                         />
                         <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] bg-gradient-to-r from-blue-50 to-brand-mist text-brand-navy px-2 py-0.5 rounded-lg font-bold border border-brand-navy/10 flex items-center gap-1 shadow-sm select-none">
-                          <Scale size={9} /> Dibulatkan: {ceilKg} kg
+                          <Scale size={9} /> Dibulatkan: {ceilKg(jumlahKg)} kg
                         </div>
                       </div>
                     </div>}

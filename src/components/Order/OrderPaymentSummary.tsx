@@ -1,6 +1,6 @@
 import { CheckCircle2, Clock3, CreditCard, FileText } from "lucide-react";
 import type { ExtendedOrder } from "../../types";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency, formatDate, parseSafeDate } from "../../utils/format";
 import { getPaymentSummary } from "../../utils/payment";
 
 interface OrderPaymentSummaryProps {
@@ -13,10 +13,7 @@ interface OrderPaymentSummaryProps {
 
 function paymentDate(value?: string) {
   if (!value) return "Tanggal belum dicatat";
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("id-ID", {
-    day: "numeric", month: "short", year: "numeric",
-  });
+  return parseSafeDate(value) ? formatDate(value) : value;
 }
 
 export function OrderPaymentSummary({ order, total, currency, compact = false, compactAlign = "left" }: OrderPaymentSummaryProps) {

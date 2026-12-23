@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, limit, onSnapshot, orderBy, query, where, type Query } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import type { OrderDoc, PeriodType } from "../types";
-import { dashboardDateKey, dashboardRange } from "../utils/dashboard";
+import { dashboardRange } from "../utils/dashboard";
+import { todayStr } from "../utils/date";
 
 function useLiveQuery<T>(source: Query, label: string) {
   const [attempt, setAttempt] = useState(0);
@@ -22,9 +23,9 @@ function useLiveQuery<T>(source: Query, label: string) {
 }
 
 export function useDashboardData(period: PeriodType) {
-  const [today, setToday] = useState(() => dashboardDateKey(new Date()));
+  const [today, setToday] = useState(() => todayStr());
   useEffect(() => {
-    const refreshDate = () => setToday(dashboardDateKey(new Date()));
+    const refreshDate = () => setToday(todayStr());
     const now = new Date();
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const timer = setTimeout(refreshDate, midnight.getTime() - now.getTime() + 100);
@@ -39,6 +40,5 @@ export function useDashboardData(period: PeriodType) {
   const orders = useLiveQuery<OrderDoc>(periodQuery, "ringkasan pesanan");
   const recent = useLiveQuery<OrderDoc>(recentQuery, "pesanan terbaru");
   const active = useLiveQuery<OrderDoc>(activeQuery, "pesanan aktif");
-  // Jumlah pelanggan diambil dari daftar yang sudah dimuat kerangka aplikasi admin.
   return { range, orders, recent, active, retry: () => { orders.retry(); recent.retry(); active.retry(); } };
 }

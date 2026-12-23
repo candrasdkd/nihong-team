@@ -8,10 +8,8 @@ import {
   printDeliveryAddressBatch,
 } from "../utils/deliveryAddress";
 import { buildPublicUrl } from "../utils/publicUrl";
-import {
-  createDeliveryAddressLink,
-  createDeliveryAddressToken,
-} from "../services/deliveryAddressFirebase";
+import { createDeliveryAddressLink } from "../services/deliveryAddressFirebase";
+import { createShareToken } from "../utils/shareToken";
 import { normalizeWhatsAppPhone } from "../utils/whatsapp";
 import { errorMessage } from "../utils/errors";
 
@@ -45,7 +43,7 @@ export function useBookingDeliveryAddress({
 
     const country = inferDeliveryCountry(po.rute);
     const destination = country === "japan" ? "Jepang" : "Indonesia";
-    const shareToken = createDeliveryAddressToken();
+    const shareToken = createShareToken();
     const shareUrl = buildPublicUrl(
       window.location.origin,
       `/?delivery=${encodeURIComponent(shareToken)}`,

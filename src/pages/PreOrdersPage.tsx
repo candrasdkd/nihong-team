@@ -21,7 +21,6 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
 
   const { showToast } = useAdminOutlet();
   const {
-    preOrders,
     schedules,
     customers,
     loading,
@@ -84,7 +83,6 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
         schedule={detailSchedule}
         schedules={schedules}
         customers={customers}
-        preOrders={preOrders}
         onBack={() => setDetailSchedule(null)}
         onOpenCreateForm={() => {
           setEditing(null);
@@ -448,8 +446,7 @@ export function PreOrdersPage({ formTrigger = 0, onFormTriggerConsumed }: { form
           initial={editing}
           schedules={schedules}
           customers={customers}
-          preOrders={preOrders}
-          onClose={() => { setShowForm(false); setEditing(null); }}
+            onClose={() => { setShowForm(false); setEditing(null); }}
           onSubmit={handleSubmit}
         />
       )}

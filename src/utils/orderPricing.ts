@@ -139,6 +139,27 @@ export function resolveTariffRupiah(input: TariffFields, s: PricingStandards): n
   return usesRupiahTariff(input, s) ? Math.max(0, finite(input.tarifCustomRupiah)) : 0;
 }
 
+/** True jika tarif per kg (yen atau rupiah) sudah terisi. */
+export function hasTariff(input: TariffFields, s: PricingStandards): boolean {
+  return resolveTariff(input, s) > 0 || resolveTariffRupiah(input, s) > 0;
+}
+
+/** Pesan kesalahan pertama pada isian kalkulator harga, atau null jika siap disimpan. */
+export function pricingInputError(input: PricingInput, s: PricingStandards): string | null {
+  // Barang tanpa nama tidak ikut tersimpan, jadi harganya akan hilang dari tagihan.
+  if (input.barang.some((b) => !b.nama.trim() && (finite(b.harga) > 0 || finite(b.hargaModal) > 0))) {
+    return "Isi nama untuk setiap barang yang sudah diberi harga.";
+  }
+  if (finite(input.beratTimbang) > 0 && !hasTariff(input, s)) return "Isi tarif bagasi per kg terlebih dahulu.";
+  if (computePricing(input, s).totalYen > 0 && finite(input.kursTagih) <= 0) {
+    return "Pilih kurs untuk tagihan terlebih dahulu.";
+  }
+  if (input.kursJastiperMode === "custom" && finite(input.kursModal) <= 0) {
+    return "Isi kurs jastiper, atau pilih kurs hari ini.";
+  }
+  return null;
+}
+
 export interface PricingResult {
   tarifJualYen: number;
   /** Tarif jual per kg dalam rupiah (> 0 hanya untuk tarif custom rupiah). */
@@ -318,7 +339,7 @@ export function autoBookingPricing(a: AutoBookingPricingArgs): { pricing: OrderP
   const tarifCustomRupiah = finite(d?.tarifCustomRupiah);
   const tariff = { arah, tarifMode, tarifCustomYen, tarifCustomMataUang, tarifCustomRupiah };
   const rupiahTariff = usesRupiahTariff(tariff, a.standards);
-  if ((rupiahTariff ? resolveTariffRupiah(tariff, a.standards) : resolveTariff(tariff, a.standards)) <= 0) return null;
+  if (!hasTariff(tariff, a.standards)) return null;
 
   const live = a.liveRate && a.liveRate > 0 ? a.liveRate : null;
   const kursMode: RateMode = d?.kursMode ?? "hariIni";

@@ -46,3 +46,10 @@ test("legacy stored schedule weight is reconciled from the live booking total", 
   assert.match(preOrderDetailHook, /setScheduleUsedWeight\(schedule\.id, totalBeratPOs\)/);
   assert.match(preOrderDetailHook, /if \(\s*loading\s*\|\| schedule\.id === "__unscheduled__"/, "sinkron kapasitas menunggu data booking selesai dimuat");
 });
+
+test("berat jadwal tidak ditimpa dari cache yang belum dipastikan server", () => {
+  assert.match(preOrderService, /onSnapshot\(q, \{ includeMetadataChanges: true \}/);
+  assert.match(preOrderService, /cb\(rows, snap\.metadata\.fromCache\)/);
+  assert.match(preOrderDetailHook, /setSyncedWithServer\(!fromCache\)/);
+  assert.match(preOrderDetailHook, /\|\| !syncedWithServer/);
+});

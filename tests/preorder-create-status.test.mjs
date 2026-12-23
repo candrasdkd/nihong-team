@@ -24,22 +24,12 @@ test("addPreOrder always forces status to Pending on creation", () => {
   );
 });
 
-test("PreOrderFormModal does not offer Selesai option and forces Pending when creating", () => {
-  assert.match(
-    preOrderModalFile,
-    /const\s+statusOptions:\s*PreOrderStatus\[\]\s*=\s*initial\s*\?\s*\["Pending",\s*"Selesai"\]\s*:\s*\["Pending"\]/,
-    "statusOptions must only contain Pending when initial is undefined",
-  );
-  assert.match(
-    preOrderModalFile,
-    /status:\s*initial\s*\?\s*status\s*:\s*"Pending"/,
-    "PreOrderFormModal onSubmit must always pass Pending when initial is undefined",
-  );
-  assert.match(
-    preOrderModalFile,
-    /disabled=\{!initial\}/,
-    "status select should be disabled when creating",
-  );
+test("form booking hanya menampilkan status; Selesai hanya lewat Pindahkan", () => {
+  assert.match(preOrderModalFile, /const status: PreOrderStatus = initial\?\.status \|\| "Pending";/);
+  assert.doesNotMatch(preOrderModalFile, /setStatus|statusOptions/, "status tidak bisa dipilih manual");
+  const submit = preOrderModalFile.slice(preOrderModalFile.indexOf("await onSubmit({"));
+  assert.doesNotMatch(submit.slice(0, submit.indexOf("});")), /status/, "status tidak ikut disimpan dari form");
+  assert.match(preOrderServiceFile, /PreOrderFormValues = Omit<PreOrder, [^>]*"status">/);
 });
 
 test("convertPreOrderToOrder automatically marks all items as checked", () => {

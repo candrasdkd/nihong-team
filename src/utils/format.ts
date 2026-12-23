@@ -43,6 +43,17 @@ export function departureDateParts(dateStr?: string) {
   return { day, month, year, dayName };
 }
 
+/**
+ * Angka desimal dari isian teks (koma atau titik). Mengembalikan null jika kosong
+ * atau tidak valid, supaya salah ketik tidak diam-diam tersimpan sebagai 0.
+ */
+export function parseDecimal(text: unknown): number | null {
+  const raw = String(text ?? "").trim().replace(",", ".");
+  if (!raw) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
 export const formatIDR = (n: number) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",

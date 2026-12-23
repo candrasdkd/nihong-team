@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
+import { ledgerHarness } from "./helpers/ledger-harness.mjs";
 
 const source = await readFile(new URL("../src/utils/yenWatch.ts", import.meta.url), "utf8");
 const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const date = ledgerHarness().load("src/utils/date.ts");
 const mod = await import(`data:text/javascript,${encodeURIComponent(js)}`);
 
 test("yen dianggap murah pada Rp 112 ke bawah", () => {
@@ -20,7 +22,7 @@ test("yen di atas Rp 112 belum murah dan menampilkan selisihnya", () => {
 });
 
 test("kunci notifikasi memakai tanggal lokal", () => {
-  assert.equal(mod.yenAlertDayKey(new Date(2026, 11, 3, 23, 59)), "2026-12-03");
+  assert.equal(date.todayStr(new Date(2026, 11, 3, 23, 59)), "2026-12-03");
 });
 
 test("dashboard menampilkan pantau yen dan tidak memvonis murah dari kurs default", async () => {

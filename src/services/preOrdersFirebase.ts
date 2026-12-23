@@ -24,12 +24,12 @@ import {
 import { db } from "../lib/firebase";
 import { PreOrder, PreOrderItem, PreOrderStatus } from "../types";
 import { productRevision } from "../utils/bookingProducts";
-import { storeDb } from "./nihongStoreFirebase";
-import { autoBookingPricing, readPricingStandards, type CustomerPricingDefaults } from "../utils/orderPricing";
+import { isShareToken } from "../utils/shareToken";
+import { monthKey as monthKeyOf, todayStr } from "../utils/date";
+import { autoBookingPricing, ceilKg, readPricingStandards, type CustomerPricingDefaults } from "../utils/orderPricing";
 import { getJpyIdrRate } from "../hooks/useExchangeRate";
 
 const COL = "pre_orders";
-const isShareToken = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{48}$/.test(value);
 export const ITEMS_CHANGED_MESSAGE = "Daftar barang booking ini baru saja berubah, mungkin diubah pelanggan lewat link produk. Muat ulang, lalu coba lagi.";
 
 export type PreOrdersPageCursor = QueryDocumentSnapshot<DocumentData>;
@@ -75,21 +75,46 @@ export async function getPreOrderCounts() {
   return { pending: pending.data().count, selesai: selesai.data().count };
 }
 
+/** Isian form booking. Status tidak ikut: hanya berubah lewat "Pindahkan" ke Pesanan. */
+export type PreOrderFormValues = Omit<PreOrder, "id" | "createdAt" | "updatedAt" | "status">;
+
+/**
+ * True jika pelanggan masih punya booking Pending di jadwal yang sama. Dicek langsung
+ * ke server karena daftar di layar hanya berisi halaman yang sudah dimuat.
+ * `idJadwal` kosong berarti "Belum ada jastiper".
+ */
+export async function hasPendingBooking(idPelanggan: string, idJadwal: string, excludeId?: string) {
+  const snap = await getDocsFromServer(query(
+    collection(db, COL),
+    where("idPelanggan", "==", idPelanggan),
+    where("idJadwal", "==", idJadwal),
+    where("status", "==", "Pending"),
+    qLimit(2),
+  ));
+  return snap.docs.some((d) => d.id !== excludeId);
+}
+
 /**
  * Mendengarkan Pre Order berdasarkan ID Jadwal tertentu.
+ * `fromCache` true berarti baris berasal dari cache perangkat dan bisa belum lengkap.
+ * Perubahan metadata ikut didengarkan: tanpa itu tidak ada pemberitahuan kedua saat
+ * server memastikan isi cache sudah sama.
  */
-export function listenPreOrdersBySchedule(scheduleId: string, cb: (rows: PreOrder[]) => void) {
+export function listenPreOrdersBySchedule(
+  scheduleId: string,
+  cb: (rows: PreOrder[], fromCache: boolean) => void,
+) {
   const q = query(
     collection(db, COL),
     where("idJadwal", "==", scheduleId),
     orderBy("createdAt", "desc"),
   );
-  return onSnapshot(q, (snap) => {
+  return onSnapshot(q, { includeMetadataChanges: true }, (snap) => {
     const rows = snap.docs.map((d) => ({
       id: d.id,
       ...d.data(),
     })) as PreOrder[];
-    cb(rows);
+    cb(rows, snap.metadata.fromCache);
   });
 }
 
@@ -100,9 +125,7 @@ export function listenPreOrdersBySchedule(scheduleId: string, cb: (rows: PreOrde
  *
  * @param data - Data Pre Order baru tanpa ID dan timestamps.
  */
-export async function addPreOrder(
-  data: Omit<PreOrder, "id" | "createdAt" | "updatedAt">,
-) {
+export async function addPreOrder(data: PreOrderFormValues) {
   const totalKg = Number(data.totalKg ?? 0);
   if (!Number.isFinite(totalKg) || totalKg < 0) {
     throw new Error("Berat booking harus nol atau lebih");
@@ -154,7 +177,7 @@ export async function updatePreOrder(
   const docRef = doc(db, COL, id);
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(docRef);
-    if (!snap.exists()) throw new Error("Pre Order tidak ditemukan");
+    if (!snap.exists()) throw new Error("Booking tidak ditemukan");
 
     const oldData = snap.data() as PreOrder;
     if (data.items !== undefined && opts?.expectedItems
@@ -268,20 +291,20 @@ export async function convertPreOrderToOrder(
   const isJpy = orderPayload.tipeNominal === "JPY";
   const newOrderRef = doc(collection(db, "orders"));
   const preOrderRef = doc(db, COL, preOrderId);
-  const monthKey = String(orderPayload.tanggal || "").substring(0, 7) || new Date().toISOString().substring(0, 7);
+  const monthKey = String(orderPayload.tanggal || "").substring(0, 7) || monthKeyOf(new Date());
   const idPelanggan = String(orderPayload.idPelanggan || "");
   const summaryRef = doc(db, "orders_monthly_summaries", monthKey);
 
-  const conversion = await runTransaction(db, async (transaction) => {
+  return runTransaction(db, async (transaction) => {
     const preOrderSnap = await transaction.get(preOrderRef);
-    if (!preOrderSnap.exists()) throw new Error("Pre Order tidak ditemukan");
+    if (!preOrderSnap.exists()) throw new Error("Booking tidak ditemukan");
     const preOrderData = preOrderSnap.data() as PreOrder;
 
     if (preOrderData.status === "Selesai") {
       if (preOrderData.convertedOrderId) {
-        return { orderId: preOrderData.convertedOrderId, created: false };
+        return preOrderData.convertedOrderId;
       }
-      throw new Error("Pre Order sudah dipindahkan ke Pesanan");
+      throw new Error("Booking sudah dipindahkan ke Pesanan");
     }
 
     // 1. Tulis dokumen Order baru
@@ -331,41 +354,8 @@ export async function convertPreOrderToOrder(
       }, { merge: true });
     }
 
-    return { orderId: newOrderRef.id, created: true };
+    return newOrderRef.id;
   });
-
-  // 5. Sinkronkan status linimasa NihongStore jika PreOrder berasal dari NihongStore
-  try {
-    if (!conversion.created) return conversion.orderId;
-    const preOrderSnap = await getDoc(preOrderRef);
-    if (preOrderSnap.exists()) {
-      const data = preOrderSnap.data() as PreOrder;
-      if (data.nihongStoreOrderId) {
-        const storeOrderRef = doc(storeDb, "nihongstore_orders", data.nihongStoreOrderId);
-        const storeSnap = await getDoc(storeOrderRef);
-        if (storeSnap.exists()) {
-          const curTimeline = storeSnap.data().timeline || [];
-          await updateDoc(storeOrderRef, {
-            displayStatus: "Diproses di Jepang",
-            assignedOrderId: conversion.orderId,
-            timeline: [
-              ...curTimeline,
-              {
-                status: "Diproses di Jepang",
-                note: "Booking telah dikonversi menjadi pesanan resmi & sedang dibelanjakan oleh jastiper di Tokyo.",
-                at: new Date().toISOString(),
-              },
-            ],
-            updatedAt: Date.now(),
-          });
-        }
-      }
-    }
-  } catch (err) {
-    console.warn("Could not sync NihongStore timeline on preorder conversion:", err);
-  }
-
-  return conversion.orderId;
 }
 
 /** Lama kunci proses tutup jadwal berlaku sebelum perangkat lain boleh mengambil alih. */
@@ -397,8 +387,7 @@ export function canRunExpiredSchedules(data: Record<string, unknown>, todayYmd: 
  * karena convertPreOrderToOrder melewati booking yang sudah Selesai.
  */
 export async function checkAndProcessExpiredSchedules() {
-  const d = new Date();
-  const todayYmd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayYmd = todayStr();
 
   // 🔒 Kunci sementara: hanya satu perangkat admin yang memproses dalam satu waktu.
   const cronRef = doc(db, "settings", "global");
@@ -482,7 +471,8 @@ export async function checkAndProcessExpiredSchedules() {
       for (const poDoc of preOrdersSnap.docs) {
         const poId = poDoc.id;
         const poData = poDoc.data() as PreOrder;
-        const namaBarang = poData.items.map((i) => i.namaBarang).join("\n");
+        // Booking lama bisa tidak punya daftar barang; jangan sampai menghentikan booking lain.
+        const itemNames = (poData.items || []).map((i) => i.namaBarang).filter(Boolean);
 
         // Hitung biaya bagasi dari tarif standar / kebiasaan pelanggan. Jika gagal,
         // pesanan tetap Rp 0 dan muncul sebagai "Cek harga".
@@ -496,7 +486,7 @@ export async function checkAndProcessExpiredSchedules() {
           auto = autoBookingPricing({
             rute: poData.rute,
             totalKg: poData.totalKg,
-            itemNames: poData.items.map((i) => i.namaBarang).filter(Boolean),
+            itemNames,
             defaults,
             standards,
             // Kurs hari ini juga dipakai sebagai kurs modal (untung kurs).
@@ -514,11 +504,11 @@ export async function checkAndProcessExpiredSchedules() {
             tanggal: todayYmd,
             idPelanggan: poData.idPelanggan,
             namaPelanggan: poData.namaPelanggan,
-            namaBarang,
+            namaBarang: itemNames.join("\n"),
             kategori: "",
             pengiriman: poData.rute,
             jumlahKg: poData.totalKg,
-            kgCeil: Math.ceil(poData.totalKg),
+            kgCeil: ceilKg(poData.totalKg),
             hargaJastip: auto?.result.hargaJastip ?? 0,
             hargaJastipMarkup: auto?.result.hargaJastipMarkup ?? 0,
             hargaOngkir: auto?.result.hargaOngkir ?? 0,
