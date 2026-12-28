@@ -11,15 +11,23 @@ import {
   deleteLedgerEntry,
   voidLedgerEntries,
   recalculateLedgerSummary,
+  createYenExchange,
+  setYenOpening,
+  ensureYenSummary,
+  YEN_EXCHANGE_CATEGORY,
+  YEN_OPENING_CATEGORY,
+  type YenExchangeInput,
+  type YenOpeningInput,
   type LedgerEntry,
   type LedgerSummary,
   type LedgerUpsert,
 } from "../services/ledgerFirebase";
 import { filterLedger, visibleSelectedIds } from "../utils/ledger";
+import { hasYenSummary } from "../utils/ledgerWallet";
 import { MONTHS_ID_SHORT } from "../utils/format";
 import type { ShowToast } from "./useAdminOutlet";
 
-const knownCategories = ["Belanja", "Keuntungan Bulanan", "Lainnya", "Operasional", "Pengembalian Modal", "Refund", "Tiket Pesawat"];
+const knownCategories = ["Belanja", "Keuntungan Bulanan", "Lainnya", "Operasional", "Pengembalian Modal", "Refund", YEN_OPENING_CATEGORY, "Tiket Pesawat", YEN_EXCHANGE_CATEGORY];
 
 /** Firestore memberi kode failed-precondition jika index gabungan untuk filter ini belum dibuat. */
 function ledgerLoadError(err: unknown, fallback: string): string {
@@ -198,6 +206,20 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
       unsubscribe();
     };
   }, []);
+
+  // Ringkasan lama, atau yang baru disinkronkan aplikasi versi lama, belum punya saldo yen.
+  // Lengkapi sekali dari transaksi yen saja; hasilnya datang lewat listener di atas.
+  const yenSummary = hasYenSummary(globalSummary) ? globalSummary : null;
+  const completingYen = useRef(false);
+  const needsYenSummary = globalSummary !== null && !yenSummary;
+  useEffect(() => {
+    if (!needsYenSummary || completingYen.current) return;
+    completingYen.current = true;
+    ensureYenSummary()
+      .then(() => { completingYen.current = false; })
+      // Jangan dicoba terus-menerus; tombol Sinkronisasi Saldo tetap bisa melengkapinya.
+      .catch((err) => console.error("Gagal menyiapkan saldo yen:", err));
+  }, [needsYenSummary]);
 
   async function handleRecalculate() {
     setSyncingSummary(true);
@@ -391,6 +413,21 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     refresh();
   }
 
+  async function handleExchange(input: YenExchangeInput) {
+    await createYenExchange(input);
+    refresh();
+    showToast("Penukaran yen tercatat", "success");
+  }
+  async function handleOpening(input: YenOpeningInput) {
+    await setYenOpening(input);
+    refresh();
+    showToast("Dompet yen sudah terisi", "success");
+  }
+  function openEntry(row: LedgerEntry) {
+    if (row.jenis) showToast("Tukar yen dan saldo awal tidak bisa diedit. Batalkan, lalu catat ulang.", "info");
+    else setShowForm({ open: true, editing: row });
+  }
+
   async function fetchAllFilteredLedger() {
     const allRows = await fetchLedger({
       from: dateFrom || undefined,
@@ -462,6 +499,10 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     handleDelete,
     handleBulkDelete,
     handleSubmitForm,
+    yenSummary,
+    handleExchange,
+    handleOpening,
+    openEntry,
     fetchAllFilteredLedger,
     filterCount,
     defaultFrom,

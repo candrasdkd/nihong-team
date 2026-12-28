@@ -3,17 +3,26 @@ import { LedgerEntry } from "../services/ledgerFirebase";
 import { ExtendedOrder } from "../types";
 import { formatLedgerDate } from "./ledger";
 import { compute } from "./orderPricing";
+import { hasYen, ledgerKindLabel } from "./ledgerWallet";
 
 export function exportLedgerToExcel(data: LedgerEntry[], filename: string = "Laporan_Kas.xlsx") {
   // Map data to the desired format for Excel
-  const exportData = data.filter(entry => !entry.voidedAt).map((entry) => ({
+  const active = data.filter(entry => !entry.voidedAt);
+  // Kolom yen hanya muncul jika ada transaksi yen (laporan publik tidak pernah memuatnya).
+  const withYen = active.some(hasYen);
+  const exportData = active.map((entry) => ({
     Tanggal: formatLedgerDate(entry.tanggal),
     Keterangan: entry.keterangan || "Tanpa Keterangan",
     Kategori: entry.kategori || "-",
-    "Tipe Transaksi": entry.tipe === "Masuk" ? "Pemasukan" : "Pengeluaran",
+    "Tipe Transaksi": ledgerKindLabel(entry, { Masuk: "Pemasukan", Keluar: "Pengeluaran" }),
     "Metode": entry.metode || "-",
     "Nominal Masuk (Rp)": entry.tipe === "Masuk" ? Number(entry.jumlah || 0) : 0,
     "Nominal Keluar (Rp)": entry.tipe === "Keluar" ? Number(entry.jumlah || 0) : 0,
+    ...(withYen ? {
+      "Yen Masuk (¥)": hasYen(entry) && entry.arahYen !== "Keluar" ? Number(entry.jumlahYen) : 0,
+      "Yen Keluar (¥)": hasYen(entry) && entry.arahYen === "Keluar" ? Number(entry.jumlahYen) : 0,
+      "Kurs Yen": hasYen(entry) ? Number(entry.kurs || 0) : 0,
+    } : {}),
     Catatan: entry.catatan || "-",
   }));
 
@@ -30,6 +39,7 @@ export function exportLedgerToExcel(data: LedgerEntry[], filename: string = "Lap
     { wch: 15 }, // Metode
     { wch: 20 }, // Masuk
     { wch: 20 }, // Keluar
+    ...(withYen ? [{ wch: 14 }, { wch: 14 }, { wch: 10 }] : []), // Yen masuk, yen keluar, kurs
     { wch: 40 }, // Catatan
   ];
   worksheet["!cols"] = wscols;

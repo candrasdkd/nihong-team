@@ -8,6 +8,7 @@ import { ledgerHarness, entry } from "./helpers/ledger-harness.mjs";
 
 const h = ledgerHarness();
 const utils = h.load("src/utils/ledger.ts");
+const wallet = h.load("src/utils/ledgerWallet.ts");
 const rows = Array.from({ length: 75 }, (_, i) => ({ ...entry(1000, "Masuk"), id: String(i), metode: i < 50 ? "Transfer" : "Cash", createdAt: i }));
 
 test("the full report and totals include transactions beyond the first 50 rendered rows", () => {
@@ -37,7 +38,7 @@ test("Excel exports every active report row, full dates and payment methods", ()
   let workbook;
   const exports = {};
   const source = ts.transpileModule(readFileSync("src/utils/exportExcel.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  vm.runInNewContext(source, { exports, require: name => name === "xlsx" ? { ...XLSX, writeFile: value => { workbook = value; } } : name === "./ledger" ? utils : {} });
+  vm.runInNewContext(source, { exports, require: name => name === "xlsx" ? { ...XLSX, writeFile: value => { workbook = value; } } : name === "./ledger" ? utils : name === "./ledgerWallet" ? wallet : {} });
   exports.exportLedgerToExcel([...rows, { ...entry(), id: "cancelled", voidedAt: 1 }]);
   const output = XLSX.utils.sheet_to_json(workbook.Sheets["Buku Kas"]);
   assert.equal(output.length, 75);
@@ -45,4 +46,11 @@ test("Excel exports every active report row, full dates and payment methods", ()
   assert.equal(output[74].Metode, "Cash");
   assert.equal(Object.hasOwn(output[74], "Rekening"), false);
   assert.equal(output.reduce((sum, row) => sum + row["Nominal Masuk (Rp)"], 0), 75000);
+  assert.equal(Object.keys(output[0]).some(column => /yen/i.test(column)), false, "tanpa transaksi yen kolomnya tidak berubah");
+
+  const tukar = { ...entry(90000, "Keluar"), id: "tukar", jenis: "tukar", arahYen: "Keluar", jumlahYen: 50000, nilaiYen: 5690000, kurs: 112 };
+  exports.exportLedgerToExcel([rows[0], tukar]);
+  const [plain, exchange] = XLSX.utils.sheet_to_json(workbook.Sheets["Buku Kas"]);
+  assert.equal(plain["Yen Keluar (¥)"], 0);
+  assert.deepEqual([exchange["Tipe Transaksi"], exchange["Nominal Keluar (Rp)"], exchange["Yen Masuk (¥)"], exchange["Yen Keluar (¥)"], exchange["Kurs Yen"]], ["Tukar yen", 90000, 0, 50000, 112]);
 });

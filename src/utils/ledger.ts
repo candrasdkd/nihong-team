@@ -1,5 +1,6 @@
 import type { LedgerEntry, LedgerSummary } from "../services/ledgerFirebase";
 import { formatLongDateId, todayStr } from "./date";
+import { sumYen } from "./ledgerWallet";
 
 /** Tanggal transaksi (YYYY-MM-DD) dengan nama bulan penuh. */
 export const formatLedgerDate = (value: string): string => formatLongDateId(value);
@@ -21,7 +22,7 @@ export function summarizeLedger(rows: LedgerEntry[]): LedgerSummary {
     if (row.tipe === "Masuk") totalMasuk += row.jumlah;
     else totalKeluar += row.jumlah;
   }
-  return { totalMasuk, totalKeluar, totalSaldo: totalMasuk - totalKeluar, lastUpdated: Date.now() };
+  return { totalMasuk, totalKeluar, totalSaldo: totalMasuk - totalKeluar, ...sumYen(rows), lastUpdated: Date.now() };
 }
 
 export type LedgerFilters = { q?: string; type?: string; category?: string; from?: string; to?: string };
@@ -29,7 +30,8 @@ export type LedgerFilters = { q?: string; type?: string; category?: string; from
 export function filterLedger(rows: LedgerEntry[], filters: LedgerFilters): LedgerEntry[] {
   const text = (filters.q || "").trim().toLocaleLowerCase("id-ID");
   return rows.filter(row => !row.voidedAt
-    && (!filters.type || row.tipe === filters.type)
+    // Tukar yen tanpa selisih (jumlah 0) bukan pemasukan maupun pengeluaran.
+    && (!filters.type || (row.tipe === filters.type && row.jumlah > 0))
     && (!filters.category || row.kategori === filters.category)
     && (!filters.from || row.tanggal >= filters.from)
     && (!filters.to || row.tanggal <= filters.to)

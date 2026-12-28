@@ -39,6 +39,19 @@ Index butuh beberapa menit untuk dibangun. Statusnya terlihat di halaman Indexes
 - Pembatalan massal maksimal 100 transaksi dan seluruhnya atomik. Pilihan dibersihkan saat filter berubah. Tabel kas membaca 15 dokumen per halaman dari Firestore. Ringkasan global memakai `metadata/ledger_summary`; pencarian teks bebas, ekspor, pembuatan link laporan, dan daftar transaksi dibatalkan di Riwayat membaca data lengkap hanya saat fitur itu digunakan. Grafik dan total filter server-side mengikuti transaksi yang sudah dimuat sampai semua halaman dibuka.
 - Jika dokumen ringkasan belum tersedia, angka dari halaman yang sedang dimuat ditandai dan pengguna dapat menjalankan sinkronisasi saldo untuk menghitung ulang seluruh ledger.
 
+## Dompet rupiah dan yen
+
+Kas dibagi dua dompet. Logikanya ada di `src/utils/ledgerWallet.ts` (disalin apa adanya ke `src/helpers/ledgerWallet.ts` di aplikasi HP).
+
+- `jumlah` tetap berarti pengaruh ke total kas dalam rupiah. Transaksi yen menambah field `arahYen`, `jumlahYen`, `nilaiYen` (nilai rupiah saat dicatat), `kurs`, dan `jenis`. Transaksi tanpa `jumlahYen` adalah transaksi rupiah, jadi data lama tidak perlu dimigrasi.
+- Dompet rupiah tidak disimpan: nilainya `totalSaldo − yenNilai`. Kedua dompet karena itu selalu berjumlah total kas.
+- `metadata/ledger_summary` menyimpan `yenSaldo`, `yenNilai`, dan `yenTransaksi`. Jika field ini belum ada (ringkasan lama, atau disinkronkan aplikasi versi lama), `ensureYenSummary` melengkapinya dari transaksi yen saja tanpa mengubah total kas.
+- Kurs dikunci saat dicatat. Yen masuk memakai kurs yang diisi; yen keluar memakai kurs rata-rata dompet. Kurs hari ini di panel Dompet hanya informasi.
+- `jenis: "tukar"` memindahkan uang antar dompet dalam satu dokumen. `jumlah`-nya 0 saat membeli yen, atau sebesar untung/rugi kurs saat menjual yen. `jenis: "saldo_awal"` hanya bisa menjadi transaksi yen pertama. Catat untung bulanan yang belum masuk kas sebelum mengisinya; saldo bank sudah memuat uang itu, jadi mencatatnya belakangan membuatnya terhitung dua kali. Keduanya tidak bisa diedit; batalkan lalu catat ulang.
+- Yen masuk yang sudah dipakai tidak bisa dibatalkan sebelum transaksi yen sesudahnya dibatalkan, supaya dompet tidak minus.
+- Tukar yen tanpa selisih tidak muncul di filter Pemasukan/Pengeluaran dan tidak disalin ke laporan publik.
+- Web dan aplikasi HP perlu diperbarui bersamaan. Versi lama tetap menghitung total kas dengan benar, tetapi mengubah atau membatalkan transaksi yen dari versi lama membuat saldo dompet meleset sampai Sinkronisasi Saldo ditekan di versi baru; transaksi yang nominalnya diubah dari versi lama harus dibatalkan dan dicatat ulang.
+
 ## Verifikasi lokal
 
 `node --test tests/ledger-*.test.mjs` menjalankan modul layanan asli dengan penyimpanan Firestore dalam memori yang memodelkan transaksi, konflik baca, dan retry. Tes ini memeriksa integritas data, bukan enforcement rules Firestore. Pengujian emulator/rules gabungan tetap diperlukan sebelum aktivasi publik.

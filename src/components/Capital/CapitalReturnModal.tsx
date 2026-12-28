@@ -41,7 +41,7 @@ export function CapitalReturnModal({ advance, onClose, onCompleted }: {
         <p>Sisa: <strong>{formatIDR(remaining)}</strong></p>
       </div>
       <RupiahInput label="Nominal yang kembali" value={jumlah} onChange={setJumlah} disabled={busy} className="min-h-11 text-base" />
-      <p className="text-sm text-slate-500">Isi nominal yang benar-benar sudah diterima. Sisa modal tetap tercatat sampai lunas.</p>
+      <p className="text-sm text-slate-500">Isi nominal yang benar-benar sudah diterima. Sisa modal tetap tercatat sampai lunas. Uangnya masuk ke dompet rupiah; kalau diterima dalam yen, catat Tukar Yen setelahnya.</p>
       <Input label="Tanggal kembali" type="date" value={tanggal} disabled={busy} onChange={e => setTanggal(e.target.value)} className="min-h-11 text-base" />
       <label className="block text-sm">Metode penerimaan<select value={metode} disabled={busy} onChange={e => setMetode(e.target.value)} className="mt-1 w-full min-h-11 rounded-xl border border-surface-border px-3 text-base bg-white"><option>Transfer</option><option>Cash</option><option>E-Wallet</option></select></label>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}

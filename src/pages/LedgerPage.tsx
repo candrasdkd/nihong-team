@@ -13,9 +13,14 @@ import { LEDGER_PAGE_SIZE, useLedger } from "../hooks/useLedger";
 import { useAdminOutlet } from "../hooks/useAdminOutlet";
 import { LedgerFormModal } from "../components/Ledger/LedgerFormModal";
 import { LedgerFilterModal } from "../components/Ledger/LedgerFilterModal";
+import { LedgerWalletPanel } from "../components/Ledger/LedgerWalletPanel";
+import { YenExchangeModal } from "../components/Ledger/YenExchangeModal";
+import { YenOpeningModal } from "../components/Ledger/YenOpeningModal";
 import {
   CategorySummaryCard,
   CustomChartTooltip,
+  EntryAmount,
+  entryTone,
   formatGroupDate,
   formatShortIDR,
   getMethodIcon,
@@ -26,6 +31,8 @@ import {
 } from "../components/Ledger/LedgerPageParts";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { useCapitalAdvance } from "../hooks/useCapitalAdvance";
+import { useExchangeRate } from "../hooks/useExchangeRate";
+import { describeYenAmount } from "../utils/ledgerWallet";
 import { CapitalAdvanceTracker } from "../components/Capital/CapitalAdvanceTracker";
 import { formatLongDateId } from "../utils/date";
 import { FAB_COLOR_CLASS } from "../utils/constants";
@@ -37,6 +44,7 @@ import {
   Pencil,
   ArrowUpRight,
   ArrowDownLeft,
+  ArrowLeftRight,
   X,
   FileText,
   Download,
@@ -61,6 +69,10 @@ import {
 export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTrigger?: number; onFormTriggerConsumed?: () => void }) {
   const [showHistory, setShowHistory] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [yenModal, setYenModal] = useState<"opening" | "exchange" | null>(null);
+  const { rate, updatedAt: rateAt } = useExchangeRate();
+  // Tanpa waktu sumber, kurs hanya nilai bawaan saat offline: jangan dipakai menilai uang.
+  const todayRate = rate !== null && rateAt !== null ? Math.round(rate * 100) / 100 : null;
   const { showToast } = useAdminOutlet();
   const {
     error, retry,
@@ -112,6 +124,10 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
     handleDelete,
     handleBulkDelete,
     handleSubmitForm,
+    yenSummary,
+    handleExchange,
+    handleOpening,
+    openEntry,
     fetchAllFilteredLedger,
     filterCount,
     defaultFrom,
@@ -212,6 +228,14 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
           loading={loadingAdvances}
           onMarkReturned={handleMarkReturned}
         />
+        {yenSummary && (
+          <LedgerWalletPanel
+            summary={yenSummary}
+            todayRate={todayRate}
+            onOpening={() => setYenModal("opening")}
+            onExchange={() => setYenModal("exchange")}
+          />
+        )}
         {/* Toolbar & Filters */}
         <div className="flex flex-col lg:flex-row gap-4 justify-between items-end lg:items-center bg-white/80 backdrop-blur-md p-3 rounded-2xl border border-slate-100 shadow-sm">
           <div className="relative w-full sm:w-96">
@@ -479,25 +503,24 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                               )}
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap">
-                              <TypeBadge type={r.tipe} />
+                              <TypeBadge row={r} />
                             </td>
                             <td
-                              className={`px-4 py-4 whitespace-nowrap text-sm font-black text-right font-mono ${r.tipe === "Masuk" ? "text-emerald-600" : "text-rose-600"}`}
+                              className={`px-4 py-4 whitespace-nowrap text-sm font-black text-right font-mono ${entryTone(r)}`}
                             >
-                              {r.tipe === "Masuk" ? "+" : "-"}
-                              {formatIDR(Number(r.jumlah || 0))}
+                              <EntryAmount row={r} />
                             </td>
                             <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
                               <div className="flex justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button
-                                  onClick={() =>
-                                    setShowForm({ open: true, editing: r })
-                                  }
-                                  className="p-1.5 text-slate-400 hover:text-brand-navy hover:bg-brand-mist rounded-lg transition-all"
-                                  title="Edit"
-                                >
-                                  <Pencil className="w-4 h-4" />
-                                </button>
+                                {!r.jenis && (
+                                  <button
+                                    onClick={() => openEntry(r)}
+                                    className="p-1.5 text-slate-400 hover:text-brand-navy hover:bg-brand-mist rounded-lg transition-all"
+                                    title="Edit"
+                                  >
+                                    <Pencil className="w-4 h-4" />
+                                  </button>
+                                )}
                                 <button
                                   onClick={() => handleDelete(r.id)}
                                   className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
@@ -542,6 +565,7 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                       {items.map((r) => {
                         const isSelected = selectedIds.has(r.id);
                         const MethodIcon = getMethodIcon(r.metode);
+                        const yen = describeYenAmount(r, formatIDR);
                         return (
                           <div
                             key={r.id}
@@ -558,16 +582,20 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
 
                             <div
                               className="flex-1 flex items-center gap-3 cursor-pointer min-w-0"
-                              onClick={() => setShowForm({ open: true, editing: r })}
+                              onClick={() => openEntry(r)}
                             >
                               <div
                                 className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                                  r.tipe === "Masuk"
+                                  r.jenis
+                                    ? "bg-brand-mist text-brand-navy"
+                                    : r.tipe === "Masuk"
                                     ? "bg-emerald-100 text-emerald-600"
                                     : "bg-rose-100 text-rose-600"
                                 }`}
                               >
-                                {r.tipe === "Masuk" ? (
+                                {r.jenis ? (
+                                  <ArrowLeftRight className="w-5 h-5" />
+                                ) : r.tipe === "Masuk" ? (
                                   <ArrowDownLeft className="w-5 h-5" />
                                 ) : (
                                   <ArrowUpRight className="w-5 h-5" />
@@ -579,10 +607,10 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
                                   {r.keterangan || "Tanpa Keterangan"}
                                 </h4>
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px]">
-                                  <span className={`font-bold font-mono ${r.tipe === "Masuk" ? "text-emerald-600" : "text-rose-600"}`}>
-                                    {r.tipe === "Keluar" && "-"}
-                                    {formatIDR(Number(r.jumlah || 0))}
+                                  <span className={`font-bold font-mono ${entryTone(r)}`}>
+                                    {yen ? yen.main : <>{r.tipe === "Keluar" && "-"}{formatIDR(Number(r.jumlah || 0))}</>}
                                   </span>
+                                  {yen && <span className="text-slate-500">{yen.sub}</span>}
                                   {r.metode && (
                                     <>
                                       <span className="text-slate-300">|</span>
@@ -685,6 +713,8 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             } : undefined}
             onClose={() => setShowForm({ open: false, editing: null })}
             onSubmit={handleSubmitForm}
+            yen={yenSummary}
+            todayRate={todayRate}
           />
         )}
       </AnimatePresence>
@@ -789,6 +819,8 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
           />
         )}
 
+        {yenModal === "opening" && yenSummary && <YenOpeningModal key="yen-opening" totalSaldo={yenSummary.totalSaldo} todayRate={todayRate} onSubmit={handleOpening} onClose={() => setYenModal(null)} />}
+        {yenModal === "exchange" && yenSummary && <YenExchangeModal key="yen-exchange" summary={yenSummary} onSubmit={handleExchange} onClose={() => setYenModal(null)} />}
         {returning && <CapitalReturnModal key="capital-return" advance={returning} onClose={() => setReturning(null)} onCompleted={retry} />}
         {showHistory && <LedgerHistoryModal key="ledger-history" onClose={() => setShowHistory(false)} onRestored={retry} />}
         {showShare && <LedgerShareModal key="ledger-share" filters={reportFilters} onClose={() => setShowShare(false)} />}

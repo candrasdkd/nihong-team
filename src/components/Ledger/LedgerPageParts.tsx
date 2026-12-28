@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import { formatIDR } from "../../utils/format";
 import { todayStr } from "../../utils/date";
 import { formatLongDateId } from "../../utils/date";
+import { describeYenAmount, ledgerKindLabel } from "../../utils/ledgerWallet";
+import type { LedgerEntry } from "../../services/ledgerFirebase";
 import {
   TrendingUp,
   TrendingDown,
@@ -176,18 +178,31 @@ export function StatCard({
   );
 }
 
-export function TypeBadge({ type }: { type: "Masuk" | "Keluar" }) {
+export function TypeBadge({ row }: { row: LedgerEntry }) {
   return (
     <span
       className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border transition-colors ${
-        type === "Masuk"
+        row.jenis
+          ? "bg-brand-mist text-brand-navy border-brand-navy/15"
+          : row.tipe === "Masuk"
           ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
           : "bg-rose-500/10 text-rose-700 border-rose-500/20"
       }`}
     >
-      {type === "Masuk" ? "Pemasukan" : "Pengeluaran"}
+      {ledgerKindLabel(row, { Masuk: "Pemasukan", Keluar: "Pengeluaran" })}
     </span>
   );
+}
+
+/** Warna nominal: hijau masuk, merah keluar, navy untuk pindah antar dompet. */
+export const entryTone = (row: LedgerEntry) =>
+  row.jenis ? "text-brand-navy" : row.tipe === "Masuk" ? "text-emerald-600" : "text-rose-600";
+
+/** Nominal di tabel. Transaksi yen menampilkan yen dulu, lalu nilai rupiahnya. */
+export function EntryAmount({ row }: { row: LedgerEntry }) {
+  const yen = describeYenAmount(row, formatIDR);
+  if (!yen) return <>{row.tipe === "Masuk" ? "+" : "-"}{formatIDR(Number(row.jumlah || 0))}</>;
+  return <>{yen.main}<span className="mt-0.5 block font-sans text-xs font-semibold text-slate-500">{yen.sub}</span></>;
 }
 
 /** Props yang diisi Recharts ke komponen tooltip kustom. */
@@ -226,7 +241,8 @@ export function CategorySummaryCard({ data }: { data: { kategori: string; total:
   const [activeTab, setActiveTab] = useState<"Masuk" | "Keluar">("Keluar");
 
   const filteredData = useMemo(() => {
-    return data.filter(d => d.tipe === activeTab);
+    // Tukar yen tanpa selisih bernilai 0 dan tidak perlu baris sendiri.
+    return data.filter(d => d.tipe === activeTab && d.total > 0);
   }, [data, activeTab]);
 
   const maxTotal = useMemo(() => {

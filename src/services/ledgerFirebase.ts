@@ -8,8 +8,13 @@ import { db } from "../lib/firebase";
 import { getCurrentUser } from "../lib/currentUser";
 import { todayStr } from "../utils/date";
 import { getReturnedAmount, summarizeLedger, validateAmount, validateLedgerDate } from "../utils/ledger";
+import {
+  addYen, buildYenExchange, buildYenOpening, checkYenBalance, CLEARED_YEN_FIELDS, entryWallet, hasYen, hasYenSummary,
+  subtractYen, sumYen, valueYenEntry, yenChange,
+  type ExchangeDirection, type LedgerYenFields, type Wallet, type YenBalance,
+} from "../utils/ledgerWallet";
 
-export type LedgerEntry = {
+export type LedgerEntry = LedgerYenFields & {
   id: string;
   tanggal: string; // YYYY-MM-DD, local calendar date (never a UTC timestamp).
   tipe: "Masuk" | "Keluar";
@@ -17,7 +22,8 @@ export type LedgerEntry = {
   keterangan: string | null;
   metode: string | null;
   rekening?: string | null;
-  jumlah: number; // Positive whole rupiah.
+  /** Pengaruh ke total kas dalam rupiah bulat; 0 hanya untuk tukar yen/saldo awal tanpa selisih. */
+  jumlah: number;
   catatan: string | null;
   createdAt?: number;
   updatedAt?: number;
@@ -27,8 +33,16 @@ export type LedgerEntry = {
   voidedAt?: number | null;
   voidedBy?: string | null;
 };
-export type LedgerUpsert = Pick<LedgerEntry, "tanggal" | "tipe" | "kategori" | "keterangan" | "metode" | "jumlah" | "catatan" | "createdAt">;
-export type LedgerSummary = { totalSaldo: number; totalMasuk: number; totalKeluar: number; lastUpdated: number; revision?: number };
+export type LedgerUpsert = Pick<LedgerEntry, "tanggal" | "tipe" | "kategori" | "keterangan" | "metode" | "jumlah" | "catatan" | "createdAt"> & {
+  /** Dompet transaksi; absen = rupiah (atau dompet semula saat mengedit). */
+  dompet?: Wallet;
+  /** Wajib untuk dompet yen. `jumlah` rupiahnya dihitung layanan, bukan oleh pemanggil. */
+  jumlahYen?: number | null;
+  /** Rupiah per 1 yen; hanya untuk yen masuk. */
+  kurs?: number | null;
+};
+/** Field yen absen pada ringkasan lama atau yang baru disinkronkan aplikasi versi lama (lihat ensureYenSummary). */
+export type LedgerSummary = { totalSaldo: number; totalMasuk: number; totalKeluar: number; lastUpdated: number; revision?: number } & Partial<YenBalance>;
 export type FetchParams = {
   from?: string; to?: string; type?: "Masuk" | "Keluar"; category?: string;
   order?: { field: keyof LedgerEntry; direction: "asc" | "desc" }; limit?: number;
@@ -126,6 +140,34 @@ export async function readLedgerSummary(): Promise<LedgerSummary | null> {
   const snap = await getDocFromServer(summaryRef());
   return snap.exists() ? snap.data() as LedgerSummary : null;
 }
+/** Transaksi yen saja (termasuk tukar dan saldo awal); dokumen rupiah tidak ikut dibaca. */
+async function fetchYenLedger(): Promise<LedgerEntry[]> {
+  const snap = await getDocsFromServer(query(collection(db, "ledger"), where("jumlahYen", ">", 0)));
+  return snap.docs.map(mapDoc);
+}
+/** Lengkapi saldo yen di ringkasan jika belum ada, dari transaksi yen saja. Total kas tidak diubah. */
+export async function ensureYenSummary(): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const before = await getDocFromServer(summaryRef());
+    if (!before.exists()) { await recalculateLedgerSummary(); return; }
+    if (hasYenSummary(before.data() as LedgerSummary)) return;
+    const baseline = summarySignature(before.data());
+    const yen = sumYen(await fetchYenLedger());
+    const saved = await runTransaction(db, async transaction => {
+      const current = await transaction.get(summaryRef());
+      if (summarySignature(current.data()) !== baseline) return false;
+      transaction.set(summaryRef(), { ...yen, revision: increment(1) }, { merge: true });
+      return true;
+    });
+    if (saved) return;
+  }
+  throw new Error("Kas sedang diperbarui perangkat lain. Coba lagi.");
+}
+async function readYenSummary(transaction: Transaction) {
+  const summary = (await transaction.get(summaryRef())).data() as LedgerSummary | undefined;
+  if (!hasYenSummary(summary)) throw new Error("Saldo dompet yen belum siap. Coba lagi.");
+  return summary;
+}
 export function subscribeLedgerSummary(onSummary: (summary: LedgerSummary) => void, onError?: (error: Error) => void) {
   return onSnapshot(summaryRef(), snap => {
     if (snap.exists()) onSummary(snap.data() as LedgerSummary);
@@ -136,8 +178,9 @@ function actor() {
   if (!user) throw new Error("Silakan masuk kembali untuk mengubah kas.");
   return user.email || user.uid;
 }
-function cleanPayload(payload: LedgerUpsert): LedgerUpsert {
-  validateAmount(payload.jumlah);
+function cleanPayload(payload: LedgerUpsert, wallet: Wallet = "IDR") {
+  // Nominal rupiah transaksi yen dihitung dari jumlah yen dan kursnya (valueYenEntry).
+  if (wallet === "IDR") validateAmount(payload.jumlah);
   validateLedgerDate(payload.tanggal);
   if (payload.tipe !== "Masuk" && payload.tipe !== "Keluar") throw new Error("Jenis transaksi tidak valid.");
   const clean = (value: string | null | undefined) => value?.trim() || null;
@@ -153,12 +196,16 @@ function audit(transaction: Transaction, action: LedgerAudit["action"], id: stri
     action, entryId: id, before: before ? { ...before, id } : null, after: { ...after, id }, actor: by, at: Date.now(),
   });
 }
-function summaryDelta(transaction: Transaction, masuk: number, keluar: number) {
+function summaryDelta(transaction: Transaction, masuk: number, keluar: number, yen?: YenBalance) {
   transaction.set(summaryRef(), {
     totalMasuk: increment(masuk), totalKeluar: increment(keluar), totalSaldo: increment(masuk - keluar),
+    // Transaksi rupiah tidak menyentuh field yen, supaya ringkasan yang belum lengkap tidak terisi angka keliru.
+    ...(yen ? { yenSaldo: increment(yen.yenSaldo), yenNilai: increment(yen.yenNilai), yenTransaksi: increment(yen.yenTransaksi) } : {}),
     revision: increment(1), lastUpdated: Date.now(),
   }, { merge: true });
 }
+export const YEN_EXCHANGE_CATEGORY = "Tukar Yen";
+export const YEN_OPENING_CATEGORY = "Saldo Awal Yen";
 function amounts(row: DocumentData | null) {
   if (!row || row.voidedAt) return { masuk: 0, keluar: 0 };
   return { masuk: row.tipe === "Masuk" ? Number(row.jumlah) : 0, keluar: row.tipe === "Keluar" ? Number(row.jumlah) : 0 };
@@ -190,21 +237,65 @@ async function readCapital(transaction: Transaction, row: DocumentData, legacy: 
 /** Entry, initial capital and global totals are created atomically. */
 export async function createLedgerEntry(payload: LedgerUpsert, opts?: { trackAsCapital?: boolean }) {
   const by = actor();
-  const clean = cleanPayload(payload);
+  const wallet = payload.dompet ?? "IDR";
+  const clean = cleanPayload(payload, wallet);
   if (opts?.trackAsCapital && clean.tipe !== "Keluar") throw new Error("Modal belanja harus berupa pengeluaran.");
-  await fetchLedgerSummary();
+  await ensureYenSummary();
   const ref = doc(collection(db, "ledger"));
   const capitalId = opts?.trackAsCapital ? ref.id : null;
-  const row = { ...clean, createdAt: Date.now(), revision: 1, capitalAdvanceId: capitalId, capitalRole: capitalId ? "expense" : null, voidedAt: null };
   await runTransaction(db, async transaction => {
+    const yenAmount = wallet === "JPY" ? valueYenEntry({ tipe: clean.tipe, jumlahYen: Number(payload.jumlahYen), kurs: payload.kurs }, await readYenSummary(transaction)) : null;
+    const row = { ...clean, ...yenAmount, createdAt: Date.now(), revision: 1, capitalAdvanceId: capitalId, capitalRole: capitalId ? "expense" : null, voidedAt: null };
     transaction.set(ref, row);
     if (capitalId) transaction.set(doc(db, "capitalAdvances", capitalId), {
-      ledgerEntryIdKeluar: ref.id, tanggalKeluar: clean.tanggal, jumlah: clean.jumlah,
+      ledgerEntryIdKeluar: ref.id, tanggalKeluar: clean.tanggal, jumlah: row.jumlah,
       keterangan: clean.keterangan, status: "belum_kembali", returnedAmount: 0,
       tanggalKembali: null, ledgerEntryIdMasuk: null, createdAt: Date.now(),
     });
     const delta = amounts(row);
-    summaryDelta(transaction, delta.masuk, delta.keluar);
+    summaryDelta(transaction, delta.masuk, delta.keluar, yenAmount ? yenChange(yenAmount) : undefined);
+    audit(transaction, "create", ref.id, null, row, by);
+  });
+  return ref.id;
+}
+
+function yenEntryRow(details: { tanggal: string; kategori: string; keterangan: string; metode?: string | null; catatan?: string | null }, amount: ReturnType<typeof buildYenExchange>) {
+  const clean = cleanPayload({ ...details, tipe: amount.tipe, jumlah: amount.jumlah, metode: details.metode ?? null, catatan: details.catatan ?? null }, "JPY");
+  return { ...clean, ...amount, createdAt: Date.now(), revision: 1, capitalAdvanceId: null, capitalRole: null, voidedAt: null };
+}
+export type YenExchangeInput = { arah: ExchangeDirection; jumlahYen: number; jumlahRupiah: number; tanggal: string; metode?: string | null; catatan?: string | null };
+/** Pindahkan uang antar dompet dalam satu dokumen, jadi tidak mungkin tercatat sebelah. */
+export async function createYenExchange(input: YenExchangeInput) {
+  const by = actor();
+  await ensureYenSummary();
+  const ref = doc(collection(db, "ledger"));
+  await runTransaction(db, async transaction => {
+    const amount = buildYenExchange(input, await readYenSummary(transaction));
+    const row = yenEntryRow({
+      tanggal: input.tanggal, kategori: YEN_EXCHANGE_CATEGORY, metode: input.metode, catatan: input.catatan,
+      keterangan: input.arah === "beli" ? "Tukar rupiah ke yen" : "Tukar yen ke rupiah",
+    }, amount);
+    transaction.set(ref, row);
+    const delta = amounts(row);
+    summaryDelta(transaction, delta.masuk, delta.keluar, yenChange(row));
+    audit(transaction, "create", ref.id, null, row, by);
+  });
+  return ref.id;
+}
+export type YenOpeningInput = { saldoRupiah: number; jumlahYen: number; kurs: number; tanggal: string; /** Total kas yang dilihat admin saat menyetujui selisihnya. */ expectedTotalSaldo: number };
+/** Pengisian pertama dompet yen. Transaksi lama tidak diubah; selisih dengan uang asli dicatat di sini. */
+export async function setYenOpening(input: YenOpeningInput) {
+  const by = actor();
+  await ensureYenSummary();
+  const ref = doc(collection(db, "ledger"));
+  await runTransaction(db, async transaction => {
+    const summary = await readYenSummary(transaction);
+    if (summary.yenTransaksi > 0) throw new Error("Dompet yen sudah terisi. Pakai Tukar Yen atau catat transaksi yen.");
+    if (summary.totalSaldo !== input.expectedTotalSaldo) throw new Error("Saldo kas baru saja berubah. Periksa lagi selisihnya, lalu simpan ulang.");
+    const row = yenEntryRow({ tanggal: input.tanggal, kategori: YEN_OPENING_CATEGORY, keterangan: "Saldo awal dompet yen" }, buildYenOpening(input, summary.totalSaldo));
+    transaction.set(ref, row);
+    const delta = amounts(row);
+    summaryDelta(transaction, delta.masuk, delta.keluar, yenChange(row));
     audit(transaction, "create", ref.id, null, row, by);
   });
   return ref.id;
@@ -213,7 +304,7 @@ export async function createLedgerEntry(payload: LedgerUpsert, opts?: { trackAsC
 /** Read the latest entry and capital record before calculating any delta. */
 export async function updateLedgerEntry(id: string, payload: Partial<LedgerUpsert>, opts?: { trackAsCapital?: boolean; expectedRevision?: number }) {
   const by = actor();
-  await fetchLedgerSummary();
+  await ensureYenSummary();
   const legacy = await legacyLink(id);
   await runTransaction(db, async transaction => {
     const ref = doc(db, "ledger", id);
@@ -222,8 +313,21 @@ export async function updateLedgerEntry(id: string, payload: Partial<LedgerUpser
     const before = snap.data();
     if (before.voidedAt) throw new Error("Transaksi sudah dibatalkan.");
     if (opts?.expectedRevision !== undefined && (before.revision || 0) !== opts.expectedRevision) throw new Error("Transaksi berubah di perangkat lain. Tutup lalu buka ulang formulir.");
-    const clean = cleanPayload({ ...before, ...payload } as LedgerUpsert);
+    if (before.jenis) throw new Error("Tukar yen dan saldo awal tidak bisa diedit. Batalkan, lalu catat ulang.");
+    const wallet = payload.dompet ?? entryWallet(before);
+    const details = cleanPayload({ ...before, ...payload } as LedgerUpsert, wallet);
     const capital = await readCapital(transaction, before, legacy);
+    const summary = wallet === "JPY" || hasYen(before) ? await readYenSummary(transaction) : null;
+    let yenFields: LedgerYenFields = {};
+    let jumlah = details.jumlah;
+    if (summary && wallet === "JPY") {
+      const jumlahYen = Number(payload.jumlahYen ?? before.jumlahYen), kurs = payload.kurs ?? before.kurs;
+      const sameAmount = entryWallet(before) === "JPY" && details.tipe === before.tipe && jumlahYen === before.jumlahYen
+        && (details.tipe === "Keluar" || kurs === before.kurs);
+      if (sameAmount) jumlah = before.jumlah; // Mengubah keterangan saja tidak menggeser nilai yang sudah dikunci.
+      else ({ jumlah, ...yenFields } = valueYenEntry({ tipe: details.tipe, jumlahYen, kurs }, subtractYen(summary, yenChange(before))));
+    } else if (summary) yenFields = CLEARED_YEN_FIELDS;
+    const clean = { ...details, ...yenFields, tipe: details.tipe, jumlah };
     if (capital?.role === "return") throw new Error("Batalkan pengembalian modal melalui riwayat, lalu catat ulang untuk mengoreksinya.");
     if ((capital || opts?.trackAsCapital) && clean.tipe !== "Keluar") throw new Error("Transaksi modal harus tetap berupa pengeluaran.");
     if (capital && clean.jumlah < getReturnedAmount(capital.data)) throw new Error("Nominal modal tidak boleh kurang dari jumlah yang sudah kembali.");
@@ -241,9 +345,11 @@ export async function updateLedgerEntry(id: string, payload: Partial<LedgerUpser
         returnedAmount: 0, status: "belum_kembali", tanggalKembali: null, ledgerEntryIdMasuk: null, createdAt: Date.now(),
       });
     }
+    const yen = summary ? subtractYen(yenChange(after), yenChange(before)) : undefined;
+    if (summary && yen) checkYenBalance(addYen(summary, yen), "Yen dari transaksi ini sudah dipakai. Batalkan dulu transaksi yen yang lebih baru.");
     transaction.update(ref, after);
     const old = amounts(before), next = amounts(after);
-    summaryDelta(transaction, next.masuk - old.masuk, next.keluar - old.keluar);
+    summaryDelta(transaction, next.masuk - old.masuk, next.keluar - old.keluar, yen);
     audit(transaction, "update", id, before, after, by);
   });
 }
@@ -255,7 +361,7 @@ export async function voidLedgerEntries(ids: string[]) {
   if (!unique.length) return;
   if (unique.length > 100) throw new Error("Batalkan maksimal 100 transaksi sekaligus.");
   const by = actor();
-  await fetchLedgerSummary();
+  await ensureYenSummary();
   const links = await Promise.all(unique.map(legacyLink));
   await runTransaction(db, async transaction => {
     const entries = [];
@@ -267,6 +373,10 @@ export async function voidLedgerEntries(ids: string[]) {
       const capital = await readCapital(transaction, before, links[i]);
       entries.push({ ref, before, capital });
     }
+    const yenEntries = entries.filter(({ before }) => hasYen(before));
+    const summary = yenEntries.length ? await readYenSummary(transaction) : null;
+    const yen = summary ? subtractYen({ yenSaldo: 0, yenNilai: 0, yenTransaksi: 0 }, sumYen(yenEntries.map(({ before }) => before))) : undefined;
+    if (summary && yen) checkYenBalance(addYen(summary, yen), "Yen dari transaksi ini sudah dipakai. Batalkan dulu transaksi yen yang lebih baru.");
     const capitalUpdates = new Map<string, { ref: NonNullable<typeof entries[number]["capital"]>["ref"]; data: DocumentData }>();
     for (const { before, capital } of entries) {
       if (!capital) continue;
@@ -293,14 +403,14 @@ export async function voidLedgerEntries(ids: string[]) {
       if (data.returnedAmount < 0) throw new Error("Riwayat pengembalian modal tidak konsisten. Periksa transaksi terkait.");
       transaction.update(ref, { returnedAmount: data.returnedAmount, status: data.status === "dibatalkan" ? "dibatalkan" : data.returnedAmount >= data.jumlah ? "sudah_kembali" : "belum_kembali", updatedAt: Date.now() });
     }
-    if (entries.length) summaryDelta(transaction, masuk, keluar);
+    if (entries.length) summaryDelta(transaction, masuk, keluar, yen);
   });
 }
 export async function deleteLedgerEntry(id: string) { return voidLedgerEntries([id]); }
 
 export async function restoreLedgerEntry(id: string) {
   const by = actor();
-  await fetchLedgerSummary();
+  await ensureYenSummary();
   const legacy = await legacyLink(id);
   await runTransaction(db, async transaction => {
     const ref = doc(db, "ledger", id);
@@ -317,10 +427,16 @@ export async function restoreLedgerEntry(id: string) {
       if (returnedAmount > capital.data.jumlah) throw new Error("Pemulihan melebihi sisa modal. Periksa pengembalian lain.");
     }
     const after = { ...before, voidedAt: null, voidedBy: null, updatedAt: Date.now(), revision: (before.revision || 0) + 1 };
+    const yen = hasYen(before) ? yenChange(after) : undefined;
+    if (yen) {
+      const summary = await readYenSummary(transaction);
+      if (before.jenis === "saldo_awal" && summary.yenTransaksi > 0) throw new Error("Dompet yen sudah terisi, jadi saldo awal ini tidak bisa dipulihkan.");
+      checkYenBalance(addYen(summary, yen), "Saldo yen sudah berubah sejak transaksi ini dibatalkan. Catat ulang sebagai transaksi baru.");
+    }
     transaction.update(ref, after);
     if (capital) transaction.update(capital.ref, { returnedAmount, status: returnedAmount >= capital.data.jumlah ? "sudah_kembali" : "belum_kembali", updatedAt: Date.now() });
     const delta = amounts(after);
-    summaryDelta(transaction, delta.masuk, delta.keluar);
+    summaryDelta(transaction, delta.masuk, delta.keluar, yen);
     audit(transaction, "restore", id, before, after, by);
   });
 }

@@ -22,7 +22,8 @@ export function describeLedgerScope(filters: LedgerFilters) {
 }
 export function publicLedgerRows(rows: ReturnType<typeof filterLedger>): PublicLedgerRow[] {
   // Do not copy internal notes, account names, audit data or global balances to public reports.
-  return rows.map(row => ({ tanggal: row.tanggal, tipe: row.tipe, kategori: row.kategori, keterangan: row.keterangan, jumlah: row.jumlah }));
+  // Tukar yen tanpa selisih (jumlah 0) hanya pindah dompet, bukan pemasukan atau pengeluaran.
+  return rows.filter(row => row.jumlah > 0).map(row => ({ tanggal: row.tanggal, tipe: row.tipe, kategori: row.kategori, keterangan: row.keterangan, jumlah: row.jumlah }));
 }
 function requireAdminSession() {
   if (!getCurrentUser()) throw new Error("Silakan masuk kembali.");

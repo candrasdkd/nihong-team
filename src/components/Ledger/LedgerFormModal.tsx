@@ -13,6 +13,10 @@ import { todayStr } from "../../utils/date";
 import { endOfMonth, startOfMonth, toInputDate } from "../../utils/date";
 import { formatIDR } from "../../utils/format";
 import {
+  entryWallet, formatYenAmount, formatYenRate, subtractYen, valueYenEntry, yenChange, type Wallet, type YenBalance,
+} from "../../utils/ledgerWallet";
+import { DecimalInput } from "../Order/OrderPriceCalculator";
+import {
   Calendar,
   FileText,
   Calculator,
@@ -27,8 +31,13 @@ export function LedgerFormModal({
   initial,
   onClose: closeModal,
   onSubmit,
+  yen = null,
+  todayRate = null,
 }: {
   initial?: LedgerEntry;
+  /** Isi dompet yen; null atau belum pernah diisi = pilihan yen tidak ditampilkan. */
+  yen?: YenBalance | null;
+  todayRate?: number | null;
   onClose: () => void;
   onSubmit: (val: LedgerUpsert, opts?: { trackAsCapital?: boolean }) => Promise<void> | void;
 }) {
@@ -46,6 +55,10 @@ export function LedgerFormModal({
     initial ? (initial.metode || "") : "Transfer"
   );
   const [jumlah, setJumlah] = useState<number>(initial?.jumlah || 0);
+  const [dompet, setDompet] = useState<Wallet>(entryWallet(initial));
+  const [jumlahYen, setJumlahYen] = useState<number>(Number(initial?.jumlahYen || 0));
+  // null = belum disentuh, ikut kurs hari ini.
+  const [kursInput, setKursInput] = useState<number | null>(initial?.tipe === "Masuk" && initial.kurs ? initial.kurs : null);
   const [catatan, setCatatan] = useState<string>(initial?.catatan || "");
   const [submitting, setSubmitting] = useState(false);
   const [trackAsCapital, setTrackAsCapital] = useState(initial?.capitalRole === "expense");
@@ -78,6 +91,21 @@ export function LedgerFormModal({
 
   const isMonthlyProfitCategory =
     tipe === "Masuk" && kategori === "Keuntungan Bulanan";
+
+  // Keuntungan bulanan dihitung dari pesanan rupiah, jadi selalu masuk dompet rupiah.
+  const canUseYen = (yen !== null && yen.yenTransaksi > 0 || dompet === "JPY") && !isMonthlyProfitCategory;
+  const isYen = dompet === "JPY" && !isMonthlyProfitCategory;
+  const kurs = kursInput ?? todayRate ?? 0;
+  const yenPreview = (() => {
+    if (!isYen || !yen || jumlahYen <= 0 || (tipe === "Masuk" && kurs <= 0)) return null;
+    // Saat mengedit, yen dari transaksi ini dikembalikan dulu ke dompet sebelum dihitung ulang.
+    const available = subtractYen(yen, yenChange(initial));
+    try {
+      const sameAmount = entryWallet(initial) === "JPY" && initial?.tipe === tipe && initial.jumlahYen === jumlahYen && (tipe === "Keluar" || initial.kurs === kurs);
+      const amount = valueYenEntry({ tipe, jumlahYen, kurs }, available);
+      return { jumlah: sameAmount && initial ? initial.jumlah : amount.jumlah, kurs: sameAmount && initial?.kurs ? initial.kurs : amount.kurs, problem: "" };
+    } catch (error) { return { jumlah: 0, kurs: 0, problem: error instanceof Error ? error.message : "Periksa lagi jumlah yen." }; }
+  })();
 
   const panelRef = useRef<HTMLDivElement>(null);
   const isSmall =
@@ -148,7 +176,11 @@ export function LedgerFormModal({
       setError("Keterangan wajib diisi. Silakan hitung keuntungan terlebih dahulu.");
       return;
     }
-    if (!Number.isSafeInteger(jumlah) || jumlah <= 0) {
+    if (isYen && (jumlahYen <= 0 || (tipe === "Masuk" && kurs <= 0))) {
+      setError(tipe === "Masuk" ? "Isi jumlah yen dan kursnya terlebih dahulu." : "Isi jumlah yen terlebih dahulu.");
+      return;
+    }
+    if (!isYen && (!Number.isSafeInteger(jumlah) || jumlah <= 0)) {
       setError("Jumlah tidak valid atau nol. Jika ini adalah keuntungan bulanan, pastikan Anda sudah menghitungnya.");
       return;
     }
@@ -161,7 +193,10 @@ export function LedgerFormModal({
         kategori: kategori || null,
         keterangan: keterangan || null,
         metode: metode || null,
-        jumlah: Number(jumlah),
+        // Untuk yen, layanan menghitung nilai rupiahnya dari saldo dompet terbaru.
+        jumlah: Number(isYen ? yenPreview?.jumlah || 0 : jumlah),
+        dompet: isYen ? "JPY" : "IDR",
+        ...(isYen ? { jumlahYen, kurs: tipe === "Masuk" ? kurs : null } : {}),
         catatan: catatan || null,
         createdAt: initial?.createdAt ?? Date.now(),
       };
@@ -290,6 +325,25 @@ export function LedgerFormModal({
               </div>
             </div>
 
+            {canUseYen && (
+              <div className="mt-4 space-y-1.5">
+                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">Dompet</span>
+                <div role="group" aria-label="Dompet" className="grid grid-cols-2 gap-2">
+                  {([["IDR", "Rupiah"], ["JPY", "Yen"]] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={dompet === value}
+                      onClick={() => setDompet(value)}
+                      className={`min-h-11 rounded-xl border text-sm font-bold transition-colors ${dompet === value ? "border-brand-navy bg-brand-navy text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Wallet-Style Amount Input */}
             <div className={`p-4 rounded-xl border transition-all duration-300 mt-4 flex flex-col items-center justify-center ${isMasuk
                 ? "bg-emerald-500/5 border-emerald-500/10 focus-within:border-emerald-500/40 focus-within:ring-4 focus-within:ring-emerald-500/5"
@@ -301,8 +355,9 @@ export function LedgerFormModal({
               <div className="w-full relative flex items-center justify-center">
                 <RupiahInput
                   label=""
-                  value={jumlah}
-                  onChange={setJumlah}
+                  currency={isYen ? "JPY" : "IDR"}
+                  value={isYen ? jumlahYen : jumlah}
+                  onChange={isYen ? setJumlahYen : setJumlah}
                   disabled={isMonthlyProfitCategory}
                   className={`w-full text-center text-3xl sm:text-4xl font-extrabold tracking-tight focus:!ring-0 focus:!border-0 !border-0 !bg-transparent !shadow-none py-1 font-mono transition-all ${isMasuk
                       ? "text-emerald-600 placeholder:text-emerald-300/50"
@@ -312,6 +367,26 @@ export function LedgerFormModal({
               </div>
             </div>
           </div>
+
+          {isYen && (
+            <div className="space-y-3 rounded-xl border border-surface-border bg-surface-base p-4 text-sm text-slate-700">
+              {tipe === "Masuk" && (
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-slate-600">Kurs (rupiah per 1 yen)</p>
+                  <DecimalInput ariaLabel="Kurs yen" value={kurs} onChange={setKursInput} placeholder="113,8" className="w-full" />
+                </div>
+              )}
+              {yenPreview?.problem ? (
+                <p role="alert" className="text-rose-700">{yenPreview.problem}</p>
+              ) : (
+                <p aria-live="polite">
+                  {yenPreview
+                    ? <>Tercatat <strong className="tabular-nums">{formatIDR(yenPreview.jumlah)}</strong>{tipe === "Keluar" && ` (kurs rata-rata ${formatYenRate(yenPreview.kurs)})`}</>
+                    : `Isi dompet yen ${formatYenAmount(yen?.yenSaldo || 0)}.`}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Profit Calculator Section */}
           <AnimatePresence>
