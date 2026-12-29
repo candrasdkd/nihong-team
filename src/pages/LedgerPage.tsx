@@ -5,6 +5,7 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Card } from "../components/ui/Card";
 import { StickyPageHeader } from "../components/ui/StickyPageHeader";
+import { ActionMenu } from "../components/ui/ActionMenu";
 import { formatIDR } from "../utils/format";
 import { LedgerHistoryModal } from "../components/Ledger/LedgerHistoryModal";
 import { LedgerShareModal } from "../components/Ledger/LedgerShareModal";
@@ -17,58 +18,37 @@ import { LedgerWalletPanel } from "../components/Ledger/LedgerWalletPanel";
 import { YenExchangeModal } from "../components/Ledger/YenExchangeModal";
 import { YenOpeningModal } from "../components/Ledger/YenOpeningModal";
 import {
-  CategorySummaryCard,
-  CustomChartTooltip,
   EntryAmount,
   entryTone,
   formatGroupDate,
-  formatShortIDR,
-  getMethodIcon,
   LedgerMobileSkeleton,
+  LedgerSummaryPanel,
   LedgerTableSkeleton,
-  StatCard,
-  TypeBadge,
 } from "../components/Ledger/LedgerPageParts";
 import { ConfirmModal } from "../components/ui/ConfirmModal";
 import { useCapitalAdvance } from "../hooks/useCapitalAdvance";
 import { useExchangeRate } from "../hooks/useExchangeRate";
-import { describeYenAmount } from "../utils/ledgerWallet";
 import { CapitalAdvanceTracker } from "../components/Capital/CapitalAdvanceTracker";
-import { formatLongDateId } from "../utils/date";
 import { FAB_COLOR_CLASS } from "../utils/constants";
 import {
   Search,
-  Filter,
+  SlidersHorizontal,
   Plus,
   Trash2,
   Pencil,
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowLeftRight,
-  X,
-  FileText,
   Download,
-  Coins,
-  Activity,
-  BarChart3,
   RotateCw,
   Share2,
   History,
+  ListChecks,
+  Wallet,
 } from "lucide-react";
 import { exportLedgerToExcel } from "../utils/exportExcelLazy";
-import {
-  ResponsiveContainer,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  AreaChart,
-  Area,
-} from "recharts";
 
 export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTrigger?: number; onFormTriggerConsumed?: () => void }) {
   const [showHistory, setShowHistory] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
   const [yenModal, setYenModal] = useState<"opening" | "exchange" | null>(null);
   const { rate, updatedAt: rateAt } = useExchangeRate();
   // Tanpa waktu sumber, kurs hanya nilai bawaan saat offline: jangan dipakai menilai uang.
@@ -96,13 +76,12 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
     loading,
     selectedIds,
     setSelectedIds,
-    showCharts,
-    setShowCharts,
     filtered,
     categories,
     totalMasuk,
     totalKeluar,
     saldo,
+    filteredYen,
     toggleSelect,
     toggleSelectAll,
     allDisplayedSelected,
@@ -116,8 +95,8 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
     setShowForm,
     showFilter,
     setShowFilter,
-    showStats,
-    setShowStats,
+    showSummary,
+    setShowSummary,
     confirmModal,
     setConfirmModal,
     handleRecalculate,
@@ -145,7 +124,9 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
       ? globalSummary.totalKeluar
       : totalKeluar;
 
-  const handleShareReport = () => setShowShare(true);
+  const yenOpen = !!yenSummary && yenSummary.yenTransaksi > 0;
+  const summaryYen = !isViewingFilteredSummary && yenSummary ? yenSummary : filteredYen;
+
   const handleExport = async () => {
     try {
       await exportLedgerToExcel(await fetchAllFilteredLedger(), "Laporan_Kas.xlsx");
@@ -170,500 +151,280 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
     }
   }, [formTrigger, onFormTriggerConsumed]);
 
-
+  const totalSaldo = globalSummary ? globalSummary.totalSaldo : saldo;
+  const canLoadMore = (hasMore && !q.trim()) || renderLimit < filtered.length;
+  // Di ponsel kotak centang baru muncul setelah "Pilih beberapa", supaya daftarnya tetap lega.
+  const selecting = selectMode || selectedCount > 0;
+  const stopSelecting = () => { setSelectedIds(new Set()); setSelectMode(false); };
+  const emptyText = hasMore
+    ? { title: "Belum ada transaksi aktif di halaman ini", hint: "Muat halaman berikutnya untuk melanjutkan." }
+    : isViewingFilteredSummary
+    ? { title: "Tidak ada transaksi yang cocok", hint: "Ubah kata kunci atau filternya." }
+    : { title: "Belum ada transaksi", hint: "Tekan Tambah Transaksi untuk mencatat yang pertama." };
 
   return (
     <div className="min-h-screen bg-surface-base pb-24 font-sans text-slate-800">
       <StickyPageHeader
-        icon={Activity}
+        icon={Wallet}
         title="Buku Kas"
         subtitle="Kelola arus kas masuk dan keluar"
-        titleClassName="bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent"
-        titleExtra={
-          <button
-            disabled={syncingSummary}
-            onClick={handleRecalculate}
-            className="p-1 text-slate-400 hover:text-brand-navy rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50 flex items-center justify-center"
-            title="Sinkronisasi Saldo"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${syncingSummary ? "animate-spin text-brand-navyLight" : ""}`} />
-          </button>
-        }
         action={
           <>
-            <Button
-              variant="outline"
-              onClick={handleShareReport}
-              disabled={loading || !!error}
-              className="hidden sm:flex items-center gap-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm h-10 text-xs font-semibold"
-            >
-              <Share2 className="w-4 h-4 text-brand-navy" />
-              <span>Bagikan Laporan</span>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleExport}
-              disabled={loading || !!error || !filtered.length}
-              className="hidden sm:flex items-center gap-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 shadow-sm h-10 text-xs font-semibold"
-            >
-              <Download className="w-4 h-4 text-emerald-600" />
-              <span>Export Excel</span>
-            </Button>
-            <Button
-              onClick={() => setShowForm({ open: true, editing: null })}
-              className="hidden sm:flex items-center gap-2 bg-brand-navyDark hover:bg-brand-navy text-white shadow-lg shadow-slate-900/10 h-10 text-xs font-semibold"
-            >
-              <Plus className="w-4 h-4" />
+            <Button onClick={() => setShowForm({ open: true, editing: null })} className="hidden sm:flex">
+              <Plus className="h-4 w-4" />
               <span>Tambah Transaksi</span>
             </Button>
+            <ActionMenu
+              label="Aksi lainnya"
+              busy={syncingSummary}
+              items={[
+                { label: "Pilih beberapa", icon: ListChecks, onSelect: () => setSelectMode(true), disabled: !filtered.length, className: "sm:hidden" },
+                { label: "Riwayat", icon: History, onSelect: () => setShowHistory(true) },
+                { label: "Bagikan Laporan", icon: Share2, onSelect: () => setShowShare(true), disabled: loading || !!error },
+                { label: "Export Excel", icon: Download, onSelect: () => void handleExport(), disabled: loading || !!error || !filtered.length },
+                { label: "Sinkronisasi Saldo", icon: RotateCw, onSelect: () => void handleRecalculate(), disabled: syncingSummary },
+              ]}
+            />
           </>
         }
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-4 lg:px-5 py-4 space-y-4">
+      <div className="mx-auto max-w-7xl space-y-3 px-4 py-4 sm:space-y-4 sm:px-5 lg:px-6">
         {(error || capitalError) && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 space-y-2"><p>{error || capitalError}</p>{error && <Button variant="outline" onClick={retry}>Coba lagi</Button>}</div>}
-        {/* Capital Advance Tracker Panel */}
+
+        <LedgerWalletPanel
+          totalSaldo={totalSaldo}
+          loading={loading && !globalSummary}
+          yen={yenSummary}
+          expanded={showSummary}
+          onToggleSummary={() => setShowSummary(!showSummary)}
+          onOpening={() => setYenModal("opening")}
+          onExchange={() => setYenModal("exchange")}
+        />
+        {!globalSummary && (hasMore || isViewingFilteredSummary) && (
+          <p className="text-sm text-amber-800">
+            Saldo belum lengkap. Buka menu titik tiga, lalu pilih Sinkronisasi Saldo.
+          </p>
+        )}
+
+        <AnimatePresence initial={false}>
+          {showSummary && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden"
+            >
+              <LedgerSummaryPanel
+                filtered={isViewingFilteredSummary}
+                totalMasuk={summaryTotalMasuk}
+                totalKeluar={summaryTotalKeluar}
+                flow={summaryYen}
+                wallet={yenOpen ? yenSummary : null}
+                todayRate={todayRate}
+                chartData={chartData}
+                categories={categoryBreakdown}
+                partialCount={hasMore ? filtered.length : null}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <CapitalAdvanceTracker
           pending={pending}
           loading={loadingAdvances}
           onMarkReturned={handleMarkReturned}
         />
-        {yenSummary && (
-          <LedgerWalletPanel
-            summary={yenSummary}
-            todayRate={todayRate}
-            onOpening={() => setYenModal("opening")}
-            onExchange={() => setYenModal("exchange")}
-          />
-        )}
-        {/* Toolbar & Filters */}
-        <div className="flex flex-col lg:flex-row gap-4 justify-between items-end lg:items-center bg-white/80 backdrop-blur-md p-3 rounded-2xl border border-slate-100 shadow-sm">
-          <div className="relative w-full sm:w-96">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-              <Search className="w-4 h-4" />
+
+        <Card padding={false} className="overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-slate-100 p-3 sm:px-5">
+            <div className="relative min-w-0 flex-1 sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+              <Input
+                type="search"
+                aria-label="Cari transaksi"
+                placeholder="Cari transaksi"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="h-11 pl-9 sm:h-10"
+              />
             </div>
-            <Input
-              placeholder="Cari transaksi..."
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              className="pl-9 bg-slate-50 border-slate-100 focus:bg-white rounded-xl transition-all h-11"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <Button variant="outline" onClick={() => setShowHistory(true)} className="min-h-11 flex items-center gap-2"><History className="w-4 h-4" /><span>Riwayat</span></Button>
-            {/* Desktop toggle chart */}
-            <Button
-              variant="outline"
-              onClick={() => setShowCharts(!showCharts)}
-              className={`hidden sm:flex items-center gap-2 h-11 border-slate-200 text-slate-700 bg-white hover:bg-slate-50 ${showCharts ? "bg-brand-mist border-brand-navy/20 text-brand-navy" : ""}`}
-            >
-              <BarChart3 className="w-4 h-4 text-brand-navyLight" />
-              <span>{showCharts ? "Sembunyikan Grafik" : "Tampilkan Grafik"}</span>
-            </Button>
-
-            {/* Mobile toggles */}
-            <Button
-              variant="outline"
-              onClick={() => setShowStats(!showStats)}
-              className={`sm:hidden flex-1 h-11 flex items-center justify-center gap-2 transition-all ${
-                showStats
-                  ? "bg-slate-900 text-white border-slate-900 hover:bg-slate-800"
-                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              {showStats ? (
-                <>
-                  <X className="w-4 h-4" />
-                  <span>Tutup Ringkasan</span>
-                </>
-              ) : (
-                <>
-                  <FileText className="w-4 h-4 text-brand-navyLight" />
-                  <span>Ringkasan</span>
-                </>
-              )}
-            </Button>
-
-            {pending.length > 0 && (
-              <div className="flex items-center gap-1.5 px-3 h-11 bg-rose-50/80 border border-rose-100/50 rounded-xl text-rose-700 text-xs font-bold select-none shrink-0">
-                <Coins className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-                <span>Modal Aktif: {pending.length}</span>
-              </div>
-            )}
-
             <Button
               variant="outline"
               onClick={() => setShowFilter(true)}
-              className={`flex-1 sm:flex-none relative h-11 border-slate-200 ${filterCount > 0 ? "border-brand-navyLight text-brand-navy bg-brand-mist" : ""}`}
+              aria-label={filterCount > 0 ? `Filter, ${filterCount} aktif` : "Filter"}
+              className={`h-11 shrink-0 font-semibold sm:h-10 ${filterCount > 0 ? "border-brand-navyLight bg-brand-mist text-brand-navy" : ""}`}
             >
-              <Filter className="w-4 h-4 mr-2" />
-              <span>Filter</span>
-              {filterCount > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-navyLight/80 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-brand-navyLight items-center justify-center text-[8px] text-white font-bold">{filterCount}</span>
-                </span>
-              )}
+              <SlidersHorizontal className="h-4 w-4" aria-hidden />
+              <span>Filter{filterCount > 0 ? ` (${filterCount})` : ""}</span>
             </Button>
           </div>
-        </div>
 
-        {/* Stats Grid */}
-        <div className={`${showStats ? "grid" : "hidden sm:grid"} grid-cols-1 md:grid-cols-3 gap-4 animate-in fade-in slide-in-from-top-2 duration-300`}>
-          <StatCard
-            label={isViewingFilteredSummary ? "Pemasukan (Filter)" : "Total Pemasukan"}
-            value={summaryTotalMasuk}
-            type="income"
-          />
-          <StatCard
-            label={isViewingFilteredSummary ? "Pengeluaran (Filter)" : "Total Pengeluaran"}
-            value={summaryTotalKeluar}
-            type="expense"
-          />
-          <StatCard 
-            label="Sisa Saldo Kas" 
-            value={globalSummary ? globalSummary.totalSaldo : saldo} 
-            type="balance"
-            sub={
-              globalSummary && isViewingFilteredSummary
-                ? `Selisih filter: ${saldo >= 0 ? "+" : ""}${formatIDR(saldo)}`
-                : undefined
-            }
-          />
-        </div>
-
-        {hasMore && isViewingFilteredSummary && (
-          <p className="-mt-2 text-xs font-medium text-amber-700">
-            Ringkasan filter dihitung dari transaksi yang sudah dimuat ({filtered.length}). Muat lebih banyak untuk melengkapinya.
-          </p>
-        )}
-        {!globalSummary && (hasMore || isViewingFilteredSummary) && (
-          <p className="-mt-2 text-xs font-medium text-amber-700">
-            Ringkasan kas belum tersinkron. Tekan tombol sinkronisasi saldo untuk menghitung total lengkap.
-          </p>
-        )}
-
-        {/* Charts & Visualization Section */}
-        <AnimatePresence>
-          {showCharts && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.3 }}
-              className="overflow-hidden hidden sm:block"
-            >
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-1">
-                {/* Chart Card */}
-                <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-800">Aliran Arus Kas</h3>
-                      <p className="text-[10px] text-slate-400">
-                        {hasMore
-                          ? `Visualisasi sementara dari ${filtered.length} transaksi yang dimuat`
-                          : "Visualisasi pemasukan vs pengeluaran kas"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 text-[10px] font-semibold text-slate-500">
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                        Pemasukan
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-                        Pengeluaran
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-64 sm:h-72 w-full">
-                    {chartData.length === 0 ? (
-                      <div className="h-full flex items-center justify-center text-xs text-slate-400">Tidak ada data untuk grafik</div>
-                    ) : (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData} margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
-                          <defs>
-                            <linearGradient id="colorMasuk" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
-                              <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                            </linearGradient>
-                            <linearGradient id="colorKeluar" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#ef4444" stopOpacity={0.15}/>
-                              <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                          <XAxis dataKey="label" stroke="#94a3b8" fontSize={10} axisLine={false} tickLine={false} dy={8} />
-                          <YAxis stroke="#94a3b8" fontSize={10} axisLine={false} tickLine={false} tickFormatter={formatShortIDR} />
-                          <Tooltip content={<CustomChartTooltip />} />
-                          <Area type="monotone" dataKey="masuk" name="Pemasukan" stroke="#10b981" strokeWidth={2} fillOpacity={1} fill="url(#colorMasuk)" />
-                          <Area type="monotone" dataKey="keluar" name="Pengeluaran" stroke="#ef4444" strokeWidth={2} fillOpacity={1} fill="url(#colorKeluar)" />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    )}
-                  </div>
-                </div>
-
-                {/* Category allocation */}
-                <div className="lg:col-span-1">
-                  <CategorySummaryCard data={categoryBreakdown} />
-                </div>
-              </div>
-            </motion.div>
+          {isViewingFilteredSummary && !loading && (
+            <div className="border-b border-slate-100 px-4 py-2.5 text-sm text-slate-600 sm:px-5">
+              <p className="flex flex-wrap gap-x-4 gap-y-0.5 tabular-nums">
+                <span>Masuk <b className="font-semibold text-slate-900">{formatIDR(totalMasuk)}</b></span>
+                <span>Keluar <b className="font-semibold text-slate-900">{formatIDR(totalKeluar)}</b></span>
+                <span>Selisih <b className="font-semibold text-slate-900">{saldo > 0 ? "+" : ""}{formatIDR(saldo)}</b></span>
+              </p>
+              {hasMore && <p className="mt-0.5 text-xs text-amber-800">Dihitung dari {filtered.length} transaksi yang sudah dimuat. Muat lebih banyak untuk melengkapinya.</p>}
+            </div>
           )}
-        </AnimatePresence>
 
-        {/* Content Area */}
-        <Card className="bg-white shadow-sm border border-slate-100 overflow-hidden rounded-2xl">
-          {/* Desktop Table View */}
-          <div className="hidden sm:block overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-100">
-              <thead className="bg-slate-50/50">
-                <tr>
-                  <th scope="col" className="px-4 py-3.5 text-left w-10">
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navyLight cursor-pointer"
-                      aria-label="Pilih semua transaksi yang tampil"
-                      checked={allDisplayedSelected}
-                      onChange={toggleSelectAll}
-                      disabled={loading}
-                    />
-                  </th>
-                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Tanggal</th>
-                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Keterangan</th>
-                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Kategori</th>
-                  <th className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-wider text-slate-400">Status</th>
-                  <th className="px-4 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-400">Nominal</th>
-                  <th className="px-4 py-3.5 text-right text-xs font-bold uppercase tracking-wider text-slate-400">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100/60 bg-white">
+          {!loading && filtered.length === 0 ? (
+            <div className="px-6 py-14 text-center">
+              <p className="text-base font-semibold text-slate-800">{emptyText.title}</p>
+              <p className="mt-1 text-sm text-slate-500">{emptyText.hint}</p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop */}
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="min-w-full">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
+                      <th scope="col" className="w-12 py-2.5 pl-5 pr-2">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 cursor-pointer rounded border-slate-300 align-middle text-brand-navy focus:ring-brand-navyLight"
+                          aria-label="Pilih semua transaksi yang tampil"
+                          checked={allDisplayedSelected}
+                          onChange={toggleSelectAll}
+                          disabled={loading}
+                        />
+                      </th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">Keterangan</th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">Kategori</th>
+                      <th scope="col" className="px-3 py-2.5 text-right font-medium">Nominal</th>
+                      <th scope="col" className="w-24 py-2.5 pl-2 pr-5"><span className="sr-only">Aksi</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading && filtered.length === 0 ? (
+                      <LedgerTableSkeleton />
+                    ) : (
+                      groupedTransactions.map(({ date, items }) => (
+                        <React.Fragment key={date}>
+                          <tr>
+                            <th scope="rowgroup" colSpan={5} className="px-5 pb-1.5 pt-5 text-left text-sm font-semibold text-slate-600">
+                              {formatGroupDate(date)}
+                            </th>
+                          </tr>
+                          {items.map((r) => {
+                            const isSelected = selectedIds.has(r.id);
+                            const name = r.keterangan || "Tanpa keterangan";
+                            return (
+                              <tr key={r.id} className={`group border-b border-slate-100 transition-colors last:border-0 ${isSelected ? "bg-brand-mist/60" : "hover:bg-slate-50"}`}>
+                                <td className="py-3 pl-5 pr-2">
+                                  <input
+                                    type="checkbox"
+                                    aria-label={`Pilih ${name}`}
+                                    className="h-4 w-4 cursor-pointer rounded border-slate-300 align-middle text-brand-navy focus:ring-brand-navyLight"
+                                    checked={isSelected}
+                                    onChange={() => toggleSelect(r.id)}
+                                  />
+                                </td>
+                                <td className="px-3 py-3">
+                                  <p className="line-clamp-1 text-sm font-medium text-slate-900" title={name}>{name}</p>
+                                  {r.metode && <p className="mt-0.5 text-xs text-slate-500">{r.metode}</p>}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-3 text-sm text-slate-600">{r.kategori || "Tanpa kategori"}</td>
+                                <td className={`whitespace-nowrap px-3 py-3 text-right text-sm font-semibold tabular-nums ${entryTone(r)}`}>
+                                  <EntryAmount row={r} />
+                                </td>
+                                <td className="whitespace-nowrap py-3 pl-2 pr-5">
+                                  <div className="flex justify-end gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
+                                    {!r.jenis && (
+                                      <button
+                                        type="button"
+                                        onClick={() => openEntry(r)}
+                                        className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-brand-mist hover:text-brand-navy"
+                                        aria-label={`Edit ${name}`}
+                                        title="Edit"
+                                      >
+                                        <Pencil className="h-4 w-4" />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDelete(r.id)}
+                                      className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-700"
+                                      aria-label={`Batalkan ${name}`}
+                                      title="Batalkan transaksi"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </React.Fragment>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Ponsel */}
+              <div className="sm:hidden">
+                {selecting && (
+                  <div className="flex min-h-12 items-center justify-between gap-3 border-b border-slate-100 px-4 text-sm">
+                    <label className="flex min-h-11 items-center gap-3 text-slate-700">
+                      <input type="checkbox" className="h-5 w-5 rounded-md border-slate-300 text-brand-navy focus:ring-brand-navyLight" checked={allDisplayedSelected} onChange={toggleSelectAll} />
+                      Pilih semua yang tampil
+                    </label>
+                    <button type="button" onClick={stopSelecting} className="-mr-2 min-h-11 rounded-input px-2 font-semibold text-brand-navyLight">Selesai</button>
+                  </div>
+                )}
                 {loading && filtered.length === 0 ? (
-                  <LedgerTableSkeleton />
-                ) : filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center">
-                      <div className="flex flex-col items-center justify-center text-slate-400">
-                        <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-                          <FileText className="w-8 h-8 text-slate-300" />
-                        </div>
-                        <h3 className="text-sm font-bold text-slate-800">{hasMore ? "Belum ada transaksi aktif di halaman ini" : "Tidak ada transaksi"}</h3>
-                        <p className="text-xs text-slate-400 mt-1">{hasMore ? "Muat halaman berikutnya untuk melanjutkan." : "Coba kata kunci lain atau tambah transaksi baru."}</p>
-                      </div>
-                    </td>
-                  </tr>
+                  <LedgerMobileSkeleton />
                 ) : (
                   groupedTransactions.map(({ date, items }) => (
-                    <React.Fragment key={date}>
-                      {/* Group Header Row */}
-                      <tr className="bg-slate-50/30">
-                        <td colSpan={7} className="px-4 py-2.5 text-xs font-bold text-slate-400 tracking-wide select-none">
-                          {formatGroupDate(date)}
-                        </td>
-                      </tr>
-                      {items.map((r) => {
-                        const isSelected = selectedIds.has(r.id);
-                        const MethodIcon = getMethodIcon(r.metode);
-                        return (
-                          <tr
-                            key={r.id}
-                            className={`group hover:bg-slate-50/40 transition-colors ${isSelected ? "bg-brand-mist/30 hover:bg-brand-mist/40" : ""}`}
-                          >
-                            <td className="px-4 py-4">
-                              <input
-                                type="checkbox"
-                                className="w-4 h-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navyLight cursor-pointer"
-                                checked={isSelected}
-                                onChange={() => toggleSelect(r.id)}
-                              />
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">
-                              {formatLongDateId(r.tanggal).split(" ").slice(0, 2).join(" ")}
-                            </td>
-                            <td className="px-4 py-4">
-                              <div className="text-sm font-semibold text-slate-800 line-clamp-1">
-                                {r.keterangan || "Tanpa keterangan"}
-                              </div>
-                              {r.metode && (
-                                <div className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
-                                  <MethodIcon className="w-3.5 h-3.5 text-slate-400" />
-                                  <span>{r.metode}</span>
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap">
-                              {r.kategori ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200/50">
-                                  {r.kategori}
+                    <section key={date}>
+                      <h3 className="px-4 pb-1 pt-4 text-sm font-semibold text-slate-600">{formatGroupDate(date)}</h3>
+                      <ul className="divide-y divide-slate-100">
+                        {items.map((r) => {
+                          const isSelected = selectedIds.has(r.id);
+                          return (
+                            <li key={r.id}>
+                              <button
+                                type="button"
+                                aria-pressed={selecting ? isSelected : undefined}
+                                onClick={() => (selecting ? toggleSelect(r.id) : openEntry(r))}
+                                className={`flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-slate-100 ${isSelected ? "bg-brand-mist/60" : ""}`}
+                              >
+                                {selecting && <input type="checkbox" tabIndex={-1} aria-hidden readOnly checked={isSelected} className="pointer-events-none h-5 w-5 shrink-0 rounded-md border-slate-300 text-brand-navy" />}
+                                <span className="min-w-0 flex-1">
+                                  <span className="line-clamp-2 break-words text-sm font-medium text-slate-900">{r.keterangan || "Tanpa keterangan"}</span>
+                                  <span className="mt-0.5 block truncate text-xs text-slate-500">{[r.kategori, r.metode].filter(Boolean).join(" · ") || "Tanpa kategori"}</span>
                                 </span>
-                              ) : (
-                                <span className="text-slate-300 text-xs font-semibold">-</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap">
-                              <TypeBadge row={r} />
-                            </td>
-                            <td
-                              className={`px-4 py-4 whitespace-nowrap text-sm font-black text-right font-mono ${entryTone(r)}`}
-                            >
-                              <EntryAmount row={r} />
-                            </td>
-                            <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              <div className="flex justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                {!r.jenis && (
-                                  <button
-                                    onClick={() => openEntry(r)}
-                                    className="p-1.5 text-slate-400 hover:text-brand-navy hover:bg-brand-mist rounded-lg transition-all"
-                                    title="Edit"
-                                  >
-                                    <Pencil className="w-4 h-4" />
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => handleDelete(r.id)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
-                                  title="Batalkan transaksi"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </React.Fragment>
+                                <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${entryTone(r)}`}><EntryAmount row={r} /></span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
                   ))
                 )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile List View */}
-          <div className="sm:hidden">
-            {loading && filtered.length === 0 ? (
-              <LedgerMobileSkeleton />
-            ) : filtered.length === 0 ? (
-              <div className="p-16 text-center flex flex-col items-center justify-center text-slate-400">
-                <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-                  <FileText className="w-8 h-8 text-slate-300" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-800">{hasMore ? "Belum ada transaksi aktif di halaman ini" : "Tidak ada transaksi"}</h3>
-                <p className="text-sm mt-1 max-w-xs mx-auto text-slate-400">
-                  {hasMore ? "Muat halaman berikutnya untuk melanjutkan." : "Coba ubah filter pencarian Anda atau tambahkan transaksi baru."}
-                </p>
               </div>
-            ) : (
-              <div className="space-y-4 py-2">
-                {groupedTransactions.map(({ date, items }) => (
-                  <div key={date} className="space-y-1.5">
-                    <div className="px-4 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-widest static sm:sticky sm:top-16 bg-white/95 backdrop-blur-sm z-10">
-                      {formatGroupDate(date)}
-                    </div>
-                    <div className="divide-y divide-slate-100/60 bg-white border-y border-slate-100">
-                      {items.map((r) => {
-                        const isSelected = selectedIds.has(r.id);
-                        const MethodIcon = getMethodIcon(r.metode);
-                        const yen = describeYenAmount(r, formatIDR);
-                        return (
-                          <div
-                            key={r.id}
-                            className={`p-4 active:bg-slate-50 transition-colors flex items-center gap-3 ${isSelected ? "bg-brand-mist/40" : ""}`}
-                          >
-                            <div className="pt-0.5">
-                              <input
-                                type="checkbox"
-                                className="w-5 h-5 rounded-md border-slate-300 text-brand-navy focus:ring-brand-navyLight cursor-pointer"
-                                checked={isSelected}
-                                onChange={() => toggleSelect(r.id)}
-                              />
-                            </div>
+            </>
+          )}
 
-                            <div
-                              className="flex-1 flex items-center gap-3 cursor-pointer min-w-0"
-                              onClick={() => openEntry(r)}
-                            >
-                              <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                                  r.jenis
-                                    ? "bg-brand-mist text-brand-navy"
-                                    : r.tipe === "Masuk"
-                                    ? "bg-emerald-100 text-emerald-600"
-                                    : "bg-rose-100 text-rose-600"
-                                }`}
-                              >
-                                {r.jenis ? (
-                                  <ArrowLeftRight className="w-5 h-5" />
-                                ) : r.tipe === "Masuk" ? (
-                                  <ArrowDownLeft className="w-5 h-5" />
-                                ) : (
-                                  <ArrowUpRight className="w-5 h-5" />
-                                )}
-                              </div>
-
-                              <div className="min-w-0 flex-1">
-                                <h4 className="text-sm font-semibold text-slate-800 line-clamp-1 break-all">
-                                  {r.keterangan || "Tanpa Keterangan"}
-                                </h4>
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px]">
-                                  <span className={`font-bold font-mono ${entryTone(r)}`}>
-                                    {yen ? yen.main : <>{r.tipe === "Keluar" && "-"}{formatIDR(Number(r.jumlah || 0))}</>}
-                                  </span>
-                                  {yen && <span className="text-slate-500">{yen.sub}</span>}
-                                  {r.metode && (
-                                    <>
-                                      <span className="text-slate-300">|</span>
-                                      <span className="text-slate-500 flex items-center gap-1">
-                                        <MethodIcon className="w-3 h-3 text-slate-400" />
-                                        {r.metode}
-                                      </span>
-                                    </>
-                                  )}
-                                </div>
-                                {r.kategori && (
-                                  <div className="mt-1">
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200/50">
-                                      {r.kategori}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDelete(r.id);
-                              }}
-                              className="p-2 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors shrink-0"
-                              aria-label="Batalkan transaksi"
-                            >
-                              <Trash2 className="w-5 h-5" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          
-          {/* Load More Fallback Button */}
-          {((hasMore && !q.trim()) || renderLimit < filtered.length) && (
-            <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex justify-center">
+          {canLoadMore && (
+            <div className="flex justify-center border-t border-slate-100 p-3">
               <Button
-                variant="outline"
+                variant="ghost"
                 disabled={loading || loadingMore}
                 onClick={() => {
                   if (q.trim()) setRenderLimit(previous => previous + LEDGER_PAGE_SIZE);
                   else void loadMore();
                 }}
-                className="w-full sm:w-auto h-10 px-4 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto"
               >
-                {loading || loadingMore ? "Memuat..." : "Muat Lebih Banyak"}
+                {loading || loadingMore ? "Memuat..." : "Muat lebih banyak"}
               </Button>
             </div>
           )}
@@ -713,44 +474,29 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             } : undefined}
             onClose={() => setShowForm({ open: false, editing: null })}
             onSubmit={handleSubmitForm}
+            onVoid={() => {
+              const editing = showForm.editing;
+              setShowForm({ open: false, editing: null });
+              if (editing) handleDelete(editing.id);
+            }}
             yen={yenSummary}
             todayRate={todayRate}
           />
         )}
       </AnimatePresence>
 
-      {/* Mobile Share Report Button */}
-      {!error && filtered.length > 0 && (
-        <button
-          onClick={handleShareReport}
-          className="sm:hidden fixed bottom-52 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
-          title="Bagikan Laporan"
-        >
-          <Share2 className="w-5 h-5 text-brand-navy" />
-        </button>
-      )}
-
-      {/* Mobile Export Excel Button */}
-      {!error && filtered.length > 0 && (
-        <button
-          onClick={handleExport}
-          className="sm:hidden fixed bottom-36 right-6 z-35 h-12 w-12 bg-white border border-slate-100 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-all animate-in slide-in-from-bottom-5 duration-200"
-          title="Export Excel"
-        >
-          <Download className="w-5 h-5 text-emerald-600" />
-        </button>
-      )}
-
       {/* Mobile Floating Action Button */}
-      <button
-        onClick={() => setShowForm({ open: true, editing: null })}
-        aria-label="Tambah Transaksi"
-        className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-35 ${FAB_COLOR_CLASS}`}
-      >
-        <Plus className="w-6 h-6" />
-      </button>
+      {!selecting && (
+        <button
+          onClick={() => setShowForm({ open: true, editing: null })}
+          aria-label="Tambah Transaksi"
+          className={`sm:hidden fixed bottom-[76px] right-4 h-12 w-12 rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-all z-35 ${FAB_COLOR_CLASS}`}
+        >
+          <Plus className="w-6 h-6" />
+        </button>
+      )}
 
-      {/* Selection Summary Bar (Premium Floating Action Dock) */}
+      {/* Selection Summary Bar  */}
       <AnimatePresence>
         {selectedCount > 0 && (
           <div key="ledger-selection" className="fixed bottom-24 sm:bottom-6 left-0 right-0 z-[80] flex justify-center px-4 pointer-events-none">
@@ -761,43 +507,39 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
               transition={{ type: "spring", stiffness: 350, damping: 25 }}
               className="pointer-events-auto w-full sm:w-auto min-w-[320px] max-w-2xl"
             >
-              <div className="bg-slate-900/95 backdrop-blur-lg text-white rounded-2xl shadow-2xl border border-slate-800/80 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="bg-brand-navyDark text-white rounded-card shadow-card-hover p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="bg-brand-navyLight text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
-                    {selectedCount}
+                  <div className="text-sm font-semibold tabular-nums">
+                    {selectedCount} dipilih
                   </div>
-                  <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Item Terpilih</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-emerald-400 font-bold font-mono">+{formatIDR(selectedTotalMasuk)}</span>
-                      <span className="text-slate-600 text-xs">/</span>
-                      <span className="text-xs text-rose-400 font-bold font-mono">-{formatIDR(selectedTotalKeluar)}</span>
-                    </div>
+                  <div className="flex flex-wrap gap-x-3 text-sm tabular-nums text-slate-300">
+                    <span>+{formatIDR(selectedTotalMasuk)}</span>
+                    <span>-{formatIDR(selectedTotalKeluar)}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-2 border-t border-slate-800/50 pt-3 sm:pt-0 sm:border-t-0">
+                <div className="flex items-center justify-between sm:justify-end gap-2 border-t border-white/10 pt-3 sm:pt-0 sm:border-t-0">
                   <button
-                    onClick={() => setSelectedIds(new Set())}
-                    className="text-xs font-semibold text-slate-400 hover:text-white px-2 py-1.5 transition-colors"
+                    onClick={stopSelecting}
+                    className="min-h-11 rounded-input px-2 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
                   >
-                    Batal
+                    Tutup
                   </button>
                   <div className="flex items-center gap-2">
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       onClick={() => exportLedgerToExcel(filtered.filter(r => selectedIds.has(r.id)), "Laporan_Kas_Terpilih.xlsx")}
-                      className="h-9 px-3 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700 flex items-center gap-1.5"
+                      className="!text-white hover:!bg-white/10"
                     >
-                      <Download className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Ekspor Excel</span>
+                      <Download className="h-4 w-4" />
+                      <span>Export</span>
                     </Button>
                     <Button
                       onClick={handleBulkDelete}
-                      className="h-9 px-3 text-xs bg-rose-600 hover:bg-rose-700 text-white border-none flex items-center gap-1.5 shadow-lg shadow-rose-900/30"
+                      variant="danger"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Batalkan ({selectedCount})</span>
+                      <Trash2 className="h-4 w-4" />
+                      <span>Batalkan</span>
                     </Button>
                   </div>
                 </div>
@@ -815,13 +557,14 @@ export function LedgerPage({ formTrigger = 0, onFormTriggerConsumed }: { formTri
             title={confirmModal.title}
             message={confirmModal.message}
             confirmText={confirmModal.confirmText}
+            cancelText={confirmModal.cancelText}
             type={confirmModal.type}
           />
         )}
 
         {yenModal === "opening" && yenSummary && <YenOpeningModal key="yen-opening" totalSaldo={yenSummary.totalSaldo} todayRate={todayRate} onSubmit={handleOpening} onClose={() => setYenModal(null)} />}
         {yenModal === "exchange" && yenSummary && <YenExchangeModal key="yen-exchange" summary={yenSummary} onSubmit={handleExchange} onClose={() => setYenModal(null)} />}
-        {returning && <CapitalReturnModal key="capital-return" advance={returning} onClose={() => setReturning(null)} onCompleted={retry} />}
+        {returning && <CapitalReturnModal key="capital-return" advance={returning} yenOpen={yenOpen} onClose={() => setReturning(null)} onCompleted={retry} />}
         {showHistory && <LedgerHistoryModal key="ledger-history" onClose={() => setShowHistory(false)} onRestored={retry} />}
         {showShare && <LedgerShareModal key="ledger-share" filters={reportFilters} onClose={() => setShowShare(false)} />}
       </AnimatePresence>

@@ -26,13 +26,19 @@ export type YenBalance = {
   yenNilai: number;
   /** Banyaknya transaksi yen aktif; 0 berarti dompet yen belum pernah diisi. */
   yenTransaksi: number;
+  /** Total pemasukan dan pengeluaran dalam yen; tukar yen dan saldo awal tidak ikut. */
+  yenMasuk: number;
+  yenKeluar: number;
 };
 export type ExchangeDirection = "beli" | "jual";
 
 type WalletRow = LedgerYenFields & { tipe: "Masuk" | "Keluar"; jumlah: number; voidedAt?: number | null };
 type YenAmount = { tipe: "Masuk" | "Keluar"; jumlah: number; jenis: LedgerKind | null; arahYen: "Masuk" | "Keluar"; jumlahYen: number; nilaiYen: number; kurs: number };
 
-export const EMPTY_YEN: YenBalance = { yenSaldo: 0, yenNilai: 0, yenTransaksi: 0 };
+export const EMPTY_YEN: YenBalance = { yenSaldo: 0, yenNilai: 0, yenTransaksi: 0, yenMasuk: 0, yenKeluar: 0 };
+const YEN_KEYS = Object.keys(EMPTY_YEN) as (keyof YenBalance)[];
+const combineYen = (a: YenBalance, b: YenBalance, sign: 1 | -1) =>
+  Object.fromEntries(YEN_KEYS.map((key) => [key, a[key] + sign * b[key]])) as YenBalance;
 /** Dipakai saat transaksi yen diubah menjadi transaksi rupiah. */
 export const CLEARED_YEN_FIELDS = { jenis: null, arahYen: null, jumlahYen: null, nilaiYen: null, kurs: null };
 
@@ -43,7 +49,7 @@ export const hasYen = (row: LedgerYenFields | null | undefined) => Number(row?.j
 export const entryWallet = (row: LedgerYenFields | null | undefined): Wallet => (hasYen(row) && !row?.jenis ? "JPY" : "IDR");
 
 export function hasYenSummary<T extends Partial<YenBalance>>(summary: T | null | undefined): summary is T & YenBalance {
-  return !!summary && [summary.yenSaldo, summary.yenNilai, summary.yenTransaksi].every((value) => typeof value === "number");
+  return !!summary && YEN_KEYS.every((key) => typeof summary[key] === "number");
 }
 
 export function validateYenAmount(value: number) {
@@ -57,15 +63,14 @@ export function validateYenRate(value: number) {
 /** Perubahan dompet yen dari satu transaksi; nol jika dibatalkan atau bukan transaksi yen. */
 export function yenChange(row: (LedgerYenFields & { voidedAt?: number | null }) | null | undefined): YenBalance {
   if (!row || row.voidedAt || !hasYen(row)) return { ...EMPTY_YEN };
-  const sign = row.arahYen === "Keluar" ? -1 : 1;
-  return { yenSaldo: sign * Number(row.jumlahYen), yenNilai: sign * Number(row.nilaiYen || 0), yenTransaksi: 1 };
+  const keluar = row.arahYen === "Keluar", yen = Number(row.jumlahYen), nilai = Number(row.nilaiYen || 0);
+  return {
+    yenSaldo: keluar ? -yen : yen, yenNilai: keluar ? -nilai : nilai, yenTransaksi: 1,
+    yenMasuk: !row.jenis && !keluar ? yen : 0, yenKeluar: !row.jenis && keluar ? yen : 0,
+  };
 }
-export const addYen = (a: YenBalance, b: YenBalance): YenBalance => ({
-  yenSaldo: a.yenSaldo + b.yenSaldo, yenNilai: a.yenNilai + b.yenNilai, yenTransaksi: a.yenTransaksi + b.yenTransaksi,
-});
-export const subtractYen = (a: YenBalance, b: YenBalance): YenBalance => ({
-  yenSaldo: a.yenSaldo - b.yenSaldo, yenNilai: a.yenNilai - b.yenNilai, yenTransaksi: a.yenTransaksi - b.yenTransaksi,
-});
+export const addYen = (a: YenBalance, b: YenBalance): YenBalance => combineYen(a, b, 1);
+export const subtractYen = (a: YenBalance, b: YenBalance): YenBalance => combineYen(a, b, -1);
 export function sumYen(rows: (LedgerYenFields & { voidedAt?: number | null })[]): YenBalance {
   return rows.reduce<YenBalance>((sum, row) => addYen(sum, yenChange(row)), { ...EMPTY_YEN });
 }
@@ -127,6 +132,60 @@ export function buildYenOpening(input: { saldoRupiah: number; jumlahYen: number;
   };
 }
 
+// ── Modal belanja ──
+// Modal dilacak dalam mata uang saat uangnya keluar. Yang disimpan tetap nilai rupiahnya (`jumlah`,
+// `returnedAmount`), jadi catatan lama tetap terbaca; jumlah yennya dihitung balik dari perbandingan keduanya.
+
+/** `jumlahYen` kosong = modal rupiah. */
+export type CapitalAmount = { jumlah: number; jumlahYen?: number | null };
+export type CapitalReturn = { jumlah: number; modalKembali: number } & LedgerYenFields;
+
+export function capitalProgress(modal: CapitalAmount, returnedRupiah: number) {
+  const totalYen = Number(modal.jumlahYen) || 0;
+  if (totalYen <= 0) return { mataUang: "IDR" as Wallet, total: modal.jumlah, kembali: returnedRupiah, sisa: modal.jumlah - returnedRupiah };
+  // Selama nilai rupiahnya belum lunas, sisakan minimal ¥1 supaya selisih pembulatan tetap bisa dilunasi.
+  const kembali = returnedRupiah >= modal.jumlah ? totalYen : Math.min(totalYen - 1, Math.round(totalYen * (returnedRupiah / modal.jumlah)));
+  return { mataUang: "JPY" as Wallet, total: totalYen, kembali, sisa: totalYen - kembali };
+}
+
+/**
+ * Pengembalian modal ke salah satu dompet. `modal` = bagian modal yang lunas (dalam mata uang modal),
+ * `diterima` = uang yang diterima bila mata uang dompetnya berbeda.
+ * Yen yang kembali ke dompet yen memakai kurs saat keluar, jadi total kas kembali persis seperti semula.
+ */
+export function buildCapitalReturn(input: { dompet: Wallet; modal: number; diterima?: number | null }, advance: CapitalAmount, returnedRupiah: number): CapitalReturn {
+  const { mataUang, total, kembali, sisa } = capitalProgress(advance, returnedRupiah);
+  const yenCapital = mataUang === "JPY", diterima = Number(input.diterima);
+  if (yenCapital) validateYenAmount(input.modal);
+  else if (!Number.isSafeInteger(input.modal) || input.modal <= 0) throw new Error("Nominal harus berupa rupiah bulat lebih dari nol.");
+  if (input.modal > sisa) throw new Error("Pengembalian melebihi sisa modal yang belum kembali.");
+  const modalKembali = yenCapital ? Math.round(advance.jumlah * ((kembali + input.modal) / total)) - returnedRupiah : input.modal;
+  if (input.dompet === "IDR") {
+    if (!yenCapital) return { jumlah: modalKembali, modalKembali };
+    if (!Number.isSafeInteger(diterima) || diterima <= 0) throw new Error("Isi jumlah rupiah yang diterima.");
+    validateYenRate(diterima / input.modal);
+    return { jumlah: diterima, modalKembali };
+  }
+  const jumlahYen = yenCapital ? input.modal : diterima;
+  validateYenAmount(jumlahYen);
+  const kurs = modalKembali / jumlahYen;
+  if (!yenCapital) validateYenRate(kurs);
+  return { jumlah: modalKembali, modalKembali, jenis: null, arahYen: "Masuk", jumlahYen, nilaiYen: modalKembali, kurs: roundRate(kurs) };
+}
+/** Bagian modal (nilai rupiah) yang dilunasi satu transaksi pengembalian; data lama tidak punya `modalKembali`. */
+export const returnedCapital = (row: { jumlah?: number; modalKembali?: number | null }) => Number(row.modalKembali ?? row.jumlah);
+
+// ── Untung bulanan ──
+
+/** Untung pesanan rupiah masuk dompet rupiah, untung pesanan yen masuk dompet yen. Nominal nol tidak dicatat. */
+export function profitEntries<T extends { keterangan: string | null }>(details: T, profit: { idr: number; jpy: number; kurs: number }, labelled: boolean) {
+  const note = (label: string) => (labelled ? `${details.keterangan || ""} (pesanan ${label})`.trim() : details.keterangan);
+  return [
+    ...(profit.idr > 0 ? [{ ...details, keterangan: note("Rupiah"), dompet: "IDR" as Wallet, jumlah: profit.idr }] : []),
+    ...(profit.jpy > 0 ? [{ ...details, keterangan: note("Yen"), dompet: "JPY" as Wallet, jumlah: Math.round(profit.jpy * profit.kurs), jumlahYen: profit.jpy, kurs: profit.kurs }] : []),
+  ];
+}
+
 /** Perubahan dompet rupiah dari satu transaksi. */
 export function rupiahChange(row: WalletRow): number {
   if (row.voidedAt) return 0;
@@ -160,3 +219,11 @@ export function ledgerKindLabel(row: WalletRow, labels = { Masuk: "Masuk", Kelua
 }
 export const formatYenAmount = (n: number) => `${n < 0 ? "-" : ""}${yenText(Math.abs(n))}`;
 export const formatYenRate = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+/** Nominal menurut mata uangnya; dipakai untuk modal yang bisa rupiah atau yen. */
+export const formatMoney = (n: number, mataUang: Wallet, idr: (n: number) => string) => (mataUang === "JPY" ? formatYenAmount(n) : idr(n));
+/** Total modal yang belum kembali per mata uang, mis. "Rp500.000 + ¥10.000". */
+export function outstandingCapitalText(rows: { mataUang: Wallet; sisa: number }[], idr: (n: number) => string): string {
+  const total = (mataUang: Wallet) => rows.reduce((sum, row) => sum + (row.mataUang === mataUang ? row.sisa : 0), 0);
+  const rupiah = total("IDR"), yen = total("JPY");
+  return [rupiah > 0 || yen <= 0 ? idr(rupiah) : "", yen > 0 ? formatYenAmount(yen) : ""].filter(Boolean).join(" + ");
+}

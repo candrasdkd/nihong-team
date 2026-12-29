@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { type CapitalAdvance } from "../../services/capitalAdvanceFirebase";
 import { formatIDR } from "../../utils/format";
 import { formatLedgerDate, getReturnedAmount } from "../../utils/ledger";
-import { Coins, Calendar, FileText, CheckCircle2, ChevronDown, ChevronUp, AlertCircle } from "lucide-react";
+import { capitalProgress, formatMoney, outstandingCapitalText } from "../../utils/ledgerWallet";
+import { ChevronDown } from "lucide-react";
 
 interface CapitalAdvanceTrackerProps {
   pending: CapitalAdvance[];
@@ -11,6 +12,7 @@ interface CapitalAdvanceTrackerProps {
   onMarkReturned: (adv: CapitalAdvance) => void;
 }
 
+/** Satu baris ringkas; rincian tiap modal baru terbuka saat ditekan. */
 export function CapitalAdvanceTracker({
   pending,
   loading,
@@ -18,118 +20,63 @@ export function CapitalAdvanceTracker({
 }: CapitalAdvanceTrackerProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const totalPendingAmount = pending.reduce((sum, item) => sum + item.jumlah - getReturnedAmount(item), 0);
+  // Selama memuat pun tidak ditampilkan: kebanyakan waktu tidak ada modal, jadi panel kosong hanya berkedip.
+  if (loading || pending.length === 0) return null;
 
-  if (pending.length === 0 && !loading) {
-    return null;
-  }
+  const outstanding = outstandingCapitalText(pending.map(item => capitalProgress(item, getReturnedAmount(item))), formatIDR);
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden transition-all duration-300">
-      {/* Header Bar */}
+    <section aria-label="Modal belanja belum kembali" className="overflow-hidden rounded-card border border-surface-border bg-surface-card">
       <button
+        type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full px-4 py-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors text-left"
+        aria-expanded={isExpanded}
+        className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-navy/40 sm:px-6"
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/20 flex items-center justify-center text-rose-600 shrink-0">
-            <Coins className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-800 flex flex-wrap items-center gap-2">
-              <span>Modal Belanja Belum Kembali</span>
-              <span className="bg-rose-100 text-rose-700 text-xs font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
-                {pending.length} Transaksi
-              </span>
-            </h3>
-            <p className="text-sm text-slate-500 mt-1 leading-relaxed">
-              Total modal aktif yang belum kembali: <span className="font-bold text-rose-600 font-mono">{formatIDR(totalPendingAmount)}</span>
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 text-slate-400">
-          <span className="text-[10px] font-bold uppercase tracking-wider hidden sm:inline-block">
-            {isExpanded ? "Sembunyikan" : "Tampilkan Rincian"}
-          </span>
-          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </div>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <span className="text-slate-600">Modal belum kembali ({pending.length})</span>
+          <span className="font-semibold tabular-nums text-amber-800">{outstanding}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} aria-hidden />
       </button>
 
-      {/* Expanded Content */}
       <AnimatePresence initial={false}>
         {isExpanded && (
           <motion.div
             initial={{ height: 0 }}
             animate={{ height: "auto" }}
             exit={{ height: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="overflow-hidden border-t border-slate-50 bg-slate-50/30"
+            transition={{ duration: 0.2, ease: "easeInOut" }}
+            className="overflow-hidden"
           >
-            <div className="p-4">
-              {loading ? (
-                <div className="py-5 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                  <span className="w-4 h-4 border-2 border-brand-navyLight border-t-transparent rounded-full animate-spin" />
-                  <span>Memuat modal belanja...</span>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {pending.map((adv) => (
-                    <motion.div
-                      key={adv.id}
-                      layout
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      className="bg-white border border-slate-100 rounded-xl p-4 shadow-xs flex flex-col justify-between hover:shadow-md hover:border-slate-200/80 transition-all duration-300 group"
+            <ul className="divide-y divide-slate-100 border-t border-slate-100">
+              {pending.map((adv) => {
+                const { mataUang, total, kembali, sisa } = capitalProgress(adv, getReturnedAmount(adv));
+                const money = (n: number) => formatMoney(n, mataUang, formatIDR);
+                return (
+                  <li key={adv.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 sm:flex-nowrap sm:px-6">
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="line-clamp-2 break-words text-sm font-medium text-slate-900">{adv.keterangan || "Tanpa keterangan"}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {formatLedgerDate(adv.tanggalKeluar)}
+                        {kembali > 0 && ` · kembali ${money(kembali)} dari ${money(total)}`}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold tabular-nums text-slate-900">{money(sisa)}</span>
+                    <button
+                      type="button"
+                      onClick={() => onMarkReturned(adv)}
+                      className="-mr-2 ml-auto min-h-11 rounded-input px-2 text-sm font-semibold text-brand-navyLight transition-colors hover:bg-brand-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy/40 sm:ml-0"
                     >
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="text-sm font-black font-mono text-slate-800">
-                            {formatIDR(adv.jumlah - getReturnedAmount(adv))}
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/50">
-                            <AlertCircle className="w-2.5 h-2.5 text-amber-500 animate-pulse" />
-                            {getReturnedAmount(adv) > 0 ? "Kembali Sebagian" : "Belum Kembali"}
-                          </span>
-                        </div>
-
-                        <div className="space-y-1.5 text-xs text-slate-600">
-                          <p>Modal {formatIDR(adv.jumlah)} · Kembali {formatIDR(getReturnedAmount(adv))}</p>
-                          <div className="flex items-center gap-1.5 text-slate-400">
-                            <Calendar className="w-3.5 h-3.5" />
-                            <span className="font-medium text-[11px]">{formatLedgerDate(adv.tanggalKeluar)}</span>
-                          </div>
-                          {adv.keterangan ? (
-                            <div className="flex items-start gap-1.5 text-slate-600">
-                              <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                              <span className="font-semibold line-clamp-2 leading-relaxed break-all">{adv.keterangan}</span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1.5 text-slate-400 italic">
-                              <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span>Tanpa keterangan</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mt-4 pt-3 border-t border-slate-50 flex items-center justify-end">
-                        <button
-                          onClick={() => onMarkReturned(adv)}
-                          className="min-h-11 px-3.5 py-2 text-sm font-bold text-emerald-600 hover:text-white bg-emerald-50 hover:bg-emerald-600 border border-emerald-100 hover:border-emerald-600 rounded-lg transition-all duration-200 flex items-center gap-1.5 active:scale-95 cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Catat Pengembalian</span>
-                        </button>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
-            </div>
+                      Catat pengembalian
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </section>
   );
 }

@@ -9,8 +9,8 @@ import { getCurrentUser } from "../lib/currentUser";
 import { todayStr } from "../utils/date";
 import { getReturnedAmount, summarizeLedger, validateAmount, validateLedgerDate } from "../utils/ledger";
 import {
-  addYen, buildYenExchange, buildYenOpening, checkYenBalance, CLEARED_YEN_FIELDS, entryWallet, hasYen, hasYenSummary,
-  subtractYen, sumYen, valueYenEntry, yenChange,
+  addYen, buildCapitalReturn, buildYenExchange, buildYenOpening, capitalProgress, checkYenBalance, CLEARED_YEN_FIELDS, EMPTY_YEN,
+  entryWallet, formatYenAmount, hasYen, hasYenSummary, returnedCapital, subtractYen, sumYen, valueYenEntry, yenChange,
   type ExchangeDirection, type LedgerYenFields, type Wallet, type YenBalance,
 } from "../utils/ledgerWallet";
 
@@ -30,6 +30,8 @@ export type LedgerEntry = LedgerYenFields & {
   revision?: number;
   capitalAdvanceId?: string | null;
   capitalRole?: "expense" | "return" | null;
+  /** Hanya pada pengembalian modal: nilai rupiah modal yang lunas. Bisa berbeda dari `jumlah` bila kursnya berubah. */
+  modalKembali?: number | null;
   voidedAt?: number | null;
   voidedBy?: string | null;
 };
@@ -131,10 +133,6 @@ export async function recalculateLedgerSummary(): Promise<LedgerSummary> {
   }
   throw new Error("Kas sedang diperbarui perangkat lain. Coba sinkronisasi lagi.");
 }
-export async function fetchLedgerSummary(): Promise<LedgerSummary> {
-  const snap = await getDocFromServer(summaryRef());
-  return snap.exists() ? snap.data() as LedgerSummary : recalculateLedgerSummary();
-}
 /** Read the cached aggregate without scanning the ledger when it has not been initialized. */
 export async function readLedgerSummary(): Promise<LedgerSummary | null> {
   const snap = await getDocFromServer(summaryRef());
@@ -200,7 +198,7 @@ function summaryDelta(transaction: Transaction, masuk: number, keluar: number, y
   transaction.set(summaryRef(), {
     totalMasuk: increment(masuk), totalKeluar: increment(keluar), totalSaldo: increment(masuk - keluar),
     // Transaksi rupiah tidak menyentuh field yen, supaya ringkasan yang belum lengkap tidak terisi angka keliru.
-    ...(yen ? { yenSaldo: increment(yen.yenSaldo), yenNilai: increment(yen.yenNilai), yenTransaksi: increment(yen.yenTransaksi) } : {}),
+    ...(yen ? Object.fromEntries(Object.entries(yen).map(([key, value]) => [key, increment(value)])) : {}),
     revision: increment(1), lastUpdated: Date.now(),
   }, { merge: true });
 }
@@ -236,27 +234,40 @@ async function readCapital(transaction: Transaction, row: DocumentData, legacy: 
 
 /** Entry, initial capital and global totals are created atomically. */
 export async function createLedgerEntry(payload: LedgerUpsert, opts?: { trackAsCapital?: boolean }) {
+  return (await createLedgerEntries([payload], opts))[0];
+}
+/** Several entries in one commit (e.g. monthly profit in rupiah and in yen): all of them are saved, or none. */
+export async function createLedgerEntries(payloads: LedgerUpsert[], opts?: { trackAsCapital?: boolean }) {
   const by = actor();
-  const wallet = payload.dompet ?? "IDR";
-  const clean = cleanPayload(payload, wallet);
-  if (opts?.trackAsCapital && clean.tipe !== "Keluar") throw new Error("Modal belanja harus berupa pengeluaran.");
-  await ensureYenSummary();
-  const ref = doc(collection(db, "ledger"));
-  const capitalId = opts?.trackAsCapital ? ref.id : null;
-  await runTransaction(db, async transaction => {
-    const yenAmount = wallet === "JPY" ? valueYenEntry({ tipe: clean.tipe, jumlahYen: Number(payload.jumlahYen), kurs: payload.kurs }, await readYenSummary(transaction)) : null;
-    const row = { ...clean, ...yenAmount, createdAt: Date.now(), revision: 1, capitalAdvanceId: capitalId, capitalRole: capitalId ? "expense" : null, voidedAt: null };
-    transaction.set(ref, row);
-    if (capitalId) transaction.set(doc(db, "capitalAdvances", capitalId), {
-      ledgerEntryIdKeluar: ref.id, tanggalKeluar: clean.tanggal, jumlah: row.jumlah,
-      keterangan: clean.keterangan, status: "belum_kembali", returnedAmount: 0,
-      tanggalKembali: null, ledgerEntryIdMasuk: null, createdAt: Date.now(),
-    });
-    const delta = amounts(row);
-    summaryDelta(transaction, delta.masuk, delta.keluar, yenAmount ? yenChange(yenAmount) : undefined);
-    audit(transaction, "create", ref.id, null, row, by);
+  if (!payloads.length) throw new Error("Tidak ada transaksi yang disimpan.");
+  const items = payloads.map(payload => {
+    const wallet = payload.dompet ?? "IDR";
+    const clean = cleanPayload(payload, wallet);
+    if (opts?.trackAsCapital && clean.tipe !== "Keluar") throw new Error("Modal belanja harus berupa pengeluaran.");
+    return { payload, wallet, clean, ref: doc(collection(db, "ledger")) };
   });
-  return ref.id;
+  await ensureYenSummary();
+  await runTransaction(db, async transaction => {
+    const summary = items.some(item => item.wallet === "JPY") ? await readYenSummary(transaction) : null;
+    let masuk = 0, keluar = 0, yen = EMPTY_YEN;
+    for (const { payload, wallet, clean, ref } of items) {
+      const yenAmount = summary && wallet === "JPY" ? valueYenEntry({ tipe: clean.tipe, jumlahYen: Number(payload.jumlahYen), kurs: payload.kurs }, addYen(summary, yen)) : null;
+      const capitalId = opts?.trackAsCapital ? ref.id : null;
+      const row = { ...clean, ...yenAmount, createdAt: Date.now(), revision: 1, capitalAdvanceId: capitalId, capitalRole: capitalId ? "expense" : null, voidedAt: null };
+      transaction.set(ref, row);
+      if (capitalId) transaction.set(doc(db, "capitalAdvances", capitalId), {
+        ledgerEntryIdKeluar: ref.id, tanggalKeluar: clean.tanggal, jumlah: row.jumlah, jumlahYen: yenAmount?.jumlahYen ?? null,
+        keterangan: clean.keterangan, status: "belum_kembali", returnedAmount: 0,
+        tanggalKembali: null, ledgerEntryIdMasuk: null, createdAt: Date.now(),
+      });
+      const delta = amounts(row);
+      masuk += delta.masuk; keluar += delta.keluar;
+      if (yenAmount) yen = addYen(yen, yenChange(yenAmount));
+      audit(transaction, "create", ref.id, null, row, by);
+    }
+    summaryDelta(transaction, masuk, keluar, summary ? yen : undefined);
+  });
+  return items.map(item => item.ref.id);
 }
 
 function yenEntryRow(details: { tanggal: string; kategori: string; keterangan: string; metode?: string | null; catatan?: string | null }, amount: ReturnType<typeof buildYenExchange>) {
@@ -332,16 +343,20 @@ export async function updateLedgerEntry(id: string, payload: Partial<LedgerUpser
     if ((capital || opts?.trackAsCapital) && clean.tipe !== "Keluar") throw new Error("Transaksi modal harus tetap berupa pengeluaran.");
     if (capital && clean.jumlah < getReturnedAmount(capital.data)) throw new Error("Nominal modal tidak boleh kurang dari jumlah yang sudah kembali.");
     const capitalId = capital?.id || (opts?.trackAsCapital ? id : null);
-    const after = { ...before, ...clean, updatedAt: Date.now(), revision: (before.revision || 0) + 1, capitalAdvanceId: capitalId, capitalRole: capitalId ? "expense" : null };
+    const after: DocumentData = { ...before, ...clean, updatedAt: Date.now(), revision: (before.revision || 0) + 1, capitalAdvanceId: capitalId, capitalRole: capitalId ? "expense" : null };
+    const capitalYen = hasYen(after) ? after.jumlahYen : null;
     if (capital) {
       const returnedAmount = getReturnedAmount(capital.data);
+      // Bagian yang sudah kembali dihitung dari perbandingan yen dan rupiahnya, jadi keduanya tidak boleh bergeser.
+      if (returnedAmount > 0 && (hasYen(before) || hasYen(after)) && (after.jumlah !== before.jumlah || Number(capitalYen) !== Number(before.jumlahYen || 0)))
+        throw new Error("Modal yen ini sudah ada pengembaliannya. Batalkan dulu pengembaliannya sebelum mengubah jumlah atau dompetnya.");
       transaction.update(capital.ref, {
-        jumlah: clean.jumlah, tanggalKeluar: clean.tanggal, keterangan: clean.keterangan,
+        jumlah: clean.jumlah, jumlahYen: capitalYen, tanggalKeluar: clean.tanggal, keterangan: clean.keterangan,
         returnedAmount, status: returnedAmount === clean.jumlah ? "sudah_kembali" : "belum_kembali", updatedAt: Date.now(),
       });
     } else if (capitalId) {
       transaction.set(doc(db, "capitalAdvances", capitalId), {
-        ledgerEntryIdKeluar: id, tanggalKeluar: clean.tanggal, jumlah: clean.jumlah, keterangan: clean.keterangan,
+        ledgerEntryIdKeluar: id, tanggalKeluar: clean.tanggal, jumlah: clean.jumlah, jumlahYen: capitalYen, keterangan: clean.keterangan,
         returnedAmount: 0, status: "belum_kembali", tanggalKembali: null, ledgerEntryIdMasuk: null, createdAt: Date.now(),
       });
     }
@@ -375,13 +390,13 @@ export async function voidLedgerEntries(ids: string[]) {
     }
     const yenEntries = entries.filter(({ before }) => hasYen(before));
     const summary = yenEntries.length ? await readYenSummary(transaction) : null;
-    const yen = summary ? subtractYen({ yenSaldo: 0, yenNilai: 0, yenTransaksi: 0 }, sumYen(yenEntries.map(({ before }) => before))) : undefined;
+    const yen = summary ? subtractYen(EMPTY_YEN, sumYen(yenEntries.map(({ before }) => before))) : undefined;
     if (summary && yen) checkYenBalance(addYen(summary, yen), "Yen dari transaksi ini sudah dipakai. Batalkan dulu transaksi yen yang lebih baru.");
     const capitalUpdates = new Map<string, { ref: NonNullable<typeof entries[number]["capital"]>["ref"]; data: DocumentData }>();
     for (const { before, capital } of entries) {
       if (!capital) continue;
       const data = capitalUpdates.get(capital.id)?.data || { ...capital.data, returnedAmount: getReturnedAmount(capital.data) };
-      if (capital.role === "return") data.returnedAmount -= before.jumlah;
+      if (capital.role === "return") data.returnedAmount -= returnedCapital(before);
       capitalUpdates.set(capital.id, { ref: capital.ref, data });
     }
     for (const { capital } of entries) {
@@ -423,7 +438,7 @@ export async function restoreLedgerEntry(id: string) {
     if (capital?.role === "return") {
       const original = await transaction.get(doc(db, "ledger", capital.data.ledgerEntryIdKeluar));
       if (!original.exists() || original.data().voidedAt) throw new Error("Pulihkan pengeluaran modal asal terlebih dahulu.");
-      returnedAmount += before.jumlah;
+      returnedAmount += returnedCapital(before);
       if (returnedAmount > capital.data.jumlah) throw new Error("Pemulihan melebihi sisa modal. Periksa pengembalian lain.");
     }
     const after = { ...before, voidedAt: null, voidedBy: null, updatedAt: Date.now(), revision: (before.revision || 0) + 1 };
@@ -441,10 +456,17 @@ export async function restoreLedgerEntry(id: string) {
   });
 }
 
-export type CapitalReturnInput = { jumlah: number; tanggal: string; metode: string; requestId?: string };
+export type CapitalReturnInput = {
+  /** Bagian modal yang kembali, dalam mata uang modalnya. */
+  jumlah: number; tanggal: string; metode: string; requestId?: string;
+  /** Dompet penerima; absen = sama dengan mata uang modal. */
+  dompet?: Wallet;
+  /** Uang yang diterima, wajib bila mata uang dompet berbeda dengan modalnya. */
+  diterima?: number | null;
+};
 export async function recordCapitalReturn(advanceId: string, input?: CapitalReturnInput) {
   const by = actor();
-  await fetchLedgerSummary();
+  await ensureYenSummary();
   // Reuse a request ID across retries from the same dialog to avoid a duplicate partial return.
   const ref = input?.requestId ? doc(db, "ledger", input.requestId) : doc(collection(db, "ledger"));
   await runTransaction(db, async transaction => {
@@ -461,20 +483,26 @@ export async function recordCapitalReturn(advanceId: string, input?: CapitalRetu
     if (!original.exists() || original.data().voidedAt || original.data().tipe !== "Keluar") throw new Error("Pengeluaran modal asal tidak aktif. Periksa riwayat kas.");
     if (original.data().jumlah !== advance.jumlah) throw new Error("Nominal modal berbeda dengan pengeluaran asal. Edit transaksi asal untuk menyelaraskannya.");
     const returned = getReturnedAmount(advance);
-    const amount = input?.jumlah ?? advance.jumlah - returned;
-    validateAmount(amount);
-    if (amount > advance.jumlah - returned) throw new Error("Pengembalian melebihi sisa modal yang belum kembali.");
+    // Jumlah yen diambil dari pengeluaran asalnya; catatan modal dari versi sebelumnya belum menyimpannya.
+    const jumlahYen = hasYen(original.data()) ? Number(original.data().jumlahYen) : null;
+    const { mataUang, sisa } = capitalProgress({ jumlah: advance.jumlah, jumlahYen }, returned);
+    const dompet = input?.dompet ?? mataUang, modal = input?.jumlah ?? sisa;
+    const amount = buildCapitalReturn({ dompet, modal, diterima: input?.diterima }, { jumlah: advance.jumlah, jumlahYen }, returned);
+    const returnedAmount = returned + amount.modalKembali;
+    const yen = dompet === "JPY" ? yenChange(amount) : undefined;
+    if (yen) await readYenSummary(transaction);
     const tanggal = input?.tanggal || todayStr();
     validateLedgerDate(tanggal);
-    const row = { tanggal, tipe: "Masuk", kategori: "Pengembalian Modal", keterangan: `Pengembalian modal: ${advance.keterangan || "-"}`,
-      jumlah: amount, metode: input?.metode || original.data().metode || null,
+    const row = { tanggal, tipe: "Masuk", kategori: "Pengembalian Modal",
+      keterangan: `Pengembalian modal: ${advance.keterangan || "-"}${mataUang === "JPY" && dompet === "IDR" ? ` (${formatYenAmount(modal)})` : ""}`,
+      ...amount, metode: input?.metode || original.data().metode || null,
       catatan: null, createdAt: Date.now(), revision: 1, voidedAt: null, capitalAdvanceId: advanceId, capitalRole: "return" };
     transaction.set(ref, row);
     // Backfill the link on legacy expenses in the same atomic write.
     transaction.update(originalRef, { capitalAdvanceId: advanceId, capitalRole: "expense" });
-    transaction.update(advRef, { returnedAmount: returned + amount, status: returned + amount === advance.jumlah ? "sudah_kembali" : "belum_kembali",
+    transaction.update(advRef, { jumlahYen, returnedAmount, status: returnedAmount === advance.jumlah ? "sudah_kembali" : "belum_kembali",
       tanggalKembali: tanggal, ledgerEntryIdMasuk: ref.id, updatedAt: Date.now() });
-    summaryDelta(transaction, amount, 0);
+    summaryDelta(transaction, amount.jumlah, 0, yen);
     audit(transaction, "create", ref.id, null, row, by);
   });
 }

@@ -1,51 +1,58 @@
-// Isi kas dipisah per dompet: rupiah dalam rupiah, yen dalam yen.
-import { ArrowLeftRight } from "lucide-react";
-import { Button } from "../ui/Button";
-import { FlagID, FlagJP } from "../ui/Flags";
+// Saldo kas per dompet: rupiah dalam rupiah, yen dalam yen. Satu-satunya tempat saldo ditampilkan di halaman ini.
+import { ArrowLeftRight, ChevronDown, Plus } from "lucide-react";
 import { formatIDR } from "../../utils/format";
-import { formatYenAmount, formatYenRate, walletBalances, type YenBalance } from "../../utils/ledgerWallet";
+import { formatYenAmount, walletBalances, type YenBalance } from "../../utils/ledgerWallet";
 
-export function LedgerWalletPanel({ summary, todayRate, onOpening, onExchange }: {
-  summary: { totalSaldo: number } & YenBalance;
-  /** Kurs penyedia hari ini; null jika belum termuat (jangan pakai kurs tebakan). */
-  todayRate: number | null;
+const QUIET_BUTTON =
+  "-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-input px-2 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+
+export function LedgerWalletPanel({ totalSaldo, loading, yen, expanded, onToggleSummary, onOpening, onExchange }: {
+  totalSaldo: number;
+  loading: boolean;
+  /** null = saldo yen belum selesai dihitung, jadi tombol dompet yen belum ditampilkan. */
+  yen: YenBalance | null;
+  expanded: boolean;
+  onToggleSummary: () => void;
   onOpening: () => void;
   onExchange: () => void;
 }) {
-  const { rupiah, yen, yenNilai, kursRata } = walletBalances(summary);
-  const opened = summary.yenTransaksi > 0;
+  const wallets = yen && yen.yenTransaksi > 0 ? walletBalances({ totalSaldo, ...yen }) : null;
+  const amount = "mt-0.5 whitespace-nowrap text-xl font-bold tabular-nums tracking-tight sm:text-3xl";
   return (
-    <section aria-label="Dompet kas" className="rounded-card border border-surface-border bg-surface-card p-4 shadow-card">
-      <div className={`mb-3 flex items-center justify-between gap-3 ${opened ? "min-h-11" : ""}`}>
-        <h2 className="text-sm font-bold text-slate-800">Dompet</h2>
-        {opened && (
-          <Button variant="outline" onClick={onExchange} className="min-h-11">
-            <ArrowLeftRight className="h-4 w-4 text-brand-navyLight" />
-            <span>Tukar Yen</span>
-          </Button>
+    <section aria-label="Saldo kas" className="rounded-card bg-brand-navy px-4 pb-1.5 pt-2 text-white sm:px-6 sm:pt-3">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-slate-200">Saldo kas</h2>
+        {yen && (
+          <button type="button" onClick={wallets ? onExchange : onOpening} className={QUIET_BUTTON}>
+            {wallets ? <ArrowLeftRight className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}
+            {wallets ? "Tukar yen" : "Isi saldo yen"}
+          </button>
         )}
       </div>
-      <div className="grid grid-cols-1 divide-y divide-surface-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="pb-3 sm:pb-0 sm:pr-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><FlagID /> Rupiah</div>
-          <p className={`mt-1 text-xl font-extrabold tabular-nums ${rupiah < 0 ? "text-rose-700" : "text-slate-900"}`}>{formatIDR(rupiah)}</p>
-          <p className="mt-0.5 text-xs text-slate-500">{opened ? "Cocokkan dengan bank setelah untung bulanan dicatat" : "Seluruh kas masih tercatat sebagai rupiah"}</p>
-        </div>
-        <div className="pt-3 sm:pl-4 sm:pt-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500"><FlagJP /> Yen</div>
-          {opened ? (
-            <>
-              <p className="mt-1 text-xl font-extrabold tabular-nums text-slate-900">{formatYenAmount(yen)}</p>
-              {kursRata !== null && <p className="mt-0.5 text-xs text-slate-500">Tercatat {formatIDR(yenNilai)} (kurs {formatYenRate(kursRata)})</p>}
-              {todayRate !== null && yen > 0 && <p className="mt-0.5 text-xs text-slate-500">Kurs hari ini {formatYenRate(todayRate)}: {formatIDR(yen * todayRate)}</p>}
-            </>
-          ) : (
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-600">Belum diisi</p>
-              <Button variant="secondary" onClick={onOpening} className="min-h-11">Isi saldo awal</Button>
-            </div>
-          )}
-        </div>
+      {loading ? (
+        <div className="pb-4 pt-1 sm:pb-5" aria-label="Memuat saldo"><div className="h-8 w-48 animate-pulse rounded-lg bg-white/15" /></div>
+      ) : wallets ? (
+        <dl className="flex flex-wrap justify-between gap-x-4 gap-y-3 pb-4 pt-1 sm:justify-start sm:gap-x-16 sm:pb-5">
+          <div>
+            <dt className="text-sm text-slate-300">Rupiah</dt>
+            <dd className={`${amount} ${wallets.rupiah < 0 ? "text-rose-300" : ""}`}>{formatIDR(wallets.rupiah)}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-300">Yen</dt>
+            <dd className={amount}>{formatYenAmount(wallets.yen)}</dd>
+          </div>
+        </dl>
+      ) : (
+        <p className={`${amount} pb-4 sm:pb-5 ${totalSaldo < 0 ? "text-rose-300" : ""}`}>{formatIDR(totalSaldo)}</p>
+      )}
+      <div className="flex items-center justify-between gap-3 border-t border-white/15 pt-1.5">
+        <p className="text-sm text-slate-300">
+          {wallets ? <>Total senilai <span className="whitespace-nowrap font-semibold tabular-nums text-white">{formatIDR(totalSaldo)}</span></> : yen ? "Semua kas tercatat dalam rupiah" : null}
+        </p>
+        <button type="button" onClick={onToggleSummary} aria-expanded={expanded} aria-controls="ledger-summary" className={QUIET_BUTTON}>
+          Ringkasan
+          <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} aria-hidden />
+        </button>
       </div>
     </section>
   );

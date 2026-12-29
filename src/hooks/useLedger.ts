@@ -6,7 +6,7 @@ import {
   getLedgerPage,
   readLedgerSummary,
   subscribeLedgerSummary,
-  createLedgerEntry,
+  createLedgerEntries,
   updateLedgerEntry,
   deleteLedgerEntry,
   voidLedgerEntries,
@@ -23,7 +23,7 @@ import {
   type LedgerUpsert,
 } from "../services/ledgerFirebase";
 import { filterLedger, visibleSelectedIds } from "../utils/ledger";
-import { hasYenSummary } from "../utils/ledgerWallet";
+import { hasYenSummary, sumYen } from "../utils/ledgerWallet";
 import { MONTHS_ID_SHORT } from "../utils/format";
 import type { ShowToast } from "./useAdminOutlet";
 
@@ -72,7 +72,6 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
   const loadingMoreRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [showCharts, setShowCharts] = useState(true);
 
   const filtered = useMemo(() => filterLedger(rows, {
     q, type: typeFilter, category: categoryFilter, from: dateFrom, to: dateTo,
@@ -243,6 +242,7 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
   }, [rows]);
 
   // ===== Summary =====
+  const filteredYen = useMemo(() => sumYen(filtered), [filtered]);
   const { totalMasuk, totalKeluar, saldo } = useMemo(() => {
     let masuk = 0,
       keluar = 0;
@@ -367,12 +367,13 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     editing?: LedgerEntry | null;
   }>({ open: false, editing: null });
   const [showFilter, setShowFilter] = useState(false);
-  const [showStats, setShowStats] = useState(false); // Mobile stats panel
+  const [showSummary, setShowSummary] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
     title: string;
     message: string;
     confirmText?: string;
+    cancelText?: string;
     type?: "danger" | "warning" | "info";
     onConfirm: () => void;
   }>({
@@ -382,10 +383,10 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     onConfirm: () => {},
   });
 
-  async function handleDelete(id: string) {
+  function handleDelete(id: string, title = "Batalkan Transaksi", note = "") {
     setConfirmModal({
-      isOpen: true, title: "Batalkan Transaksi", type: "warning", confirmText: "Batalkan Transaksi",
-      message: "Transaksi dikeluarkan dari saldo, tetapi tetap tersimpan dan bisa dipulihkan melalui Riwayat.",
+      isOpen: true, title, type: "warning", confirmText: "Batalkan Transaksi", cancelText: "Kembali",
+      message: note + "Transaksi dikeluarkan dari saldo, tetapi tetap tersimpan dan bisa dipulihkan melalui Riwayat.",
       onConfirm: async () => {
         try { await deleteLedgerEntry(id); refresh(); }
         catch (error) { showToast(error instanceof Error ? error.message : "Pembatalan gagal.", "error"); throw error; }
@@ -398,7 +399,7 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     const ids = visibleSelectedIds(filtered, selectedIds);
     if (!ids.length) return;
     setConfirmModal({
-      isOpen: true, title: "Batalkan Transaksi Terpilih", type: "warning", confirmText: "Batalkan Transaksi",
+      isOpen: true, title: "Batalkan Transaksi Terpilih", type: "warning", confirmText: "Batalkan Transaksi", cancelText: "Kembali",
       message: `Batalkan ${ids.length} transaksi terpilih? Seluruh perubahan disimpan bersamaan dan dapat dipulihkan melalui Riwayat.`,
       onConfirm: async () => {
         try { await voidLedgerEntries(ids); setSelectedIds(new Set()); refresh(); }
@@ -407,9 +408,9 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     });
   }
 
-  async function handleSubmitForm(val: LedgerUpsert, opts?: { trackAsCapital?: boolean }) {
-    if (showForm.editing?.id) await updateLedgerEntry(showForm.editing.id, val, { ...opts, expectedRevision: showForm.editing.revision || 0 });
-    else await createLedgerEntry(val, opts);
+  async function handleSubmitForm(values: LedgerUpsert[], opts?: { trackAsCapital?: boolean }) {
+    if (showForm.editing?.id) await updateLedgerEntry(showForm.editing.id, values[0], { ...opts, expectedRevision: showForm.editing.revision || 0 });
+    else await createLedgerEntries(values, opts);
     refresh();
   }
 
@@ -424,7 +425,7 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     showToast("Dompet yen sudah terisi", "success");
   }
   function openEntry(row: LedgerEntry) {
-    if (row.jenis) showToast("Tukar yen dan saldo awal tidak bisa diedit. Batalkan, lalu catat ulang.", "info");
+    if (row.jenis) handleDelete(row.id, row.jenis === "tukar" ? "Batalkan Tukar Yen?" : "Batalkan Saldo Awal Yen?", "Tukar yen dan saldo awal tidak bisa diedit; batalkan lalu catat ulang. ");
     else setShowForm({ open: true, editing: row });
   }
 
@@ -470,14 +471,13 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     loading,
     selectedIds,
     setSelectedIds,
-    showCharts,
-    setShowCharts,
     filtered,
     displayedRows,
     categories,
     totalMasuk,
     totalKeluar,
     saldo,
+    filteredYen,
     toggleSelect,
     toggleSelectAll,
     allDisplayedSelected,
@@ -491,8 +491,8 @@ export function useLedger({ showToast }: { showToast: ShowToast }) {
     setShowForm,
     showFilter,
     setShowFilter,
-    showStats,
-    setShowStats,
+    showSummary,
+    setShowSummary,
     confirmModal,
     setConfirmModal,
     handleRecalculate,

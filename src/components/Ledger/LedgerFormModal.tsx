@@ -13,17 +13,11 @@ import { todayStr } from "../../utils/date";
 import { endOfMonth, startOfMonth, toInputDate } from "../../utils/date";
 import { formatIDR } from "../../utils/format";
 import {
-  entryWallet, formatYenAmount, formatYenRate, subtractYen, valueYenEntry, yenChange, type Wallet, type YenBalance,
+  entryWallet, formatYenAmount, formatYenRate, profitEntries, subtractYen, valueYenEntry, yenChange, type Wallet, type YenBalance,
 } from "../../utils/ledgerWallet";
 import { DecimalInput } from "../Order/OrderPriceCalculator";
 import {
-  Calendar,
-  FileText,
-  Calculator,
   Loader2,
-  AlertCircle,
-  TrendingUp,
-  TrendingDown,
   X,
 } from "lucide-react";
 
@@ -31,6 +25,7 @@ export function LedgerFormModal({
   initial,
   onClose: closeModal,
   onSubmit,
+  onVoid,
   yen = null,
   todayRate = null,
 }: {
@@ -39,7 +34,10 @@ export function LedgerFormModal({
   yen?: YenBalance | null;
   todayRate?: number | null;
   onClose: () => void;
-  onSubmit: (val: LedgerUpsert, opts?: { trackAsCapital?: boolean }) => Promise<void> | void;
+  /** Untung bulanan bisa berisi dua transaksi (rupiah dan yen); selain itu selalu satu. */
+  onSubmit: (values: LedgerUpsert[], opts?: { trackAsCapital?: boolean }) => Promise<void> | void;
+  /** Saat mengedit: membuka konfirmasi pembatalan transaksi ini. */
+  onVoid?: () => void;
 }) {
   const [tanggal, setTanggal] = useState<string>(
     initial?.tanggal || todayStr()
@@ -73,6 +71,9 @@ export function LedgerFormModal({
   const [calcResult, setCalcResult] = useState<{
     from: string; to: string; profitIdr: number; profitJpy: number; jpyCount: number;
   } | null>(null);
+  // Bagian untung yang dicatat; bisa dimatikan bila sudah pernah dicatat.
+  const [saveIdr, setSaveIdr] = useState(true);
+  const [saveJpy, setSaveJpy] = useState(true);
 
   // Pintasan periode kalkulator: bulan berjalan dan bulan sebelumnya (tanggal lokal).
   const calcPresets = (() => {
@@ -92,10 +93,31 @@ export function LedgerFormModal({
   const isMonthlyProfitCategory =
     tipe === "Masuk" && kategori === "Keuntungan Bulanan";
 
-  // Keuntungan bulanan dihitung dari pesanan rupiah, jadi selalu masuk dompet rupiah.
-  const canUseYen = (yen !== null && yen.yenTransaksi > 0 || dompet === "JPY") && !isMonthlyProfitCategory;
-  const isYen = dompet === "JPY" && !isMonthlyProfitCategory;
+  const yenOpen = yen !== null && yen.yenTransaksi > 0;
+  // Untung bulanan baru dibagi otomatis: untung pesanan rupiah ke dompet rupiah, pesanan yen ke dompet yen.
+  // Saat mengedit, dompetnya tetap dan hanya untung dengan mata uang itu yang dihitung ulang.
+  const isNewProfit = isMonthlyProfitCategory && !initial;
+  const canUseYen = (yenOpen || dompet === "JPY") && !isMonthlyProfitCategory;
+  const isYen = dompet === "JPY" && !isNewProfit;
   const kurs = kursInput ?? todayRate ?? 0;
+  const profit = {
+    idr: isNewProfit && calcResult && saveIdr ? Math.max(0, calcResult.profitIdr) : 0,
+    jpy: isNewProfit && calcResult && saveJpy && yenOpen ? Math.max(0, calcResult.profitJpy) : 0,
+  };
+  const profitRows = calcResult ? [
+    {
+      key: "idr", title: "Pesanan Rupiah", amount: formatIDR(calcResult.profitIdr), checked: saveIdr, onToggle: setSaveIdr,
+      show: !initial || !isYen,
+      problem: calcResult.profitIdr <= 0 ? "Tidak ada untung untuk dicatat" : "", hint: "Masuk dompet rupiah",
+    },
+    {
+      key: "jpy", title: `Pesanan Yen (${calcResult.jpyCount})`, amount: formatYenAmount(calcResult.profitJpy), checked: saveJpy, onToggle: setSaveJpy,
+      show: calcResult.jpyCount > 0 && (!initial || isYen),
+      problem: calcResult.profitJpy <= 0 ? "Tidak ada untung untuk dicatat" : !yenOpen && !isYen ? "Isi saldo awal dompet yen dulu supaya bisa dicatat" : "",
+      hint: kurs > 0 ? `Masuk dompet yen, senilai ${formatIDR(calcResult.profitJpy * kurs)}` : "Masuk dompet yen",
+    },
+  ].filter(row => row.show) : [];
+  const profitOnlyYen = profit.jpy > 0 && profit.idr <= 0;
   const yenPreview = (() => {
     if (!isYen || !yen || jumlahYen <= 0 || (tipe === "Masuk" && kurs <= 0)) return null;
     // Saat mengedit, yen dari transaksi ini dikembalikan dulu ke dompet sebelum dihitung ulang.
@@ -150,13 +172,16 @@ export function LedgerFormModal({
     setCalcError("");
     try {
       const from = profitCalcFrom, to = profitCalcTo;
-      // Profit pesanan Yen tersimpan dalam yen, jadi tidak dijumlahkan ke nominal Rupiah.
+      // Profit pesanan Yen tersimpan dalam yen, jadi dicatat ke dompet yen dan tidak dijumlahkan ke Rupiah.
       const result = await calculateProfitFromOrders(from, to);
       // Nominal kas harus rupiah bulat, dan kolomnya terkunci untuk kategori ini.
-      const profitIdr = Math.round(result.profitIdr);
-      setJumlah(profitIdr);
-      setKeterangan(`Laba bersih periode ${formatLedgerDate(from)} - ${formatLedgerDate(to)}${result.jpyCount > 0 ? " (pesanan Rupiah saja)" : ""}`);
-      setCalcResult({ from, to, ...result, profitIdr });
+      const profitIdr = Math.round(result.profitIdr), profitJpy = Math.round(result.profitJpy);
+      if (isYen) setJumlahYen(profitJpy);
+      else setJumlah(profitIdr);
+      // Keterangan mata uang untuk transaksi baru ditambahkan saat disimpan (profitEntries).
+      const label = initial && result.jpyCount > 0 ? ` (pesanan ${isYen ? "Yen" : "Rupiah"})` : "";
+      setKeterangan(`Laba bersih periode ${formatLedgerDate(from)} - ${formatLedgerDate(to)}${label}`);
+      setCalcResult({ from, to, ...result, profitIdr, profitJpy });
     } catch (error) {
       console.error("Gagal menghitung keuntungan:", error);
       setCalcError("Keuntungan gagal dihitung. Periksa koneksi, lalu coba lagi.");
@@ -180,7 +205,11 @@ export function LedgerFormModal({
       setError(tipe === "Masuk" ? "Isi jumlah yen dan kursnya terlebih dahulu." : "Isi jumlah yen terlebih dahulu.");
       return;
     }
-    if (!isYen && (!Number.isSafeInteger(jumlah) || jumlah <= 0)) {
+    if (isNewProfit) {
+      if (!calcResult) { setError("Hitung keuntungannya terlebih dahulu."); return; }
+      if (profit.idr <= 0 && profit.jpy <= 0) { setError("Belum ada untung yang dipilih untuk dicatat."); return; }
+      if (profit.jpy > 0 && kurs <= 0) { setError("Isi kurs yen terlebih dahulu."); return; }
+    } else if (!isYen && (!Number.isSafeInteger(jumlah) || jumlah <= 0)) {
       setError("Jumlah tidak valid atau nol. Jika ini adalah keuntungan bulanan, pastikan Anda sudah menghitungnya.");
       return;
     }
@@ -200,7 +229,7 @@ export function LedgerFormModal({
         catatan: catatan || null,
         createdAt: initial?.createdAt ?? Date.now(),
       };
-      await onSubmit(val, { trackAsCapital });
+      await onSubmit(isNewProfit ? profitEntries(val, { ...profit, kurs }, (calcResult?.jpyCount || 0) > 0) : [val], { trackAsCapital });
       closeModal();
     } catch (error) {
       setError(error instanceof Error ? error.message : "Transaksi gagal disimpan. Coba lagi.");
@@ -210,12 +239,8 @@ export function LedgerFormModal({
   }
 
   const isMasuk = tipe === "Masuk";
-  const themeBg = isMasuk ? "bg-emerald-50 dark:bg-emerald-950/20" : "bg-rose-50 dark:bg-rose-950/20";
-  const themeText = isMasuk ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400";
-  const themeBorderFocus = isMasuk ? "focus:!border-emerald-500 focus:!ring-emerald-500/20" : "focus:!border-rose-500 focus:!ring-rose-500/20";
-  const themePrimaryButton = isMasuk
-    ? "bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-emerald-600/10"
-    : "bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 shadow-rose-600/10";
+  const LABEL = "block text-sm font-medium text-slate-700";
+  const FIELD = "h-11 w-full rounded-input border border-surface-border bg-white text-sm text-slate-800";
 
   return (
     <div
@@ -242,92 +267,47 @@ export function LedgerFormModal({
             ? { type: "tween", ease: "easeOut", duration: 0.25 }
             : { type: "spring", stiffness: 350, damping: 28 }
         }
-        className={`relative w-full md:w-[560px] max-w-full rounded-t-2xl md:rounded-2xl bg-white shadow-2xl h-[88vh] md:h-auto max-h-[88vh] flex flex-col overflow-hidden border-t-4 ${isMasuk ? "border-t-emerald-500" : "border-t-rose-500"
-          } transition-colors duration-300`}
+        className="relative flex h-[88vh] max-h-[88vh] w-full max-w-full flex-col overflow-hidden rounded-t-2xl bg-surface-card shadow-2xl md:h-auto md:w-[520px] md:rounded-card"
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 border-b border-slate-100 bg-white px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className={`p-2 rounded-xl transition-all duration-300 ${themeBg} ${themeText}`}>
-                {tipe === "Masuk" ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
-              </div>
-              <div>
-                <h2 className="text-sm font-extrabold text-slate-800 uppercase tracking-wider">
-                  {initial ? "Edit Transaksi" : "Tambah Transaksi Baru"}
-                </h2>
-                <p className="text-[10px] text-slate-400 font-medium">
-                  {tipe === "Masuk" ? "Catat pemasukan kas/pendapatan baru" : "Catat pengeluaran kas/biaya baru"}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-50 transition-colors"
-              aria-label="Tutup"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+        <div className="flex items-center justify-between border-b border-slate-100 py-2 pl-5 pr-2">
+          <h2 className="text-base font-semibold text-slate-900">{initial ? "Edit transaksi" : "Tambah transaksi"}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-11 w-11 items-center justify-center rounded-input text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Tutup"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         {/* Body */}
-        <div className="px-4 py-4 overflow-y-auto space-y-3 flex-1 custom-scrollbar">
+        <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5">
 
-          {/* KARTU UTAMA: Tipe Transaksi & Nominal */}
-          <div className={`p-4 rounded-2xl border transition-all duration-300 ${isMasuk
-              ? "bg-gradient-to-br from-emerald-500/5 via-teal-500/5 to-transparent border-emerald-500/10 focus-within:border-emerald-500/20"
-              : "bg-gradient-to-br from-rose-500/5 via-pink-500/5 to-transparent border-rose-500/10 focus-within:border-rose-500/20"
-            }`}>
-            {/* Segmented Control for Tipe */}
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">
-                Tipe Transaksi
-              </label>
-              <div className="flex bg-slate-100 p-1 rounded-xl relative">
+          <div className="space-y-4">
+            <div role="group" aria-label="Tipe transaksi" className="flex rounded-input bg-slate-100 p-1">
+              {(["Masuk", "Keluar"] as const).map((value) => (
                 <button
+                  key={value}
                   type="button"
-                  disabled={!!initial?.capitalAdvanceId}
+                  aria-pressed={tipe === value}
+                  disabled={value === "Masuk" && !!initial?.capitalAdvanceId}
                   onClick={() => {
-                    setTipe("Masuk");
-                    setTrackAsCapital(false);
+                    setTipe(value);
+                    if (value === "Masuk") setTrackAsCapital(false);
                     setKategori("");
                   }}
-                  className={`flex-1 py-2 text-xs font-bold rounded-lg z-10 transition-all flex items-center justify-center gap-1.5 ${tipe === "Masuk" ? "text-emerald-700" : "text-slate-500 hover:text-slate-700"
-                    }`}
+                  className={`min-h-10 flex-1 rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${tipe === value ? "bg-white text-brand-navy shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
                 >
-                  <TrendingUp size={13} />
-                  Pemasukan
+                  {value === "Masuk" ? "Pemasukan" : "Pengeluaran"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTipe("Keluar");
-                    setKategori("");
-                  }}
-                  className={`flex-1 py-2 text-xs font-bold rounded-lg z-10 transition-all flex items-center justify-center gap-1.5 ${tipe === "Keluar" ? "text-rose-700" : "text-slate-500 hover:text-slate-700"
-                    }`}
-                >
-                  <TrendingDown size={13} />
-                  Pengeluaran
-                </button>
-                {/* Sliding Background */}
-                <motion.div
-                  className="absolute top-1 bottom-1 rounded-lg bg-white shadow-sm"
-                  style={{
-                    width: "calc(50% - 6px)",
-                  }}
-                  animate={{
-                    x: tipe === "Masuk" ? 0 : "100%",
-                  }}
-                  transition={isSmall ? { type: "tween", duration: 0.15 } : { type: "spring", stiffness: 350, damping: 25 }}
-                />
-              </div>
+              ))}
             </div>
 
             {canUseYen && (
-              <div className="mt-4 space-y-1.5">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">Dompet</span>
+              <div className="space-y-1.5">
+                <span className={LABEL}>Dompet</span>
                 <div role="group" aria-label="Dompet" className="grid grid-cols-2 gap-2">
                   {([["IDR", "Rupiah"], ["JPY", "Yen"]] as const).map(([value, label]) => (
                     <button
@@ -335,7 +315,7 @@ export function LedgerFormModal({
                       type="button"
                       aria-pressed={dompet === value}
                       onClick={() => setDompet(value)}
-                      className={`min-h-11 rounded-xl border text-sm font-bold transition-colors ${dompet === value ? "border-brand-navy bg-brand-navy text-white" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
+                      className={`min-h-11 rounded-input border text-sm font-semibold transition-colors ${dompet === value ? "border-brand-navy bg-brand-mist text-brand-navy" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"}`}
                     >
                       {label}
                     </button>
@@ -344,32 +324,27 @@ export function LedgerFormModal({
               </div>
             )}
 
-            {/* Wallet-Style Amount Input */}
-            <div className={`p-4 rounded-xl border transition-all duration-300 mt-4 flex flex-col items-center justify-center ${isMasuk
-                ? "bg-emerald-500/5 border-emerald-500/10 focus-within:border-emerald-500/40 focus-within:ring-4 focus-within:ring-emerald-500/5"
-                : "bg-rose-500/5 border-rose-500/10 focus-within:border-rose-500/40 focus-within:ring-4 focus-within:ring-rose-500/5"
-              }`}>
-              <span className={`text-[10px] font-extrabold tracking-widest uppercase mb-1 ${isMasuk ? "text-emerald-600/80" : "text-rose-600/80"}`}>
-                Nominal Transaksi
-              </span>
-              <div className="w-full relative flex items-center justify-center">
+            <div className="space-y-1.5">
+              <span className={LABEL}>Nominal</span>
+              <div className="rounded-input border border-surface-border bg-white px-3 py-1 focus-within:border-brand-navy focus-within:ring-2 focus-within:ring-brand-navy/20">
                 <RupiahInput
                   label=""
-                  currency={isYen ? "JPY" : "IDR"}
-                  value={isYen ? jumlahYen : jumlah}
+                  key={profitOnlyYen ? "yen" : "utama"}
+                  currency={isYen || profitOnlyYen ? "JPY" : "IDR"}
+                  value={isNewProfit ? (profitOnlyYen ? profit.jpy : profit.idr) : isYen ? jumlahYen : jumlah}
                   onChange={isYen ? setJumlahYen : setJumlah}
                   disabled={isMonthlyProfitCategory}
-                  className={`w-full text-center text-3xl sm:text-4xl font-extrabold tracking-tight focus:!ring-0 focus:!border-0 !border-0 !bg-transparent !shadow-none py-1 font-mono transition-all ${isMasuk
-                      ? "text-emerald-600 placeholder:text-emerald-300/50"
-                      : "text-rose-600 placeholder:text-rose-300/50"
-                    } ${isMonthlyProfitCategory ? "cursor-not-allowed opacity-85" : ""}`}
+                  className={`w-full !border-0 !bg-transparent !px-0 py-1 !text-2xl font-bold tabular-nums tracking-tight text-slate-900 !shadow-none placeholder:!text-2xl placeholder:text-slate-400 focus:!border-0 focus:!ring-0 ${isMonthlyProfitCategory ? "cursor-not-allowed" : ""}`}
                 />
+                {profit.idr > 0 && profit.jpy > 0 && (
+                  <p className="pb-1.5 text-lg font-bold tabular-nums text-slate-900">+ {formatYenAmount(profit.jpy)}</p>
+                )}
               </div>
             </div>
           </div>
 
           {isYen && (
-            <div className="space-y-3 rounded-xl border border-surface-border bg-surface-base p-4 text-sm text-slate-700">
+            <div className="space-y-3 rounded-input bg-surface-base p-4 text-sm text-slate-700">
               {tipe === "Masuk" && (
                 <div>
                   <p className="mb-1 text-xs font-semibold text-slate-600">Kurs (rupiah per 1 yen)</p>
@@ -398,11 +373,8 @@ export function LedgerFormModal({
                 transition={{ duration: 0.15 }}
                 className="overflow-hidden"
               >
-                <div className="p-4 border border-surface-border bg-surface-base rounded-xl space-y-3">
-                  <div className="flex items-center gap-2 text-brand-navy">
-                    <Calculator size={15} />
-                    <span className="text-sm font-bold">Hitung dari pesanan</span>
-                  </div>
+                <div className="rounded-input bg-surface-base p-4 space-y-3">
+                  <p className="text-sm font-semibold text-slate-900">Hitung dari pesanan</p>
 
                   {/* Pintasan periode */}
                   <div className="flex gap-2" role="group" aria-label="Pintasan periode">
@@ -416,7 +388,7 @@ export function LedgerFormModal({
                           aria-pressed={active}
                           className={`flex-1 min-h-[44px] rounded-xl border px-3 text-sm font-bold transition-colors ${
                             active
-                              ? "border-brand-navy bg-brand-navy text-white"
+                              ? "border-brand-navy bg-brand-mist text-brand-navy"
                               : "border-surface-border bg-surface-card text-slate-600 hover:border-brand-navy/40"
                           }`}
                         >
@@ -484,24 +456,31 @@ export function LedgerFormModal({
                         <p className="px-3 py-2 text-xs font-semibold text-slate-500">
                           {formatLedgerDate(calcResult.from)} – {formatLedgerDate(calcResult.to)}
                         </p>
-                        <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-800">Pesanan Rupiah</p>
-                            <p className="text-xs text-slate-500">Masuk ke nominal transaksi</p>
-                          </div>
-                          <p className="text-sm font-extrabold text-emerald-700 tabular-nums whitespace-nowrap">
-                            {formatIDR(calcResult.profitIdr)}
-                          </p>
-                        </div>
-                        {calcResult.jpyCount > 0 && (
-                          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold text-slate-800">Pesanan Yen ({calcResult.jpyCount})</p>
-                              <p className="text-xs text-slate-500">Tidak ikut dihitung; catat sebagai transaksi terpisah bila perlu</p>
-                            </div>
-                            <p className="text-sm font-extrabold text-slate-500 tabular-nums whitespace-nowrap">
-                              ¥{calcResult.profitJpy.toLocaleString("id-ID")}
-                            </p>
+                        {profitRows.map(row => {
+                          const included = !row.problem && (!!initial || row.checked);
+                          return (
+                            <label key={row.key} className="flex min-h-11 items-center gap-3 px-3 py-2.5">
+                              {!initial && (
+                                <input
+                                  type="checkbox"
+                                  checked={included}
+                                  disabled={!!row.problem}
+                                  onChange={event => row.onToggle(event.target.checked)}
+                                  className="h-5 w-5 shrink-0 rounded border-slate-300 text-brand-navy focus:ring-brand-navy/20"
+                                />
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-bold text-slate-800">{row.title}</span>
+                                <span className="block text-xs text-slate-500">{row.problem || (included ? row.hint : "Tidak dicatat")}</span>
+                              </span>
+                              <span className={`text-sm font-extrabold tabular-nums whitespace-nowrap ${included ? "text-emerald-700" : "text-slate-500"}`}>{row.amount}</span>
+                            </label>
+                          );
+                        })}
+                        {profit.jpy > 0 && (
+                          <div className="px-3 py-2.5">
+                            <p className="mb-1 text-xs font-semibold text-slate-600">Kurs (rupiah per 1 yen)</p>
+                            <DecimalInput ariaLabel="Kurs yen" value={kurs} onChange={setKursInput} placeholder="113,8" className="w-full" />
                           </div>
                         )}
                       </motion.div>
@@ -512,43 +491,31 @@ export function LedgerFormModal({
             )}
           </AnimatePresence>
 
-          {/* KARTU DETAIL: Tanggal & Kategori & Metode Pembayaran */}
-          <div className="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-              <div className={`p-1 rounded-md ${isMasuk ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"}`}>
-                <Calendar size={14} />
-              </div>
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Detail Transaksi
-              </span>
-            </div>
-
+          <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Tanggal */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Tanggal Transaksi
-                </label>
+              <div className="space-y-1.5">
+                <label htmlFor="ledger-date" className={LABEL}>Tanggal</label>
                 <input
                   type="date"
                   value={tanggal}
                   onChange={(e) => setTanggal(e.target.value)}
                   style={{ WebkitAppearance: "none", appearance: "none" }}
-                  className={`w-full h-11 min-h-[44px] bg-white border border-slate-200 rounded-xl px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${isMasuk ? "focus:ring-emerald-500/20" : "focus:ring-rose-500/20"}`}
+                  id="ledger-date"
+                  className={`${FIELD} px-3 focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/20`}
                 />
               </div>
 
               {/* Kategori */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Kategori
-                </label>
+              <div className="space-y-1.5">
+                <label htmlFor="ledger-category" className={LABEL}>Kategori</label>
                 <Select
+                  id="ledger-category"
                   value={kategori}
                   onChange={(e) => setKategori(e.target.value)}
-                  className={`w-full h-11 bg-white border-slate-200 rounded-xl transition-all ${themeBorderFocus}`}
+                  className={FIELD}
                 >
-                  <option value="">-- Pilih Kategori --</option>
+                  <option value="">Pilih kategori</option>
                   {tipe === "Masuk" && (
                     <option value="Keuntungan Bulanan">Keuntungan Bulanan</option>
                   )}
@@ -565,123 +532,77 @@ export function LedgerFormModal({
               </div>
             </div>
 
-            {/* Payment method is recorded for both incoming and outgoing cash. */}
-            <AnimatePresence initial={false}>
-              {(tipe === "Keluar" || tipe === "Masuk") && (
-                <motion.div
-                  initial={isSmall ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: 0 }}
-                  animate={isSmall ? { opacity: 1 } : { opacity: 1, height: "auto", marginTop: 16 }}
-                  exit={isSmall ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: 0 }}
-                  transition={isSmall ? { duration: 0.15 } : undefined}
-                  className="overflow-hidden"
-                >
-                  <div className="space-y-1 pt-2">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Metode Pembayaran
-                    </label>
-                    <Select
-                      value={metode}
-                      onChange={(e) => setMetode(e.target.value)}
-                      className={`w-full h-11 bg-white border-slate-200 rounded-xl transition-all ${themeBorderFocus}`}
-                    >
-                      <option value="">-- Pilih Metode Pembayaran --</option>
-                      <option value="Cash">Cash</option>
-                      <option value="Transfer">Transfer</option>
-                      <option value="E-Wallet">E-Wallet</option>
-                    </Select>
-                  </div>
-                  {/* Baru: Checkbox Modal Tracker */}
-                  {tipe === "Keluar" && <div className="mt-3.5 pt-1">
-                    <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={trackAsCapital}
-                        disabled={!!initial?.capitalAdvanceId}
-                        onChange={(e) => setTrackAsCapital(e.target.checked)}
-                        className="rounded border-slate-300 text-rose-600 focus:ring-rose-500/20 h-4 w-4 cursor-pointer"
-                      />
-                      <span>Catat sebagai Modal Belanja (perlu ditrack pengembaliannya)</span>
-                    </label>
-                  </div>}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* KARTU NARASI: Keterangan & Catatan */}
-          <div className="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
-              <div className={`p-1 rounded-md ${isMasuk ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"}`}>
-                <FileText size={14} />
-              </div>
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Informasi Pendukung
-              </span>
+            {/* Metode dicatat untuk uang masuk maupun keluar. */}
+            <div className="space-y-1.5">
+              <label htmlFor="ledger-method" className={LABEL}>Metode pembayaran</label>
+              <Select
+              id="ledger-method"
+              value={metode}
+              onChange={(e) => setMetode(e.target.value)}
+              className={FIELD}
+            >
+              <option value="">Pilih metode</option>
+              <option value="Cash">Cash</option>
+              <option value="Transfer">Transfer</option>
+              <option value="E-Wallet">E-Wallet</option>
+            </Select>
             </div>
+            {tipe === "Keluar" && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={trackAsCapital}
+                  disabled={!!initial?.capitalAdvanceId}
+                  onChange={(e) => setTrackAsCapital(e.target.checked)}
+                  className="h-5 w-5 shrink-0 rounded border-slate-300 text-brand-navy focus:ring-brand-navy/20"
+                />
+                <span>Modal belanja, ingatkan sampai uangnya kembali</span>
+              </label>
+            )}
 
             {/* Keterangan */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                Keterangan / Deskripsi
-              </label>
+            <div className="space-y-1.5">
+              <label htmlFor="ledger-description" className={LABEL}>Keterangan</label>
               <textarea
                 value={keterangan}
                 onChange={(e) => setKeterangan(e.target.value)}
-                placeholder={isMonthlyProfitCategory ? "Akan diisi otomatis oleh kalkulator" : "Tulis deskripsi transaksi..."}
+                placeholder={isMonthlyProfitCategory ? "Terisi otomatis dari hitungan di atas" : "Contoh: ongkir ke ekspedisi"}
                 disabled={isMonthlyProfitCategory}
-                rows={3}
-                className={`w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 resize-none focus:outline-none focus:ring-2 focus:border-transparent transition-all ${isMasuk ? "focus:ring-emerald-500/20" : "focus:ring-rose-500/20"} ${isMonthlyProfitCategory ? "cursor-not-allowed opacity-75 bg-slate-50" : ""}`}
+                rows={2}
+                id="ledger-description"
+                className={`w-full resize-none rounded-input border border-surface-border bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/20 ${isMonthlyProfitCategory ? "cursor-not-allowed bg-slate-50 text-slate-500" : ""}`}
               />
-              {isMonthlyProfitCategory && (
-                <p className="text-[10px] text-slate-400 flex items-center gap-1 mt-1">
-                  <AlertCircle size={10} className="text-amber-500 shrink-0 animate-pulse" />
-                  <span>Keterangan diisi otomatis oleh kalkulator keuntungan.</span>
-                </p>
-              )}
             </div>
 
             {/* Catatan Tambahan */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                Catatan Tambahan
-              </label>
+            <div className="space-y-1.5">
+              <label htmlFor="ledger-note" className={LABEL}>Catatan <span className="font-normal text-slate-500">(opsional)</span></label>
               <Input
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
-                placeholder="Opsional (Catatan khusus...)"
-                className={`w-full h-11 bg-white border-slate-200 focus:bg-white rounded-xl transition-all ${themeBorderFocus}`}
+                id="ledger-note"
+                className={FIELD}
               />
             </div>
           </div>
 
         </div>
 
-        {error && <p role="alert" className="px-4 pb-3 text-sm text-rose-700">{error}</p>}
-        {initial?.capitalRole === "return" && <p className="px-4 pb-3 text-sm text-brand-navy">Untuk mengoreksi pengembalian modal, batalkan transaksi melalui Riwayat lalu catat ulang.</p>}
+        {error && <p role="alert" className="px-5 pb-3 text-sm text-rose-700">{error}</p>}
+        {initial?.capitalRole === "return" && <p className="px-5 pb-3 text-sm text-brand-navy">Untuk mengoreksi pengembalian modal, batalkan transaksi ini lalu catat ulang.</p>}
         {/* Footer */}
-        <div className="sticky bottom-0 z-10 bg-slate-50 border-t border-slate-100 px-4 py-4 flex items-center justify-end gap-3 rounded-b-2xl">
-          <Button
-            variant="ghost"
-            onClick={onClose}
-            className="text-slate-500 hover:bg-slate-100 hover:text-slate-700 font-semibold px-4 h-11 rounded-xl text-xs"
-          >
-            Batal
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={submitting || initial?.capitalRole === "return"}
-            className={`text-white font-bold px-4 h-11 rounded-xl text-xs shadow-lg transition-all duration-300 flex items-center gap-2 ${themePrimaryButton}`}
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Menyimpan...</span>
-              </>
-            ) : (
-              <>
-                <span>{initial ? "Simpan Perubahan" : (tipe === "Masuk" ? "Simpan Pemasukan" : "Simpan Pengeluaran")}</span>
-              </>
-            )}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3">
+          {initial && onVoid ? (
+            <Button variant="ghost" onClick={onVoid} disabled={submitting} className="-ml-3.5 !text-rose-700 hover:!bg-rose-50 sm:h-11">
+              Batalkan transaksi
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={onClose} disabled={submitting} className="-ml-3.5 sm:h-11">
+              Batal
+            </Button>
+          )}
+          <Button onClick={handleSubmit} disabled={initial?.capitalRole === "return"} isLoading={submitting} className="sm:h-11">
+            {submitting ? "Menyimpan..." : initial ? "Simpan perubahan" : isMasuk ? "Simpan pemasukan" : "Simpan pengeluaran"}
           </Button>
         </div>
       </motion.div>

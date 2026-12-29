@@ -63,7 +63,7 @@ export function YenExchangeModal({ summary, onSubmit, onClose }: {
           ))}
         </div>
         <p className="text-sm text-slate-600">
-          {beli ? "Pakai juga ini saat pelanggan membayar pesanan dengan yen: isi rupiah dengan nilai tagihannya." : "Selisih dengan kurs rata-rata dompet dicatat sebagai untung atau rugi kurs."}
+          {beli ? "Pakai juga ini saat pelanggan membayar pesanan rupiah dengan yen: isi rupiah dengan nilai tagihannya." : "Selisih dengan kurs rata-rata dompet dicatat sebagai untung atau rugi kurs."}
         </p>
         {beli ? [rupiahField, yenField] : [yenField, rupiahField]}
         <Input label="Tanggal" type="date" value={tanggal} disabled={busy} onChange={event => setTanggal(event.target.value)} className="min-h-11 text-base" />
