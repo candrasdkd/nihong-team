@@ -50,7 +50,7 @@ export function ConvertPreOrderModal({
       customers={customers}
       prefill={prefill}
       title="Pindahkan ke Pesanan"
-      submitLabel="Simpan Pesanan"
+      submitLabel="Simpan pesanan"
       onClose={onClose}
       onSubmit={handleSubmit}
     />

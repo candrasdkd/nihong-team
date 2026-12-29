@@ -28,6 +28,7 @@ export const RupiahInput = forwardRef<
     currency?: "IDR" | "JPY";
     placeholder?: string;
     id?: string;
+    "aria-label"?: string;
   }
 >(function RupiahInput(
   {

@@ -97,3 +97,32 @@ export function summarizeSelectedProfit(items: ExtendedOrder[], unitPrice: numbe
     { count: 0, totalKg: 0, profitIdr: 0, profitJpy: 0, revenueIdr: 0, revenueJpy: 0, hasIdr: false, hasJpy: false },
   );
 }
+
+/**
+ * Daftar barang per baris. Data lama menulis beberapa barang dalam satu baris
+ * dengan tanda (xN); baris seperti itu ikut dipecah.
+ */
+export function parseOrderItems(rawText?: string | null): string[] {
+  if (!rawText) return [];
+  // eslint-disable-next-line no-control-regex
+  const clean = rawText.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, " ").trim();
+  const lines = clean.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.length === 1 && (clean.match(/\(x\d+\)/g) || []).length > 1) {
+    const byQty = clean.split(/(?<=\))\s+(?=[A-Z0-9])/g).map(line => line.trim()).filter(Boolean);
+    if (byQty.length > 1) return byQty;
+  }
+  return lines;
+}
+
+/** "Tas (x2)" menjadi nama "Tas" dan jumlah 2, supaya jumlahnya tampil sekali saja. */
+export function splitItemQuantity(item: string): { name: string; quantity: number | null } {
+  const match = /^(.*\S)\s*\(x(\d+)\)$/i.exec(item.trim());
+  return match ? { name: match[1], quantity: Number(match[2]) } : { name: item.trim(), quantity: null };
+}
+
+/** Berat dengan koma desimal: 3.5 menjadi "3,5 kg". */
+export const formatOrderKg = (kg: number) => `${(Math.round(kg * 10) / 10).toLocaleString("id-ID")} kg`;
+
+/** Rute tersimpan dengan huruf besar ("JEPANG - INDO"); ditampilkan "Jepang - Indo". */
+export const formatOrderRoute = (route?: string) =>
+  (route || "").toLocaleLowerCase("id-ID").replace(/(^|[\s(/-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toLocaleUpperCase("id-ID"));

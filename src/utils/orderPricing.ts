@@ -24,9 +24,9 @@ export type JastiperRateMode = "hariIni" | "custom";
 
 export interface PricingItem {
   nama: string;
-  /** Harga jual / yang ditagih ke pelanggan. */
+  /** Harga tagih: yang dibayar pelanggan. */
   harga: number;
-  /** Harga beli / modal asli (opsional). Jika kosong, dianggap sama dengan harga tagih. */
+  /** Modal: harga beli barang (opsional). Jika kosong, dianggap sama dengan harga tagih. */
   hargaModal?: number;
   mataUang: PricingCurrency;
 }
@@ -185,6 +185,45 @@ export interface PricingResult {
   hargaOngkirMarkup: number;
 }
 
+/**
+ * Modal barang yang kosong dianggap sama dengan harga tagih (profit barang Rp 0), supaya laporan
+ * profit tidak terlihat lebih besar dari sebenarnya. Berlaku di kalkulator dan mode manual.
+ */
+export function effectiveItemCost(modal: unknown, hargaTagih: unknown): number {
+  const cost = finite(modal);
+  return cost > 0 ? cost : Math.max(0, finite(hargaTagih));
+}
+
+/** Banyaknya barang yang sudah punya harga tagih tetapi modalnya belum diisi. */
+export function countMissingItemCosts(barang: Pick<PricingItem, "harga" | "hargaModal">[]): number {
+  return barang.filter((b) => finite(b.harga) > 0 && finite(b.hargaModal) <= 0).length;
+}
+
+/** Modal barang kosong tersimpan sama dengan harga tagih; saat diedit ditampilkan kosong lagi. */
+export function editableItemCost(modal: unknown, hargaTagih: unknown): number {
+  const cost = finite(modal);
+  return cost === finite(hargaTagih) ? 0 : cost;
+}
+
+/** Harga mode manual: modal dan harga tagih diketik langsung dalam satu mata uang. */
+export function computeManualPricing(input: { modalBarang: unknown; tagihBarang: unknown; modalBagasi: unknown; tagihBagasi: unknown }) {
+  const hargaJastipMarkup = finite(input.tagihBarang);
+  const hargaOngkir = finite(input.modalBagasi);
+  const hargaOngkirMarkup = finite(input.tagihBagasi);
+  const hargaJastip = effectiveItemCost(input.modalBarang, hargaJastipMarkup);
+  const total = hargaJastipMarkup + hargaOngkirMarkup;
+  return {
+    hargaJastip,
+    hargaJastipMarkup,
+    hargaOngkir,
+    hargaOngkirMarkup,
+    total,
+    untung: total - hargaJastip - hargaOngkir,
+    modalBarangKosong: countMissingItemCosts([{ harga: hargaJastipMarkup, hargaModal: finite(input.modalBarang) }]) > 0,
+    modalBagasiKosong: hargaOngkirMarkup > 0 && hargaOngkir <= 0,
+  };
+}
+
 export function computePricing(input: PricingInput, s: PricingStandards): PricingResult {
   const tarifJualYen = resolveTariff(input, s);
   const tarifJualRupiah = resolveTariffRupiah(input, s);
@@ -193,8 +232,7 @@ export function computePricing(input: PricingInput, s: PricingStandards): Pricin
   const kursModal = Math.max(0, finite(input.kursModal));
 
   const barang = input.barang.filter((b) => finite(b.harga) > 0 || finite(b.hargaModal) > 0);
-  const itemCost = (b: PricingItem) =>
-    b.hargaModal !== undefined && finite(b.hargaModal) > 0 ? finite(b.hargaModal) : Math.max(0, finite(b.harga));
+  const itemCost = (b: PricingItem) => effectiveItemCost(b.hargaModal, b.harga);
   const barangYen = barang.filter((b) => b.mataUang === "JPY").reduce((a, b) => a + Math.max(0, finite(b.harga)), 0);
   const barangRupiah = barang.filter((b) => b.mataUang === "IDR").reduce((a, b) => a + Math.max(0, finite(b.harga)), 0);
   const barangModalYen = barang.filter((b) => b.mataUang === "JPY").reduce((a, b) => a + itemCost(b), 0);

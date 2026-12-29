@@ -1,392 +1,191 @@
-import React, { useEffect } from "react";
-import { Customer, ExtendedOrder } from "../../types";
+import { useEffect, useRef, useState, type ElementType, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { ChevronDown, FileText, MessageCircle, Pencil, Plane, Scale, ShoppingBag, StickyNote, Trash2, TrendingDown, TrendingUp, X } from "lucide-react";
+import type { ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
-import { FlagID, FlagJP } from "../ui/Flags";
-import { resolveOrderCustomer } from "../../utils/orders";
 import { formatLongDateId } from "../../utils/date";
-import { compute } from "../../utils/orderPricing";
-import { openWhatsApp } from "../../utils/whatsapp";
-import { AnimatePresence, motion } from "framer-motion";
-import {
-  X,
-  Maximize2,
-  MessageCircle,
-  FileText,
-  Trash2,
-  Pencil,
-  Scale,
-  TrendingUp,
-  Wallet,
-  Package,
-  CreditCard,
-} from "lucide-react";
+import { formatOrderKg, formatOrderRoute, parseOrderItems, splitItemQuantity } from "../../utils/orders";
+import { compute, needsPriceCheck } from "../../utils/orderPricing";
+import { Avatar } from "./OrderBadges";
+import { SectionIcon, type SectionTone } from "./OrderFormFields";
 import { OrderPaymentSummary } from "./OrderPaymentSummary";
-import { StatusPill, Avatar } from "./OrderBadges";
 
-// ===== ORDER DETAIL MODAL =====
+// ===== RINCIAN PESANAN =====
+// Urutan isi: tagihan, barang, catatan dan foto. Rincian profit ditutup dulu karena hanya untuk admin.
+// Ikon dan warna tiap bagian sama dengan form pesanan.
+
+function DetailCard({ title, icon, tone, aside, children }: { title: string; icon: ElementType; tone: SectionTone; aside?: string; children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-card border border-surface-border bg-white">
+      <div className="flex items-center gap-2.5 px-4 pb-2 pt-3.5">
+        <SectionIcon icon={icon} tone={tone} />
+        <h3 className="flex-1 text-sm font-semibold text-brand-navy">{title}</h3>
+        {aside && <span className="text-sm text-slate-500">{aside}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Di layar kecil ikon di atas teks supaya tiga tombol muat tanpa terpotong. */
+function DetailAction({ label, icon: Icon, onClick, className }: { label: string; icon: ElementType; onClick: () => void; className: string }) {
+  return (
+    <button type="button" onClick={onClick} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-input text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2 sm:min-h-11 sm:flex-row sm:gap-2 sm:text-sm ${className}`}>
+      <Icon className="h-[18px] w-[18px]" aria-hidden /> {label}
+    </button>
+  );
+}
 
 export interface OrderDetailModalProps {
   order: ExtendedOrder;
   unitPrice: number;
-  customers: Customer[];
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onInvoice: () => void;
+  onWhatsApp: () => void;
   onPreview: (src: string | string[]) => void;
 }
 
-export function OrderDetailModal({
-  order,
-  unitPrice,
-  customers,
-  onClose,
-  onEdit,
-  onDelete,
-  onInvoice,
-  onPreview,
-}: OrderDetailModalProps) {
+export function OrderDetailModal({ order, unitPrice, onClose, onEdit, onDelete, onInvoice, onWhatsApp, onPreview }: OrderDetailModalProps) {
+  const [showCost, setShowCost] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
   const d = compute(order, unitPrice);
-  const cust = resolveOrderCustomer(order, customers);
-  const phone = cust?.telpon;
+  const noPrice = needsPriceCheck(order);
+  const items = parseOrderItems(order.namaBarang).map(splitItemQuantity);
+  const images = (Array.isArray(order.imageUrl) ? order.imageUrl : [order.imageUrl]).filter((src): src is string => Boolean(src));
+  const money = (value: number) => formatCurrency(value, d.currency);
+  const route = formatOrderRoute(order.pengiriman);
+  const loss = d.totalKeuntungan < 0;
+  const ProfitIcon = loss ? TrendingDown : TrendingUp;
+  const costRows = [
+    { label: "Barang", cost: d.baseJastip, price: d.jastipMarkup },
+    { label: "Bagasi", cost: d.baseOngkir, price: d.ongkirMarkup },
+  ];
 
-  // Listen to ESC key
+  useEffect(() => { panelRef.current?.focus(); }, []);
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  const handleWhatsAppChat = () => {
-    const firstName = (order.namaPelanggan || "").trim().split(" ")[0] || "Kak";
-    const formattedPrice = formatCurrency(d.totalPembayaran, d.currency);
-    const statusStr =
-      order.status === "Belum Membayar"
-        ? "belum bayar"
-        : order.status === "DP Terbayar"
-        ? "dp terbayar"
-        : "lunas";
-    const message = `Halo ${firstName} 👋\n\nKami ingin mengonfirmasi pesanan kamu dari *Nihong Jastip*:\n\n` +
-      `📦 *Nomor Order:* #${order.no}\n` +
-      `🛍️ *Barang:* ${order.namaBarang}\n` +
-      `⚖️ *Berat:* ${d.kg} Kg\n` +
-      `📍 *Rute:* ${order.pengiriman || "-"}\n` +
-      `💳 *Total Tagihan:* ${formattedPrice} (${statusStr.toUpperCase()})\n\n` +
-      `Terima kasih banyak ya! Jika ada pertanyaan, hubungi kami saja 😊🙏`;
-    openWhatsApp(phone, message);
-  };
-
-  const hasImg = order.imageUrl && (!Array.isArray(order.imageUrl) || order.imageUrl.length > 0);
-  const images = hasImg 
-    ? (Array.isArray(order.imageUrl) 
-        ? order.imageUrl.filter((x): x is string => !!x) 
-        : [order.imageUrl].filter((x): x is string => !!x)) 
-    : [];
-
-  const detailItems = React.useMemo(() => {
-    if (!order.namaBarang) return [];
-    // 1. Split by \n or \r\n
-    let lines = order.namaBarang
-      .split(/\r?\n/)
-      .map((s: string) => s.trim())
-      .filter(Boolean);
-
-    // 2. If it was stored on a single line with multiple (xN) tags or concatenated:
-    if (lines.length === 1 && (order.namaBarang.match(/\(x\d+\)/g) || []).length > 1) {
-      const splitByQty = order.namaBarang
-        .split(/(?<=\))\s+(?=[A-Z0-9])/g)
-        .map((s: string) => s.trim())
-        .filter(Boolean);
-      if (splitByQty.length > 1) {
-        lines = splitByQty;
-      }
-    }
-
-    return lines;
-  }, [order.namaBarang]);
-
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-[80] overflow-y-auto flex items-center justify-center p-4 sm:p-4 md:p-6">
-        {/* Backdrop overlay */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-md"
-        />
-
-        {/* Modal Panel */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ type: "spring", duration: 0.4 }}
-          className="relative bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-2xl w-full overflow-hidden z-10 flex flex-col max-h-[90vh] sm:max-h-[85vh]"
-        >
-          {/* Top accent border */}
-          <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 via-brand-navyLight to-emerald-500" />
-
-          {/* Modal Header */}
-          <div className="px-4 pt-6 pb-4 border-b border-slate-100 flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3.5">
-              <Avatar name={order.namaPelanggan || ""} />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="max-w-full truncate text-base sm:text-lg font-black text-slate-800 leading-tight" title={order.namaPelanggan}>
-                    {order.namaPelanggan}
-                  </h3>
-                  <StatusPill status={order.status || "Belum Membayar"} />
-                </div>
-                <div className="text-[10px] text-slate-400 font-extrabold font-mono mt-1.5 uppercase tracking-wider">
-                  Order ID: #{order.no}
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
-            >
-              <X size={18} />
-            </button>
+    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-4">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+      />
+      <motion.div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="order-detail-title"
+        tabIndex={-1}
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 40 }}
+        transition={{ duration: 0.2 }}
+        className="relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-surface-base shadow-2xl outline-none sm:max-h-[88vh] sm:max-w-lg sm:rounded-card"
+      >
+        <header className="flex items-center gap-3 border-b border-surface-border bg-surface-card py-3 pl-4 pr-3 rounded-t-2xl sm:rounded-t-card">
+          <Avatar name={order.namaPelanggan || ""} />
+          <div className="min-w-0 flex-1">
+            <h2 id="order-detail-title" className="line-clamp-2 break-words text-base font-bold leading-tight text-brand-navy sm:text-lg" title={order.namaPelanggan}>{order.namaPelanggan || "Tanpa nama"}</h2>
+            <p className="mt-1 break-words text-xs text-slate-500 sm:text-sm">{formatLongDateId(order.tanggal)} · #{order.no}</p>
           </div>
+          <button type="button" onClick={onClose} aria-label="Tutup" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800">
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </header>
 
-          {/* Scrollable Content */}
-          <div className="p-4 overflow-y-auto space-y-4 flex-1 text-slate-850">
-            {/* 1. General Info Grid */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-slate-50/70 border border-slate-100 p-3 rounded-2xl">
-                <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider mb-1">
-                  Rute Pengiriman
-                </span>
-                <div className="flex items-center gap-1.5 font-bold text-slate-700 text-xs sm:text-sm">
-                  <TrendingUp size={14} className="text-slate-500 shrink-0" />
-                  <span>{order.pengiriman || "-"}</span>
-                </div>
-              </div>
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
+          <OrderPaymentSummary order={order} total={d.totalPembayaran} currency={d.currency} />
 
-              <div className="bg-slate-50/70 border border-slate-100 p-3 rounded-2xl">
-                <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider mb-1">
-                  Berat Kargo
-                </span>
-                <div className="flex items-center gap-1.5 font-extrabold text-blue-600 text-xs sm:text-sm">
-                  <Scale size={14} className="text-blue-500 shrink-0" />
-                  <span>{d.kg} Kg (Ceil)</span>
-                </div>
-              </div>
+          <DetailCard title="Barang" icon={ShoppingBag} tone="orange" aside={items.length > 1 ? `${items.length} jenis` : undefined}>
+            <ul className="divide-y divide-slate-100 px-4 pb-1.5">
+              {items.length === 0 && <li className="py-2.5 text-sm text-slate-500">Belum ada nama barang</li>}
+              {items.map((item, index) => (
+                <li key={index} className="flex items-start justify-between gap-4 py-2.5 text-sm">
+                  <span className="min-w-0 break-words leading-6 text-slate-800">{item.name}</span>
+                  {item.quantity !== null && <span className="shrink-0 rounded-md bg-brand-cream px-2 text-xs font-semibold leading-6 tabular-nums text-orange-800">{item.quantity} pcs</span>}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-900">
+              {route && <span className="flex items-center gap-2"><Plane className="h-4 w-4 text-sky-700" aria-hidden /> {route}</span>}
+              <span className="flex items-center gap-2 tabular-nums"><Scale className="h-4 w-4 text-sky-700" aria-hidden /> {formatOrderKg(d.kg)}</span>
             </div>
+          </DetailCard>
 
-            {/* 2. Daftar Barang & Detail Item */}
-            <div className="bg-slate-50/70 border border-slate-200/80 p-4 sm:p-4 rounded-2xl space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider flex items-center gap-1.5">
-                  <Package size={14} className="text-slate-400" />
-                  Daftar Barang Titipan ({detailItems.length} Jenis Item)
-                </span>
-                <span className="text-[11px] text-slate-400 font-semibold">
-                  {formatLongDateId(order.tanggal)}
-                </span>
+          {(order.catatan || images.length > 0) && (
+            <DetailCard title={!order.catatan ? "Foto" : images.length > 0 ? "Catatan dan foto" : "Catatan"} icon={StickyNote} tone="navy">
+              <div className="space-y-3 px-4 pb-4 pt-1">
+                {order.catatan && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{order.catatan}</p>}
+                {images.length > 0 && (
+                  <div className="flex gap-2 overflow-x-auto">
+                    {images.map((src, index) => (
+                      <button key={index} type="button" onClick={() => onPreview(src)} aria-label={`Lihat foto ${index + 1}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-input border border-surface-border bg-slate-50 transition-opacity hover:opacity-85">
+                        <img src={src} alt="" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
+            </DetailCard>
+          )}
 
-              <div className="space-y-2.5">
-                {detailItems.map((itemStr: string, idx: number) => {
-                  const qtyMatch = itemStr.match(/\(x(\d+)\)/i);
-                  const qty = qtyMatch ? qtyMatch[1] : null;
-
-                  return (
-                    <div
-                      key={idx}
-                      className="flex items-start gap-3 p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:border-slate-300 transition-colors"
-                    >
-                      <div className="w-6 h-6 rounded-lg bg-blue-50 border border-blue-100 text-blue-700 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
-                        {idx + 1}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">
-                          {itemStr}
-                        </p>
-                      </div>
-
-                      {qty && (
-                        <span className="text-[11px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200/80 px-2.5 py-1 rounded-lg shrink-0">
-                          {qty} pcs
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3. Financial Summary Grid */}
-            <div className="space-y-3">
-              <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                Struktur Keuangan & Profit
-              </h4>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Billing Card */}
-                <div className="bg-gradient-to-br from-slate-50 to-brand-mist/20 border border-slate-100 p-4 rounded-2xl shadow-xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-widest mb-0.5">
-                      Total Tagihan Pelanggan
-                    </span>
-                    <span className="text-lg font-black text-slate-800 tracking-tight flex items-center gap-1.5">
-                      {d.currency === "JPY" ? <FlagJP /> : <FlagID />}
-                      {formatCurrency(d.totalPembayaran, d.currency)}
-                    </span>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-brand-mist flex items-center justify-center text-brand-navyLight shrink-0">
-                    <Wallet size={18} />
-                  </div>
-                </div>
-
-                {/* Profit Card */}
-                <div className="bg-gradient-to-br from-emerald-50/50 to-emerald-100/10 border border-emerald-100 p-4 rounded-2xl shadow-xs flex items-center justify-between">
-                  <div>
-                    <span className="text-[9px] text-emerald-600 font-bold block uppercase tracking-widest mb-0.5">
-                      Keuntungan Bersih (Profit)
-                    </span>
-                    <span className="text-lg font-black text-emerald-600 tracking-tight flex items-center gap-1.5">
-                      {d.currency === "JPY" ? <FlagJP /> : <FlagID />}
-                      {formatCurrency(d.totalKeuntungan, d.currency)}
-                    </span>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0 border border-emerald-100">
-                    <TrendingUp size={18} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Payment records and transfer notes */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h4 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-                    <CreditCard size={17} className="text-brand-navy" />Pembayaran
-                  </h4>
-                </div>
-                <OrderPaymentSummary order={order} total={d.totalPembayaran} currency={d.currency} />
-              </div>
-
-              {/* Breakdown Detail */}
-              <div className="bg-slate-50/30 border border-slate-100 p-4 rounded-2xl space-y-3">
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-semibold block">Harga dibelanjakan (asli)</span>
-                    <span className="font-bold text-slate-700">
-                      {formatCurrency(d.baseJastip, d.currency)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-semibold block">Harga kita (mark up)</span>
-                    <span className="font-bold text-emerald-600 flex items-center">
-                      +{formatCurrency(d.jastipMarkup, d.currency)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="h-[1px] bg-slate-100" />
-
-                <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-semibold block">Biaya titip bagasi (asli) ({d.kg} Kg x {formatCurrency(unitPrice)})</span>
-                    <span className="font-bold text-slate-700">
-                      {formatCurrency(d.baseOngkir, d.currency)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-semibold block">Biaya kita (mark up)</span>
-                    <span className="font-bold text-emerald-600 flex items-center">
-                      +{formatCurrency(d.ongkirMarkup, d.currency)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 4. Notes Section */}
-            {order.catatan && (
-              <div className="space-y-2">
-                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  Catatan Khusus
-                </h4>
-                <div className="bg-amber-50/50 border border-amber-100/50 p-4 rounded-2xl text-xs font-semibold text-amber-800 leading-relaxed italic">
-                  "{order.catatan}"
-                </div>
-              </div>
-            )}
-
-            {/* 5. Attachments Gallery */}
-            {images.length > 0 && (
-              <div className="space-y-2.5">
-                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  Foto Lampiran Produk ({images.length})
-                </h4>
-                <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-200">
-                  {images.map((img, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => onPreview(img)}
-                      className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-slate-200 shrink-0 bg-slate-50 hover:border-brand-navyLight/50 transition-colors shadow-sm group"
-                    >
-                      <img src={img} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="" />
-                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <Maximize2 size={12} className="text-white" />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Modal Footer Actions */}
-          <div className="px-4 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap gap-2 items-center justify-between">
-            {/* Delete button (danger action) */}
-            <button
-              onClick={onDelete}
-              className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-all duration-200 active:scale-95"
-              title="Hapus Pesanan"
-            >
-              <Trash2 size={14} />
-              <span className="hidden sm:inline">Hapus</span>
-            </button>
-
-            {/* Main Action cluster */}
-            <div className="flex items-center gap-2 flex-1 sm:flex-none justify-end">
-              {phone && (
-                <button
-                  onClick={handleWhatsAppChat}
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/10 active:scale-95"
-                >
-                  <MessageCircle size={14} />
-                  <span>Kirim WA</span>
-                </button>
+          {!noPrice && (
+            <section className={`rounded-card border px-4 ${loss ? "border-rose-200 bg-rose-50" : "border-emerald-200 bg-emerald-50"}`}>
+              <button
+                type="button"
+                aria-expanded={showCost}
+                onClick={() => setShowCost((open) => !open)}
+                className="flex min-h-14 w-full items-center gap-2.5 text-left"
+              >
+                <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white ${loss ? "text-rose-700" : "text-emerald-700"}`}><ProfitIcon className="h-[18px] w-[18px]" /></span>
+                <span className="flex-1 text-sm font-semibold text-brand-navy">Profit</span>
+                <span className={`text-base font-bold tabular-nums ${loss ? "text-rose-700" : "text-emerald-700"}`}>{money(d.totalKeuntungan)}</span>
+                <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${showCost ? "rotate-180" : ""}`} />
+              </button>
+              {showCost && (
+                <table className="mb-3 w-full text-right text-xs tabular-nums sm:text-sm">
+                  <thead>
+                    <tr className="text-slate-600">
+                      <th scope="col"><span className="sr-only">Bagian</span></th>
+                      <th scope="col" className="py-1.5 pl-2 font-medium">Modal</th>
+                      <th scope="col" className="py-1.5 pl-2 font-medium">Harga tagih</th>
+                      <th scope="col" className="py-1.5 pl-2 font-medium">Profit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {costRows.map((row) => (
+                      <tr key={row.label} className={`border-t text-slate-800 ${loss ? "border-rose-200" : "border-emerald-200"}`}>
+                        <th scope="row" className="py-2 text-left font-normal text-slate-600">{row.label}</th>
+                        <td className="whitespace-nowrap py-2 pl-2">{money(row.cost)}</td>
+                        <td className="whitespace-nowrap py-2 pl-2">{money(row.price)}</td>
+                        <td className="whitespace-nowrap py-2 pl-2 font-semibold">{money(row.price - row.cost)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
-              
-              <button
-                onClick={onInvoice}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-brand-mist hover:bg-brand-navy/10 text-brand-navy px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95"
-              >
-                <FileText size={14} />
-                <span>Invoice</span>
-              </button>
+            </section>
+          )}
+        </div>
 
-              <button
-                onClick={onEdit}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md shadow-blue-600/10 active:scale-95"
-              >
-                <Pencil size={14} />
-                <span>Edit</span>
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        <footer className="flex gap-2 border-t border-surface-border bg-surface-card px-3 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:rounded-b-card sm:px-4">
+          <button type="button" onClick={onDelete} aria-label="Hapus pesanan" title="Hapus pesanan" className="flex w-12 shrink-0 items-center justify-center rounded-input bg-rose-50 text-rose-600 transition-colors hover:bg-rose-100 hover:text-rose-700">
+            <Trash2 className="h-[18px] w-[18px]" aria-hidden />
+          </button>
+          <DetailAction label="WhatsApp" icon={MessageCircle} onClick={onWhatsApp} className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100" />
+          <DetailAction label="Invoice" icon={FileText} onClick={onInvoice} className="bg-brand-mist text-brand-navy hover:bg-slate-200" />
+          <DetailAction label="Edit" icon={Pencil} onClick={onEdit} className="bg-brand-navy text-white hover:bg-brand-navyLight" />
+        </footer>
+      </motion.div>
+    </div>
   );
 }

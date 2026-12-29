@@ -1,41 +1,26 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Customer, ExtendedOrder, OrderStatus } from "../../types";
 import { resolveOrderCustomer } from "../../utils/orders";
 import { todayStr } from "../../utils/date";
-import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
 import { formatCurrency } from "../../utils/format";
 import SearchableSelect from "../ui/SearchableSelect";
-import { Select } from "../ui/Select";
 import { RupiahInput } from "../ui/RupiahInput";
-import { FlagID, FlagJP } from "../ui/Flags";
-import { CurrencyBadge } from "../ui/CurrencyBadge";
 import { ORDER_STATUSES } from "../../utils/constants";
-import {
-  ImageIcon,
-  Loader2,
-  Upload,
-  Coins,
-  Package,
-  User,
-  Scale,
-  AlertCircle,
-  Sparkles,
-  Trash2,
-  FileText,
-  Info,
-  Plus,
-} from "lucide-react";
+import { Calculator, Loader2, Plane, ShoppingBag, StickyNote, Tag, Trash2, X } from "lucide-react";
 import { compressImage } from "../../utils/image";
 import { addCustomer, updateCustomer } from "../../services/customersFirebase";
 import { CustomerFormModal } from "../Customer/CustomerFormModal";
 import { OrderPriceCalculator } from "./OrderPriceCalculator";
+import { AddItemButton, FORM_FIELD, FORM_LABEL, FormSection, MISSING_COST_FIELD, MissingItemCostNote, RouteField, SectionIcon, Segmented, type SegmentOption } from "./OrderFormFields";
 import { useSettings } from "../../context/settingsContext";
 import { useExchangeRate } from "../../hooks/useExchangeRate";
 import {
   buildOrderPricing,
+  computeManualPricing,
   computePricing,
+  editableItemCost,
   needsPriceCheck,
   normalizeRoute,
   pricingDefaultsFrom,
@@ -47,6 +32,18 @@ import {
   type PricingItem,
 } from "../../utils/orderPricing";
 import { errorMessage } from "../../utils/errors";
+
+/** Warna status sama dengan lencana status di daftar pesanan. */
+const STATUS_ACTIVE: Record<OrderStatus, string> = {
+  "Belum Membayar": "bg-amber-100 text-amber-800",
+  "DP Terbayar": "bg-sky-100 text-brand-navyLight",
+  Selesai: "bg-emerald-100 text-emerald-800",
+};
+const STATUS_OPTIONS: SegmentOption<OrderStatus>[] = ORDER_STATUSES.map((value) => ({
+  value,
+  label: value === "Belum Membayar" ? "Belum Bayar" : value,
+  activeClass: STATUS_ACTIVE[value],
+}));
 
 /** Data awal saat form dibuka dari booking (pindah booking ke pesanan). */
 export interface OrderFormPrefill {
@@ -142,25 +139,8 @@ export function OrderFormModal({
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const [tempCustomerName, setTempCustomerName] = useState("");
 
-  // Status and Style Helpers for Inputs
-  const renderLabel = (text: string, isRequired: boolean = false) => {
-    return (
-      <div className="flex justify-between items-center mb-1.5 select-none">
-        <span className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-          <span>{text}</span>
-          {isRequired && <span className="text-rose-500 font-extrabold">*</span>}
-        </span>
-      </div>
-    );
-  };
-
-  const getInputClass = () => {
-    const borderStyle = "border-slate-200 hover:border-slate-350 focus:border-brand-navyLight";
-    const backgroundStyle = "bg-white text-slate-800 shadow-2xs";
-    const focusStyle = "focus:ring-4 focus:ring-brand-navyLight/10 focus:outline-hidden";
-
-    return `w-full rounded-xl transition-all duration-300 py-2.5 px-3 border text-sm ${borderStyle} ${backgroundStyle} ${focusStyle}`;
-  };
+  const [error, setError] = useState("");
+  const [photoError, setPhotoError] = useState("");
 
   // State Mata Uang
   const [currency, setCurrency] = useState<"IDR" | "JPY">(() => {
@@ -251,7 +231,7 @@ export function OrderFormModal({
 
   // State Harga
   const [hargaJastipManual, setHargaJastipManual] = useState<number>(
-    Number(legacy?.hargaJastipManual ?? initial?.hargaJastip ?? 0)
+    editableItemCost(legacy?.hargaJastipManual ?? initial?.hargaJastip, initial?.hargaJastipMarkup)
   );
   const [hargaJastipMarkup, setHargaJastipMarkup] = useState<number>(
     Number(initial?.hargaJastipMarkup ?? 0)
@@ -396,23 +376,12 @@ export function OrderFormModal({
   };
 
   // Memoized Calculations
-  const baseOngkir = useMemo(() => Number(hargaOngkir) || 0, [hargaOngkir]);
-
-  const totalPembayaran = useMemo(
-    () => (Number(hargaJastipMarkup) || 0) + (Number(hargaOngkirMarkup) || 0),
-    [hargaJastipMarkup, hargaOngkirMarkup]
+  const manualPricing = useMemo(
+    () => computeManualPricing({ modalBarang: hargaJastipManual, tagihBarang: hargaJastipMarkup, modalBagasi: hargaOngkir, tagihBagasi: hargaOngkirMarkup }),
+    [hargaJastipManual, hargaJastipMarkup, hargaOngkir, hargaOngkirMarkup]
   );
 
-  const totalKeuntungan = useMemo(
-    () =>
-      (Number(hargaJastipMarkup) || 0) +
-      (Number(hargaOngkirMarkup) || 0) -
-      (Number(hargaJastipManual) || 0) -
-      (Number(baseOngkir) || 0),
-    [hargaJastipMarkup, hargaOngkirMarkup, hargaJastipManual, baseOngkir]
-  );
-
-  const effectiveProfit = priceMode === "kalkulator" ? pricingResult.untung : totalKeuntungan;
+  const effectiveProfit = priceMode === "kalkulator" ? pricingResult.untung : manualPricing.untung;
   const profitNegative = Number.isFinite(effectiveProfit) && effectiveProfit < 0;
 
   const customerEmpty = useMemo(
@@ -420,18 +389,24 @@ export function OrderFormModal({
     [namaPelanggan]
   );
 
+  // Pesan kesalahan hilang begitu isian yang diperiksa berubah.
+  useEffect(() => {
+    setError("");
+  }, [idPelanggan, pricingInput, namaBarangList, pengiriman, priceMode]);
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
+    setPhotoError("");
     try {
       const compressedBlob = await compressImage(file);
       const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
       const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
       if (!cloudName || !uploadPreset || cloudName === "your_cloud_name") {
-        alert("Konfigurasi Cloudinary belum lengkap di .env");
+        setPhotoError("Konfigurasi Cloudinary belum lengkap di .env");
         return;
       }
 
@@ -450,11 +425,11 @@ export function OrderFormModal({
       if (data.secure_url) {
         setImageUrls((prev) => [...prev, data.secure_url]);
       } else if (data.error) {
-        alert(`Cloudinary Error: ${data.error.message}`);
+        setPhotoError(`Foto gagal diunggah: ${data.error.message}`);
       }
     } catch (err) {
       console.error("Upload error:", err);
-      alert("Gagal mengunggah gambar. Pastikan setting Cloudinary di .env sudah benar.");
+      setPhotoError("Foto gagal diunggah. Periksa koneksi, lalu coba lagi.");
     } finally {
       setIsUploading(false);
     }
@@ -468,9 +443,10 @@ export function OrderFormModal({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (loading) return;
+    setError("");
 
     if (customerEmpty || !idPelanggan) {
-      alert("Pilih pelanggan yang terdaftar agar pesanan terhubung ke pelanggan yang benar.");
+      setError("Pilih pelanggan terlebih dahulu.");
       return;
     }
 
@@ -479,17 +455,17 @@ export function OrderFormModal({
       .map((n) => n.trim())
       .filter((n) => n !== "");
     if (filteredNames.length === 0) {
-      alert("Nama Barang wajib diisi minimal satu.");
+      setError("Isi minimal satu nama barang.");
       return;
     }
     if (useCalc) {
       const pricingError = pricingInputError(pricingInput, pricingStandards);
       if (pricingError) {
-        alert(pricingError);
+        setError(pricingError);
         return;
       }
       if (routeOption === "Lainnya" && !pengiriman.trim()) {
-        alert("Isi nama rute untuk rute lain.");
+        setError("Isi nama rute untuk rute lain.");
         return;
       }
     }
@@ -510,12 +486,12 @@ export function OrderFormModal({
             pricing: buildOrderPricing(pricingInput, pricingResult),
           }
         : {
-            hargaJastip: num(hargaJastipManual),
-            hargaJastipMarkup: num(hargaJastipMarkup),
-            hargaOngkir: num(baseOngkir),
-            hargaOngkirMarkup: num(hargaOngkirMarkup),
-            totalPembayaran,
-            totalKeuntungan,
+            hargaJastip: manualPricing.hargaJastip,
+            hargaJastipMarkup: manualPricing.hargaJastipMarkup,
+            hargaOngkir: manualPricing.hargaOngkir,
+            hargaOngkirMarkup: manualPricing.hargaOngkirMarkup,
+            totalPembayaran: manualPricing.total,
+            totalKeuntungan: manualPricing.untung,
             tipeNominal: currency,
             pricing: null,
           };
@@ -529,7 +505,7 @@ export function OrderFormModal({
         namaPelanggan,
         idPelanggan,
         jumlahKg: num(jumlahKg),
-        totalHarga: baseOngkir,
+        totalHarga: manualPricing.hargaOngkir,
         status,
         pengiriman: pengiriman || "",
         catatan: catatan || "",
@@ -554,7 +530,7 @@ export function OrderFormModal({
         );
       }
     } catch (err) {
-      alert(`Gagal menyimpan: ${errorMessage(err) || err}`);
+      setError(`Gagal menyimpan: ${errorMessage(err) || err}`);
     } finally {
       setLoading(false);
     }
@@ -574,579 +550,269 @@ export function OrderFormModal({
     });
   }, [customers]);
 
+  const isCalculator = priceMode === "kalkulator";
+  // Tagihan nol karena kurs atau tarif belum diisi bukan rugi: sebutkan dulu isian yang kurang.
+  const missingInput = profitNegative && isCalculator ? pricingInputError(pricingInput, pricingStandards) : null;
+  const lossText = profitNegative
+    ? missingInput || `Rugi ${formatCurrency(Math.abs(effectiveProfit), isCalculator ? "IDR" : currency)}. ${isCalculator ? "Periksa modal, harga tagih, atau tarif jastiper." : "Harga tagih harus sama atau lebih besar dari modal."}`
+    : "";
+  const footerMessage = lossText || error;
+  const manualProfitStyle = profitNegative
+    ? { box: "border-rose-200 bg-rose-50", text: "text-rose-700" }
+    : manualPricing.modalBarangKosong || manualPricing.modalBagasiKosong
+      ? { box: "border-amber-200 bg-amber-50", text: "text-amber-700" }
+      : { box: "border-emerald-200 bg-emerald-50", text: "text-emerald-700" };
+
   return (
     <Modal
       onClose={loading ? () => {} : onClose}
-      title={title || (initial ? "Edit Pesanan" : "Tambah Pesanan")}
-      size="5xl"
-      contentClassName="w-full bg-slate-50/30"
+      title={title || (initial ? `Edit pesanan #${no}` : "Tambah pesanan")}
+      size="2xl"
       footer={
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 w-full">
-          {priceMode === "kalkulator" ? (
-            <div className="flex w-full items-baseline justify-between gap-2 self-start sm:w-auto sm:justify-start sm:self-auto select-none">
-              <span className="text-xs font-semibold text-slate-500">Total tagihan</span>
-              <span className="text-base font-extrabold text-brand-navy">{formatCurrency(pricingResult.total, "IDR")}</span>
+        <div className="space-y-2">
+          {footerMessage && <p role="alert" className="text-sm text-rose-700">{footerMessage}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="flex w-full items-baseline justify-between gap-2 text-sm text-slate-600 sm:w-auto sm:justify-start">
+              Total tagihan
+              <strong className="text-lg font-bold tabular-nums text-brand-navy">
+                {isCalculator ? formatCurrency(pricingResult.total, "IDR") : formatCurrency(manualPricing.total, currency)}
+              </strong>
+            </p>
+            <div className="flex w-full gap-2 sm:w-auto">
+              <Button variant="ghost" onClick={onClose} disabled={loading} className="font-semibold sm:h-10">Batal</Button>
+              <Button
+                type="submit"
+                form="order-form"
+                variant="primary"
+                isLoading={loading}
+                disabled={profitNegative || isUploading}
+                className="flex-1 font-semibold sm:h-10 sm:flex-none"
+              >
+                {loading ? "Menyimpan..." : submitLabel || (initial ? "Simpan perubahan" : "Simpan pesanan")}
+              </Button>
             </div>
-          ) : (
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold self-start sm:self-auto select-none">
-            <Info size={11} className="text-slate-400" />
-            <span>Wajib mengisi semua kolom bertanda bintang (*)</span>
-          </div>
-          )}
-
-          <div className="flex justify-end gap-2.5 w-full sm:w-auto">
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="px-4 text-slate-500 hover:bg-slate-100 hover:text-slate-800 rounded-xl h-11 text-xs font-bold"
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              form="order-form"
-              disabled={loading || profitNegative || customerEmpty}
-              className={`px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl shadow-md shadow-orange-200 flex items-center gap-2 font-bold transition-all active:scale-[0.98] h-11 text-xs ${
-                loading || profitNegative || customerEmpty ? "opacity-40 cursor-not-allowed shadow-none" : ""
-              }`}
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  <span>Menyimpan...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles size={15} />
-                  <span>{submitLabel || (initial ? "Simpan Perubahan" : "Simpan Pesanan")}</span>
-                </>
-              )}
-            </Button>
           </div>
         </div>
       }
     >
-      {/* HEADER INFO & CURRENCY SWITCHER */}
-      <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 pb-4 border-b border-slate-100 mb-4">
-        <div className="bg-slate-100/60 border border-slate-200/50 px-4 py-2.5 rounded-2xl flex items-center gap-3 w-fit select-none">
-          <div className="p-1.5 bg-slate-200/80 text-slate-500 rounded-lg shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-slate-500"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">No. Registrasi Pesanan</p>
-              <span className="text-[8px] font-black text-slate-500 bg-slate-250 border border-slate-300 px-1.5 py-0.5 rounded-md uppercase tracking-wider leading-none">
-                🔒 OTOMATIS / LOCKED
-              </span>
+      <form id="order-form" onSubmit={submit}>
+        <fieldset disabled={loading} className={`min-w-0 space-y-5 ${loading ? "opacity-70" : ""}`}>
+          <div className="space-y-4">
+            <div>
+              <span className={FORM_LABEL}>Pelanggan</span>
+              <SearchableSelect
+                value={idPelanggan}
+                onChange={id => {
+                  const customer = customers.find(item => item.id === id);
+                  setIdPelanggan(id);
+                  setNamaPelanggan(customer?.nama || "");
+                  applyCustomerDefaults(customer);
+                }}
+                options={customerOptions}
+                disabled={loading}
+                onAddOption={handleAddCustomer}
+                placeholder="Cari atau pilih pelanggan"
+                buttonClassName="!bg-white !px-3 !text-base sm:!text-sm"
+              />
             </div>
-            <span className="text-sm font-black text-slate-700 tracking-tight block mt-0.5">
-              {no}
-            </span>
-          </div>
-        </div>
 
-        {priceMode === "manual" && (
-        <div>
-          <label className="block text-xs font-semibold text-slate-400 tracking-wider uppercase mb-1.5 text-left sm:text-right">
-            Mata Uang Transaksi
-          </label>
-          <div className="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200/50 w-fit">
-            <button
-              type="button"
-              onClick={() => setCurrency("IDR")}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                currency === "IDR"
-                  ? "bg-white text-orange-600 shadow-sm border border-orange-100"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <CurrencyBadge currency="IDR" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrency("JPY")}
-              className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                currency === "JPY"
-                  ? "bg-white text-rose-600 shadow-sm border border-rose-100"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <CurrencyBadge currency="JPY" />
-            </button>
-          </div>
-        </div>
-        )}
-      </div>
-
-      <form id="order-form" onSubmit={submit} className="space-y-4">
-          <fieldset disabled={loading} className={`space-y-4 ${loading ? "opacity-70" : ""}`}>
-            
-            {/* GRID SECTIONS A & B */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              
-              {/* SECTION 1: INFORMASI PRODUK / NAMA BARANG */}
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-1">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-orange-50 text-orange-600 rounded-lg">
-                      <Package size={18} />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800">Nama Barang Belanjaan</h4>
-                      <p className="text-[10px] text-slate-400">Input satu atau beberapa nama barang</p>
-                    </div>
-                  </div>
-                  {priceMode === "manual" && <button
-                    type="button"
-                    onClick={addNameField}
-                    className="flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50/50 hover:bg-blue-50 border border-blue-200/50 px-2 py-1 rounded-lg transition-all"
-                  >
-                    <Plus size={11} strokeWidth="3" />
-                    <span>Baris Baru</span>
-                  </button>}
+            <div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">
+                <label className="min-w-0">
+                  <span className={FORM_LABEL}>Tanggal</span>
+                  <input
+                    type="date"
+                    value={tanggal}
+                    onChange={(e) => setTanggal(e.target.value)}
+                    required
+                    style={{ WebkitAppearance: "none", appearance: "none" }}
+                    className={FORM_FIELD}
+                  />
+                </label>
+                <div className="min-w-0">
+                  <span className={FORM_LABEL}>Status</span>
+                  <Segmented<OrderStatus>
+                    aria-label="Status"
+                    value={status}
+                    onChange={setStatus}
+                    disabled={paymentRecorded}
+                    options={STATUS_OPTIONS}
+                  />
                 </div>
+              </div>
+              {paymentRecorded && <p className="mt-1.5 text-xs text-slate-500">Status mengikuti pembayaran yang sudah dicatat.</p>}
+            </div>
+          </div>
 
-                {priceMode === "kalkulator" ? (
-                  <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
-                    {calc.barang.filter((b) => b.nama.trim()).length
-                      ? calc.barang.filter((b) => b.nama.trim()).map((b) => b.nama.trim()).join(", ")
-                      : "Belum ada barang."}{" "}
-                    <span className="text-slate-400">Nama dan harga barang diisi di langkah 2 bagian Harga.</span>
-                  </p>
-                ) : (
-                <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+          <div className="border-t border-slate-100 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="flex items-center gap-2.5">
+                <SectionIcon icon={Calculator} tone="navy" />
+                <h4 className="text-sm font-semibold text-brand-navy">Cara isi harga</h4>
+              </div>
+              <Segmented<PriceMode>
+                aria-label="Cara isi harga"
+                value={priceMode}
+                onChange={switchPriceMode}
+                options={[
+                  { value: "kalkulator", label: "Kalkulator" },
+                  { value: "manual", label: "Manual" },
+                ]}
+                className="w-full sm:w-60"
+              />
+            </div>
+            {isCalculator && habitText && <p className="mt-2 text-xs leading-relaxed text-slate-500">{habitText}</p>}
+          </div>
+
+          {isCalculator ? (
+            <OrderPriceCalculator
+              value={pricingInput}
+              onChange={patchCalc}
+              result={pricingResult}
+              standards={pricingStandards}
+              todayRate={todayRate}
+              kursCustom={kursCustom}
+              onKursCustomChange={setKursCustom}
+              jastiperTodayRate={jastiperTodayRate}
+              kursJastiperCustom={kursJastiperCustom}
+              onKursJastiperCustomChange={setKursJastiperCustom}
+              customRouteText={pengiriman}
+              onCustomRouteTextChange={setPengiriman}
+            />
+          ) : (
+            <>
+              <FormSection title="Barang" icon={ShoppingBag} tone="orange">
+                <div className="space-y-2">
                   {namaBarangList.map((name, index) => (
-                    <div key={index} className="flex items-center gap-2">
-                      <div className="flex-1">
-                        <Input
-                          value={name}
-                          onChange={(e) => handleNameChange(index, e.target.value)}
-                          onKeyDown={(e) => handleNameKeyDown(e, index)}
-                          autoFocus={index === autoFocusIndex}
-                          required
-                          placeholder={`Nama barang #${index + 1}...`}
-                          className={getInputClass()}
-                        />
-                      </div>
+                    <div key={index} className="flex items-center gap-1">
+                      <input
+                        value={name}
+                        onChange={(e) => handleNameChange(index, e.target.value)}
+                        onKeyDown={(e) => handleNameKeyDown(e, index)}
+                        autoFocus={index === autoFocusIndex}
+                        required
+                        aria-label={`Nama barang ${index + 1}`}
+                        placeholder={namaBarangList.length > 1 ? `Barang ${index + 1}` : "Nama barang"}
+                        className={FORM_FIELD}
+                      />
                       {namaBarangList.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeNameField(index)}
-                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors shrink-0"
-                          title="Hapus baris"
+                          aria-label={`Hapus barang ${index + 1}`}
+                          className="flex h-11 w-10 shrink-0 items-center justify-center rounded-input text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-700"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 className="h-4 w-4" aria-hidden />
                         </button>
                       )}
                     </div>
                   ))}
                 </div>
-                )}
+                <AddItemButton onClick={addNameField} />
+              </FormSection>
 
-                <div className="pt-2 border-t border-slate-100">
-                  {renderLabel("Status Pesanan", true)}
-                  <div className="flex gap-2.5">
-                    <div className="flex-1">
-                      <Select
-                        value={status}
-                        onChange={(e) => setStatus(e.target.value as OrderStatus)}
-                        disabled={paymentRecorded}
-                        className={getInputClass()}
-                      >
-                        {ORDER_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s === "Belum Membayar" ? "Belum Bayar" : s}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                    <div className={`px-4 py-2 text-xs font-bold rounded-xl border flex items-center justify-center shadow-sm transition-all shrink-0 select-none ${
-                      status === "Selesai"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200/60"
-                        : status === "DP Terbayar"
-                        ? "bg-brand-mist text-brand-navy border-brand-navy/12"
-                        : "bg-amber-50 text-amber-700 border-amber-200/60"
-                    }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                        status === "Selesai"
-                          ? "bg-emerald-500"
-                          : status === "DP Terbayar"
-                          ? "bg-brand-navyLight"
-                          : "bg-amber-500 animate-pulse"
-                      }`}></span>
-                      {status === "Belum Membayar" ? "Belum Bayar" : status}
-                    </div>
-                  </div>
-                  {paymentRecorded && (
-                    <p className="mt-1.5 text-xs text-slate-500">
-                      Pembayaran sudah dicatat, jadi status mengikuti nominal pembayaran.
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* SECTION 2: DETAIL PELANGGAN & DISTRIBUSI */}
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-1">
-                  <div className="p-1.5 bg-brand-navyDark/10 text-brand-navyDark rounded-lg">
-                    <User size={18} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-800">Pelanggan & Distribusi</h4>
-                    <p className="text-[10px] text-slate-400">Identitas pelanggan & jadwal pengiriman</p>
-                  </div>
-                </div>
-
+              <FormSection title="Bagasi" icon={Plane} tone="sky">
                 <div className="space-y-4">
-                  <div>
-                    {renderLabel("Nama Pelanggan", true)}
-                    <SearchableSelect
-                      value={idPelanggan}
-                      onChange={id => {
-                        const customer = customers.find(item => item.id === id);
-                        setIdPelanggan(id);
-                        setNamaPelanggan(customer?.nama || "");
-                        applyCustomerDefaults(customer);
-                      }}
-                      options={customerOptions}
-                      disabled={loading}
-                      onAddOption={handleAddCustomer}
-                      placeholder="Cari atau pilih pelanggan..."
-                      buttonClassName={getInputClass()}
+                  <RouteField value={routeOption} onChange={handleRouteChange} customText={pengiriman} onCustomTextChange={setPengiriman} />
+                  <label className="block">
+                    <span className={FORM_LABEL}>Berat (kg)</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      data-keyboard-type="numeric"
+                      value={jumlahKgStr.replace(".", ",")}
+                      onChange={handleKgChange}
+                      onBlur={handleKgBlur}
+                      required
+                      placeholder="0,0"
+                      className={`${FORM_FIELD} sm:max-w-[200px]`}
                     />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      {renderLabel("Tanggal Pesanan", true)}
-                      <Input
-                        type="date"
-                        value={tanggal}
-                        onChange={(e) => setTanggal(e.target.value)}
-                        required
-                        className={getInputClass()}
-                      />
-                    </div>
-
-                    {priceMode === "manual" && <div>
-                      {renderLabel("Berat (Kg)", true)}
-                      <div className="relative">
-                        <Input
-                          type="text"
-                          inputMode="decimal"
-                          data-keyboard-type="numeric"
-                          value={jumlahKgStr}
-                          onChange={handleKgChange}
-                          onBlur={handleKgBlur}
-                          required
-                          placeholder="0.0"
-                          className={`${getInputClass()} pr-20`}
-                        />
-                        <div className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] bg-gradient-to-r from-blue-50 to-brand-mist text-brand-navy px-2 py-0.5 rounded-lg font-bold border border-brand-navy/10 flex items-center gap-1 shadow-sm select-none">
-                          <Scale size={9} /> Dibulatkan: {ceilKg(jumlahKg)} kg
-                        </div>
-                      </div>
-                    </div>}
-                  </div>
-
-                  {priceMode === "manual" && <div>
-                    {renderLabel("Rute / Lokasi Pengiriman", false)}
-                    <div className="flex p-1 bg-slate-150/70 dark:bg-slate-800 rounded-2xl border border-slate-200/50 w-full gap-1 mb-2">
-                      <button
-                        type="button"
-                        onClick={() => handleRouteChange("INDO - JEPANG")}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                          routeOption === "INDO - JEPANG"
-                            ? "bg-white text-brand-navy shadow-sm border border-brand-navy/6"
-                            : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
-                        }`}
-                      >
-                        INDO - JEPANG
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRouteChange("JEPANG - INDO")}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                          routeOption === "JEPANG - INDO"
-                            ? "bg-white text-brand-navy shadow-sm border border-brand-navy/6"
-                            : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
-                        }`}
-                      >
-                        JEPANG - INDO
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRouteChange("Lainnya")}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                          routeOption === "Lainnya"
-                        ? "bg-white text-brand-navy shadow-sm border border-brand-navy/6"
-                        : "text-slate-500 hover:text-slate-800 hover:bg-white/40"
-                    }`}
-                  >
-                    Lainnya
-                  </button>
+                    <span className="mt-1.5 block text-xs text-slate-500">Dibulatkan jadi {ceilKg(jumlahKg).toLocaleString("id-ID")} kg</span>
+                  </label>
                 </div>
-                {routeOption === "Lainnya" && (
-                  <div className="transition-all duration-300">
-                    <Input
-                      value={pengiriman}
-                      onChange={(e) => setPengiriman(e.target.value)}
-                      placeholder="Masukkan rute pengiriman khusus (misal: SINGAPURA - INDO)..."
-                      className={getInputClass()}
-                    />
-                  </div>
-                )}
-              </div>}
-            </div>
-          </div>
+              </FormSection>
 
-        </div>
-
-            {/* SECTION 3: Rincian Keuangan & Markup Harga */}
-            <div className="border rounded-2xl bg-white shadow-sm overflow-hidden transition-all border-slate-200/80">
-              <div className="h-1.5 w-full bg-slate-800"></div>
-
-              <div className="p-3 sm:p-4 space-y-4">
-                <div className="flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
-                      <Coins size={18} />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-800">Harga</h4>
-                      <p className="text-[10px] text-slate-400">
-                        {priceMode === "kalkulator"
-                          ? "Isi 3 langkah, total dihitung otomatis dalam rupiah"
-                          : `Isi harga modal dan harga jual secara manual (${currency})`}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex rounded-xl border border-slate-200 bg-slate-100 p-1" role="group" aria-label="Cara isi harga">
-                    {(["kalkulator", "manual"] as PriceMode[]).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => switchPriceMode(m)}
-                        aria-pressed={priceMode === m}
-                        className={`min-h-[40px] flex-1 rounded-lg px-4 text-xs font-bold transition-all ${
-                          priceMode === m ? "bg-white text-brand-navy shadow-sm" : "text-slate-500 hover:text-slate-800"
-                        }`}
-                      >
-                        {m === "kalkulator" ? "Kalkulator" : "Manual"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {priceMode === "kalkulator" ? (
-                  <OrderPriceCalculator
-                    value={pricingInput}
-                    onChange={patchCalc}
-                    result={pricingResult}
-                    standards={pricingStandards}
-                    todayRate={todayRate}
-                    kursCustom={kursCustom}
-                    onKursCustomChange={setKursCustom}
-                    jastiperTodayRate={jastiperTodayRate}
-                    kursJastiperCustom={kursJastiperCustom}
-                    onKursJastiperCustomChange={setKursJastiperCustom}
-                    customRouteText={pengiriman}
-                    onCustomRouteTextChange={setPengiriman}
-                    habitText={habitText}
+              <FormSection
+                title="Harga"
+                icon={Tag}
+                tone="amber"
+                action={
+                  <Segmented<"IDR" | "JPY">
+                    aria-label="Mata uang"
+                    value={currency}
+                    onChange={setCurrency}
+                    options={[
+                      { value: "IDR", label: "Rupiah" },
+                      { value: "JPY", label: "Yen" },
+                    ]}
+                    className="w-40"
                   />
-                ) : (
-                <>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* JASTIP BOX */}
-                  <div className="p-4 rounded-2xl border bg-slate-50/50 border-slate-150 space-y-4">
-                    <h5 className="text-xs font-extrabold text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-slate-600"></span>
-                      Biaya Jasa Titip (Jastip)
-                    </h5>
-                    
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        {renderLabel("Harga dibelanjakan (asli)", false)}
-                        <RupiahInput
-                          currency={currency}
-                          label=""
-                          value={hargaJastipManual}
-                          onChange={setHargaJastipManual}
-                          placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass()}
-                        />
-                      </div>
-                      <div>
-                        {renderLabel("Harga kita (mark up)", false)}
-                        <RupiahInput
-                          currency={currency}
-                          label=""
-                          value={hargaJastipMarkup}
-                          onChange={setHargaJastipMarkup}
-                          placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass()}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* SHIPPING / ONGKIR BOX */}
-                  <div className="p-4 rounded-2xl border bg-slate-50/50 border-slate-150 space-y-4">
-                    <h5 className="text-xs font-extrabold text-slate-700 tracking-wide uppercase flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-slate-600"></span>
-                      Biaya Ongkos Kirim (Shipping)
-                    </h5>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        {renderLabel("Biaya titip bagasi (asli)", false)}
-                        <RupiahInput
-                          currency={currency}
-                          label=""
-                          value={hargaOngkir}
-                          onChange={setHargaOngkir}
-                          placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass()}
-                        />
-                      </div>
-                      <div>
-                        {renderLabel("Biaya kita (mark up)", false)}
-                        <RupiahInput
-                          currency={currency}
-                          label=""
-                          value={hargaOngkirMarkup}
-                          onChange={setHargaOngkirMarkup}
-                          placeholder={currency === "JPY" ? "¥ 0" : "Rp 0"}
-                          className={getInputClass()}
-                        />
-                      </div>
-                    </div>
-                  </div>
+                }
+              >
+                <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm">
+                  <span />
+                  <span className="text-xs text-slate-500">Modal</span>
+                  <span className="text-xs text-slate-500">Harga tagih</span>
+                  <span className="text-slate-700">Barang</span>
+                  <RupiahInput aria-label="Modal barang" currency={currency} value={hargaJastipManual} onChange={setHargaJastipManual} className={manualPricing.modalBarangKosong ? MISSING_COST_FIELD : FORM_FIELD} />
+                  <RupiahInput aria-label="Harga tagih barang" currency={currency} value={hargaJastipMarkup} onChange={setHargaJastipMarkup} className={FORM_FIELD} />
+                  {manualPricing.modalBarangKosong && <MissingItemCostNote className="col-span-2 col-start-2" />}
+                  <span className="text-slate-700">Bagasi</span>
+                  <RupiahInput aria-label="Modal bagasi" currency={currency} value={hargaOngkir} onChange={setHargaOngkir} className={manualPricing.modalBagasiKosong ? MISSING_COST_FIELD : FORM_FIELD} />
+                  <RupiahInput aria-label="Harga tagih bagasi" currency={currency} value={hargaOngkirMarkup} onChange={setHargaOngkirMarkup} className={FORM_FIELD} />
+                  {manualPricing.modalBagasiKosong && <p className="col-span-2 col-start-2 text-xs leading-5 text-amber-700">Modal bagasi belum diisi, jadi profit bisa terlihat lebih besar.</p>}
                 </div>
+                <p className={`mt-4 flex min-h-12 items-center justify-between gap-4 rounded-input border px-4 text-sm font-semibold text-brand-navy ${manualProfitStyle.box}`}>
+                  Profit
+                  <span className={`text-base font-bold tabular-nums ${manualProfitStyle.text}`}>
+                    {profitNegative ? "−" : ""}{formatCurrency(Math.abs(manualPricing.untung), currency)}
+                  </span>
+                </p>
+              </FormSection>
+            </>
+          )}
 
-                {/* Financial Summary */}
-                <div className="bg-slate-50 border border-slate-100 rounded-xl p-3.5 flex items-center justify-between text-xs font-bold text-slate-700 select-none">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-slate-400">Total Tagihan:</span>
-                    <span className="font-extrabold text-slate-800 flex items-center gap-1">
-                      {currency === "JPY" ? <FlagJP /> : <FlagID />}
-                      {formatCurrency(totalPembayaran, currency)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-slate-400">Total Profit:</span>
-                    <span
-                      className={`font-extrabold flex items-center gap-1 ${
-                        profitNegative ? "text-red-600" : "text-emerald-600"
-                      }`}
-                    >
-                      {currency === "JPY" ? <FlagJP /> : <FlagID />}
-                      {profitNegative ? "-" : ""}
-                      {formatCurrency(Math.abs(totalKeuntungan), currency)}
-                    </span>
-                  </div>
-                </div>
-                </>
-                )}
-
-                {profitNegative && (
-                  <div className="flex items-start gap-3 bg-red-50 border border-red-200/60 text-red-800 p-4 rounded-2xl text-xs leading-relaxed shadow-sm">
-                    <AlertCircle size={16} className="text-red-500 shrink-0 mt-0.5 animate-bounce" />
-                    <div>
-                      <p className="font-bold text-red-900 mb-0.5">Keuntungan Bernilai Negatif (Rugi)</p>
-                      <p>
-                        {priceMode === "kalkulator"
-                          ? "Total tagihan lebih kecil dari modal. Periksa tarif, kurs, atau tarif jastiper sebelum menyimpan."
-                          : "Total harga jualan (Nihong) lebih kecil dibandingkan harga modal asli Anda. Pesanan tidak dapat disimpan sebelum margin keuntungan disesuaikan menjadi bernilai positif atau Rp 0."}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* SECTION 4: VISUAL UPLOADER & CATATAN */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* UPLOADER */}
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-1">
-                  <div className="p-1.5 bg-orange-50 text-orange-600 rounded-lg">
-                    <ImageIcon size={18} />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-800">Foto Produk</h4>
-                    <p className="text-[10px] text-slate-400">Unggah foto barang belanjaan ({imageUrls.length}/3)</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3.5 p-4 border border-dashed border-slate-200 rounded-2xl bg-slate-50/30 min-h-[96px] justify-center sm:justify-start">
-                  {imageUrls.map((url, idx) => (
-                    <div key={idx} className="group relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200 shadow-sm transition-transform hover:scale-105 duration-200">
-                      <img src={url} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <button
-                          type="button"
-                          onClick={() => setImageUrls((prev) => prev.filter((_, i) => i !== idx))}
-                          className="bg-red-600 text-white p-1 rounded-lg hover:bg-red-700 transition shadow-md"
-                          title="Hapus foto"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-
-                  {imageUrls.length < 3 && (
+          <FormSection title="Catatan dan foto" icon={StickyNote} tone="navy" hint="Opsional">
+            <div className="space-y-3">
+              <textarea
+                rows={2}
+                aria-label="Catatan"
+                value={catatan}
+                onChange={(e) => setCatatan(e.target.value)}
+                placeholder="Contoh: minta bubble wrap tambahan"
+                className={`${FORM_FIELD} !h-auto min-h-20 resize-y py-2.5`}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                {imageUrls.map((url, idx) => (
+                  <div key={idx} className="relative h-20 w-20 overflow-hidden rounded-input border border-surface-border bg-slate-50">
+                    <img src={url} alt={`Foto ${idx + 1}`} className="h-full w-full object-cover" />
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="w-16 h-16 rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 bg-white hover:border-orange-500 hover:text-orange-500 hover:shadow-sm transition-all duration-200 cursor-pointer"
+                      onClick={() => setImageUrls((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label={`Hapus foto ${idx + 1}`}
+                      className="absolute right-0 top-0 flex h-11 w-11 items-start justify-end p-1"
                     >
-                      {isUploading ? (
-                        <Loader2 size={18} className="animate-spin text-orange-500" />
-                      ) : (
-                        <>
-                          <Upload size={16} />
-                          <span className="text-[8px] font-extrabold mt-1 uppercase tracking-wider">Upload</span>
-                        </>
-                      )}
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/70 text-white"><X className="h-3.5 w-3.5" aria-hidden /></span>
                     </button>
-                  )}
-
-                  {imageUrls.length === 0 && !isUploading && (
-                    <div className="flex-1 text-center sm:text-left">
-                      <p className="text-[10px] text-slate-400 font-medium">Opsional: Maksimal 3 foto produk untuk referensi belanja.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* CATATAN */}
-              <div className="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-1">
-                  <div className="p-1.5 bg-brand-navyDark/10 text-brand-navyDark rounded-lg">
-                    <FileText size={18} />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-800">Catatan Khusus</h4>
-                    <p className="text-[10px] text-slate-400">Memo khusus atau catatan khusus untuk pesanan</p>
-                  </div>
-                </div>
-
-                <textarea
-                  rows={3}
-                  value={catatan}
-                  onChange={(e) => setCatatan(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none text-sm placeholder:text-slate-400 shadow-sm bg-white transition-all resize-none"
-                  placeholder="Contoh: Titipan kosmetik warna nomor 3, bungkus ekstra bubble wrap..."
-                />
+                ))}
+                {imageUrls.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                    className="flex h-20 w-20 items-center justify-center rounded-input border border-surface-border bg-white text-sm font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900"
+                  >
+                    {isUploading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Mengunggah foto" /> : "+ Foto"}
+                  </button>
+                )}
+                {imageUrls.length === 0 && <span className="text-xs text-slate-500">Maksimal 3 foto</span>}
               </div>
+              {photoError && <p role="alert" className="text-sm text-rose-700">{photoError}</p>}
             </div>
-          </fieldset>
-        </form>
+          </FormSection>
+        </fieldset>
+      </form>
 
       <input
         type="file"

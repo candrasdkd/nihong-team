@@ -738,7 +738,6 @@ export function OrdersPage({
         <OrderDetailModal
           order={selectedOrderDetail}
           unitPrice={unitPrice}
-          customers={customers}
           onClose={() => setSelectedOrderDetail(null)}
           onEdit={() => {
             setEditing(selectedOrderDetail);
@@ -756,6 +755,10 @@ export function OrdersPage({
               order: selectedOrderDetail,
               itemIds: [selectedOrderDetail.id || ""],
             });
+            setSelectedOrderDetail(null);
+          }}
+          onWhatsApp={() => {
+            setWhatsAppModalOrder(selectedOrderDetail);
             setSelectedOrderDetail(null);
           }}
           onPreview={(src: string | string[]) => {

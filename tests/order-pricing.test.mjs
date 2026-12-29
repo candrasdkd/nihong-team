@@ -345,7 +345,7 @@ test("booking otomatis memakai kebiasaan tarif rupiah, tanpa butuh kurs", () => 
 test("langkah kurs tagihan disembunyikan jika tarif rupiah dan tidak ada barang berharga yen", async () => {
   const ui = await readFile(new URL("../src/components/Order/OrderPriceCalculator.tsx", import.meta.url), "utf8");
   assert.match(ui, /const needsBillingRate = !rupiahTariff \|\| value\.barang\.some\(\(b\) => b\.mataUang === "JPY" && b\.harga > 0\);/);
-  assert.match(ui, /\{needsBillingRate && \(\s*<Step n=\{3\} title="Kurs untuk tagihan">/);
+  assert.match(ui, /\{needsBillingRate && \(\s*<FormSection title="Kurs untuk tagihan"/);
 });
 
 test("buildOrderPricing tidak menyisakan field bernilai undefined saat update pesanan lama", () => {
@@ -411,4 +411,40 @@ test("barang berharga tanpa nama ditolak karena tidak ikut tersimpan", () => {
   const priced = { ...base, barang: [{ nama: " ", harga: 5000, mataUang: "JPY" }] };
   assert.match(mod.pricingInputError(priced, S), /nama untuk setiap barang/);
   assert.equal(mod.pricingInputError({ ...base, barang: [{ nama: "", harga: 0, mataUang: "JPY" }] }, S), null, "baris kosong boleh");
+});
+
+test("modal barang kosong dihitung sama di kalkulator dan manual: profit barang nol", () => {
+  const kalkulator = mod.computePricing({ ...base, beratTimbang: 0, barang: [{ nama: "Tas", harga: 850000, mataUang: "IDR" }] }, S);
+  const manual = mod.computeManualPricing({ modalBarang: 0, tagihBarang: 850000, modalBagasi: 0, tagihBagasi: 0 });
+  assert.equal(kalkulator.untung, 0);
+  assert.equal(manual.untung, 0);
+  assert.equal(manual.hargaJastip, 850000);
+  assert.equal(manual.hargaJastip, kalkulator.hargaJastip);
+  assert.equal(manual.modalBarangKosong, true);
+});
+
+test("modal terisi: profit = harga tagih dikurangi modal di kedua mode", () => {
+  const kalkulator = mod.computePricing({ ...base, beratTimbang: 0, barang: [{ nama: "Tas", harga: 850000, hargaModal: 720000, mataUang: "IDR" }] }, S);
+  const manual = mod.computeManualPricing({ modalBarang: 720000, tagihBarang: 850000, modalBagasi: 230000, tagihBagasi: 320000 });
+  assert.equal(kalkulator.untung, 130000);
+  assert.equal(manual.untung, 220000);
+  assert.equal(manual.total, 1170000);
+  assert.equal(manual.modalBarangKosong || manual.modalBagasiKosong, false);
+  assert.equal(mod.computeManualPricing({ modalBarang: 900000, tagihBarang: 700000, modalBagasi: 0, tagihBagasi: 0 }).untung, -200000);
+});
+
+test("modal bagasi kosong tidak mengubah hitungan, hanya ditandai", () => {
+  const r = mod.computeManualPricing({ modalBarang: 0, tagihBarang: 0, modalBagasi: 0, tagihBagasi: 320000 });
+  assert.equal(r.untung, 320000);
+  assert.equal(r.hargaOngkir, 0);
+  assert.equal(r.modalBagasiKosong, true);
+  assert.equal(r.modalBarangKosong, false);
+});
+
+test("modal kosong yang tersimpan dibuka lagi sebagai kosong saat pesanan diedit", () => {
+  const saved = mod.computeManualPricing({ modalBarang: 0, tagihBarang: 850000, modalBagasi: 0, tagihBagasi: 0 });
+  assert.equal(mod.editableItemCost(saved.hargaJastip, saved.hargaJastipMarkup), 0);
+  assert.equal(mod.editableItemCost(720000, 850000), 720000);
+  assert.equal(mod.editableItemCost(undefined, undefined), 0);
+  assert.equal(mod.countMissingItemCosts([{ harga: 100 }, { harga: 100, hargaModal: 80 }, { harga: 0 }]), 1);
 });

@@ -297,26 +297,26 @@ export function ExpandableOrderRow({
                 </div>
                 <div className="grid grid-cols-2 gap-4 bg-white/70 backdrop-blur-sm border border-slate-100 p-3 rounded-xl shadow-xs">
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold block">Harga dibelanjakan (asli)</span>
+                    <span className="text-[10px] text-slate-400 font-bold block">Modal barang</span>
                     <span className="text-xs font-bold text-slate-600">
                       {formatCurrency(d.baseJastip, d.currency)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 font-bold block">Harga kita (mark up)</span>
+                    <span className="text-[10px] text-slate-400 font-bold block">Harga tagih barang</span>
                     <span className="text-xs font-extrabold text-emerald-600">
                       +{formatCurrency(d.jastipMarkup, d.currency)}
                     </span>
                   </div>
                   <div className="border-t border-slate-100/70 pt-2 col-span-2 grid grid-cols-2 gap-4">
                     <div>
-                      <span className="text-[10px] text-slate-400 font-bold block">Biaya titip bagasi (asli)</span>
+                      <span className="text-[10px] text-slate-400 font-bold block">Modal bagasi</span>
                       <span className="text-xs font-bold text-slate-600">
                         {formatCurrency(d.baseOngkir, d.currency)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-400 font-bold block">Biaya kita (mark up)</span>
+                      <span className="text-[10px] text-slate-400 font-bold block">Harga tagih bagasi</span>
                       <span className="text-xs font-extrabold text-emerald-600">
                         +{formatCurrency(d.ongkirMarkup, d.currency)}
                       </span>

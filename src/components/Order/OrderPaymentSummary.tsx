@@ -1,25 +1,29 @@
-import { CheckCircle2, Clock3, CreditCard, FileText } from "lucide-react";
+import { CheckCircle2, CircleAlert, Wallet } from "lucide-react";
 import type { ExtendedOrder } from "../../types";
-import { formatCurrency, formatDate, parseSafeDate } from "../../utils/format";
+import { formatCurrency, parseSafeDate } from "../../utils/format";
+import { formatLongDateId } from "../../utils/date";
+import { needsPriceCheck } from "../../utils/orderPricing";
 import { getPaymentSummary } from "../../utils/payment";
+import { StatusPill } from "./OrderBadges";
+import { SectionIcon } from "./OrderFormFields";
 
 interface OrderPaymentSummaryProps {
   order: ExtendedOrder;
   total: number;
   currency: string;
+  /** Bentuk ringkas untuk baris daftar: hanya DP dan sisa. */
   compact?: boolean;
   compactAlign?: "left" | "right";
 }
 
-function paymentDate(value?: string) {
-  if (!value) return "Tanggal belum dicatat";
-  return parseSafeDate(value) ? formatDate(value) : value;
-}
+const paymentDate = (value?: string) =>
+  !value ? "Tanggal belum dicatat" : parseSafeDate(value) ? formatLongDateId(value) : value;
 
+/** Kartu tagihan satu pesanan: satu angka utama (sisa, atau total bila belum ada cicilan / sudah lunas), lalu catatan pembayarannya. */
 export function OrderPaymentSummary({ order, total, currency, compact = false, compactAlign = "left" }: OrderPaymentSummaryProps) {
   const payment = getPaymentSummary(order, total);
+  const noPrice = needsPriceCheck(order);
   const complete = order.status === "Selesai";
-  const incompleteRecord = complete && payment.remaining > 0;
 
   if (compact) {
     if (payment.paid <= 0) return order.status === "DP Terbayar"
@@ -44,72 +48,77 @@ export function OrderPaymentSummary({ order, total, currency, compact = false, c
     );
   }
 
+  const partlyPaid = !noPrice && !complete && payment.paid > 0;
+  const settled = !noPrice && complete && payment.remaining === 0;
+  const warning = !noPrice && complete && payment.remaining > 0
+    ? "Pesanan ditandai lunas, tetapi nominal pembayarannya belum lengkap."
+    : order.status === "DP Terbayar" && payment.dp === 0
+      ? "Nominal DP belum diisi, jadi sisa tagihan belum bisa dihitung."
+      : "";
   const records = [
-    { label: "DP terbayar", amount: payment.dp, date: order.dpTanggal, method: order.dpMetode, note: order.dpCatatan, color: "text-brand-navy", background: "bg-brand-mist" },
-    { label: "Pelunasan", amount: payment.settlement, date: order.pelunasanTanggal, method: order.pelunasanMetode, note: order.pelunasanCatatan, color: "text-emerald-700", background: "bg-emerald-50" },
-  ];
+    { label: "DP", icon: Wallet, tone: "sky", amount: payment.dp, date: order.dpTanggal, method: order.dpMetode, note: order.dpCatatan },
+    { label: "Pelunasan", icon: CheckCircle2, tone: "emerald", amount: payment.settlement, date: order.pelunasanTanggal, method: order.pelunasanMetode, note: order.pelunasanCatatan },
+  ] as const;
+  const shownRecords = records.filter((record) => record.amount > 0 || record.date || record.method || record.note?.trim());
 
   return (
-    <section aria-label="Ringkasan pembayaran" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="space-y-3 bg-brand-navy p-4 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm font-medium text-slate-300">Ringkasan pembayaran</span>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${complete ? "bg-emerald-400/15 text-emerald-200" : payment.paid > 0 || order.status === "DP Terbayar" ? "bg-brand-navyLight/16 text-brand-navy/10" : "bg-amber-400/15 text-amber-200"}`}>
-            {complete ? <CheckCircle2 size={14} /> : <Clock3 size={14} />}
-            {complete ? "Lunas" : order.status || "Belum Membayar"}
-          </span>
+    <section aria-label="Pembayaran" className="overflow-hidden rounded-card border border-surface-border bg-white">
+      <div className={`px-4 py-4 ${noPrice ? "bg-amber-50" : "bg-brand-navy"}`}>
+        <div className="flex items-center justify-between gap-3">
+          <p className={`text-sm ${noPrice ? "text-amber-800" : "text-slate-300"}`}>{partlyPaid ? "Sisa tagihan" : "Total tagihan"}</p>
+          <StatusPill status={String(order.status)} />
         </div>
-        <div>
-          <p className="text-sm text-slate-300">{incompleteRecord ? "Total tagihan" : "Sisa tagihan"}</p>
-          <p className="mt-1 break-words text-2xl font-bold tracking-tight tabular-nums">
-            {formatCurrency(incompleteRecord ? total : payment.remaining, currency)}
+        {noPrice ? (
+          <>
+            <p className="mt-1 text-2xl font-bold tracking-tight text-amber-800">Belum ada harga</p>
+            <p className="mt-1 text-sm text-amber-800">Tekan Edit untuk mengisi harga barang dan bagasi.</p>
+          </>
+        ) : (
+          <p className="mt-1 break-words text-3xl font-bold tracking-tight tabular-nums text-white">
+            {formatCurrency(partlyPaid ? payment.remaining : total, currency)}
           </p>
-        </div>
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap justify-between gap-2 text-sm">
-            <span className="text-slate-300">Tercatat masuk</span>
-            <span className="font-semibold tabular-nums">{formatCurrency(payment.paid, currency)}</span>
-          </div>
-          <div role="progressbar" aria-label="Pembayaran tercatat" aria-valuenow={payment.percent} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-white/15">
-            <div className="h-full rounded-full bg-emerald-400 transition-[width]" style={{ width: `${payment.percent}%` }} />
-          </div>
-          <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-300">
-            <span>{payment.percent}% tercatat</span>
-            <span>Total {formatCurrency(total, currency)}</span>
-          </div>
-        </div>
-      </div>
-      <div className="divide-y divide-slate-100 px-4">
-        {records.map((record) => (
-          <div key={record.label} className="py-4">
-            <div className="flex items-start gap-3">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${record.background} ${record.color}`}><CreditCard size={17} /></span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <p className="text-sm font-medium text-slate-600">{record.label}</p>
-                  <p className={`text-base font-bold tabular-nums ${record.amount > 0 ? record.color : "text-slate-400"}`}>
-                    {record.amount > 0 ? formatCurrency(record.amount, currency) : "Belum dicatat"}
-                  </p>
-                </div>
-                {(record.amount > 0 || record.date || record.method) && (
-                  <p className="mt-1 break-words text-xs leading-relaxed text-slate-500">{paymentDate(record.date)}{record.method ? ` · ${record.method}` : ""}</p>
-                )}
-              </div>
+        )}
+        {partlyPaid && (
+          <>
+            <div aria-hidden className="mt-3.5 h-2 overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-brand-orange" style={{ width: `${payment.percent}%` }} />
             </div>
-            {record.note?.trim() && (
-              <div className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 p-3">
-                <FileText size={15} className="mt-0.5 shrink-0 text-slate-400" />
-                <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{record.note}</p>
-              </div>
-            )}
-          </div>
-        ))}
-        {(incompleteRecord || (order.status === "DP Terbayar" && payment.dp === 0)) && (
-          <p className="py-4 text-sm leading-relaxed text-amber-700">
-            {incompleteRecord ? "Pesanan ditandai lunas. Rincian nominal pembayaran belum lengkap." : "Status DP terbayar sudah dipilih. Lengkapi nominal DP agar sisa tagihan dapat dihitung."}
+            <p className="mt-2 text-sm tabular-nums text-slate-300">
+              Sudah dibayar {formatCurrency(payment.paid, currency)} dari {formatCurrency(total, currency)}
+            </p>
+          </>
+        )}
+        {settled && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-emerald-300">
+            <CheckCircle2 className="h-4 w-4" aria-hidden /> Lunas
           </p>
         )}
       </div>
+
+      {warning && (
+        <p className="flex gap-2 border-b border-amber-100 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800">
+          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {warning}
+        </p>
+      )}
+      {shownRecords.length > 0 && (
+        <ul className="divide-y divide-slate-100 px-4">
+          {shownRecords.map((record) => (
+            <li key={record.label} className="flex items-start gap-3 py-3">
+              <SectionIcon icon={record.icon} tone={record.tone} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-3 text-sm font-semibold">
+                  <span className="text-brand-navy">{record.label}</span>
+                  <span className={`shrink-0 tabular-nums ${record.amount > 0 ? "text-brand-navy" : "text-amber-700"}`}>
+                    {record.amount > 0 ? formatCurrency(record.amount, currency) : "Belum dicatat"}
+                  </span>
+                </div>
+                <p className="mt-0.5 break-words text-xs leading-5 text-slate-500">{paymentDate(record.date)}{record.method ? ` · ${record.method}` : ""}</p>
+                {record.note?.trim() && <p className="whitespace-pre-wrap break-words text-xs leading-5 text-slate-500">{record.note.trim()}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

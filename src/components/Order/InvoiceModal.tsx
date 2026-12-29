@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { Customer, ExtendedOrder } from "../../types";
-import { invoiceSelectionError, summarizeInvoice } from "../../utils/orders";
+import { invoiceSelectionError, parseOrderItems, summarizeInvoice } from "../../utils/orders";
 import { formatLedgerDate } from "../../utils/ledger";
 import { formatCurrency } from "../../utils/format";
 import { ceilKg } from "../../utils/orderPricing";
@@ -130,22 +130,6 @@ function sanitizeText(value?: string | null): string {
 // --- BRAND COLORS ---
 const NAVY = "#0c2a4a";
 const GOLD = "#f59e0b";
-
-function parseInvoiceItems(rawText?: string | null): string[] {
-  if (!rawText) return [];
-  const clean = sanitizeText(rawText).trim();
-  let lines = clean.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  if (lines.length === 1 && (clean.match(/\(x\d+\)/g) || []).length > 1) {
-    const splitByQty = clean
-      .split(/(?<=\))\s+(?=[A-Z0-9])/g)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (splitByQty.length > 1) {
-      lines = splitByQty;
-    }
-  }
-  return lines;
-}
 
 type InvoiceTotals = ReturnType<typeof summarizeInvoice> & { dpMetode: string; pelunasanMetode: string };
 
@@ -401,7 +385,7 @@ const InvoicePaper = React.forwardRef<HTMLDivElement, InvoicePaperProps>(
                   >
                     <div style={{ flex: "1", minWidth: 0 }}>
                       {(() => {
-                        const subItems = parseInvoiceItems(item.namaBarang);
+                        const subItems = parseOrderItems(item.namaBarang);
                         if (subItems.length > 1) {
                           return (
                             <div style={{

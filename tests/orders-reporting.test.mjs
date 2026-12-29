@@ -153,3 +153,20 @@ test('sumStoredProfitByCurrency keeps yen profit out of the rupiah total', () =>
   assert.equal(result.profitJpy, 5000);
   assert.equal(result.jpyCount, 2);
 });
+
+test('order items: one per line, legacy single-line lists split, quantity separated from the name', () => {
+  assert.equal(utils.parseOrderItems(null).length, 0);
+  assert.equal(utils.parseOrderItems('Tas (x1)\n\n Sepatu (x2) ').join('|'), 'Tas (x1)|Sepatu (x2)');
+  assert.equal(utils.parseOrderItems('Tas (x1) Sepatu (x2)').join('|'), 'Tas (x1)|Sepatu (x2)');
+  const split = utils.splitItemQuantity('Tas (kulit) (x12)');
+  assert.equal(split.name, 'Tas (kulit)');
+  assert.equal(split.quantity, 12);
+  assert.equal(utils.splitItemQuantity('Tas (kulit)').quantity, null);
+});
+
+test('weight and route are written for reading', () => {
+  assert.equal(utils.formatOrderKg(3.5), '3,5 kg');
+  assert.equal(utils.formatOrderKg(2), '2 kg');
+  assert.equal(utils.formatOrderRoute('JEPANG - INDO'), 'Jepang - Indo');
+  assert.equal(utils.formatOrderRoute(undefined), '');
+});
