@@ -11,23 +11,30 @@ export function dashboardRange(period: PeriodType, today: string) {
   return { from: todayStr(from), to: today };
 }
 
-export function dashboardRangeLabel(range: { from: string; to: string }) {
-  return `${formatLongDateId(range.from)} – ${formatLongDateId(range.to)}`;
-}
+/** Satu batang grafik: satu hari (periode 30 hari) atau satu bulan. */
+export type DashboardBucket = { key: string; label: string; shortLabel: string; count: number; revIdr: number; revJpy: number; profIdr: number; profJpy: number };
 
-export function summarizeDashboard(orders: OrderDoc[], range: { from: string; to: string }) {
+/** 30 hari digambar per hari; kalau per bulan hanya jadi dua batang, dan bulan pertamanya tidak utuh. */
+export const dashboardBucketUnit = (period: PeriodType): "day" | "month" => (period === "30d" ? "day" : "month");
+
+export function summarizeDashboard(orders: OrderDoc[], range: { from: string; to: string }, unit: "day" | "month" = "month") {
   const statusCounts: Record<OrderStatus, number> = { "Belum Membayar": 0, "DP Terbayar": 0, "Selesai": 0 };
-  const months = new Map<string, { key: string; label: string; count: number; revIdr: number; revJpy: number; profIdr: number; profJpy: number }>();
-  const [year, month] = range.from.split("-").map(Number);
-  for (const date = new Date(year, month - 1, 1); todayStr(date) <= range.to; date.setMonth(date.getMonth() + 1)) {
-    const key = monthKey(date);
-    months.set(key, { key, label: date.toLocaleDateString("id-ID", { month: "long", year: "numeric" }), count: 0, revIdr: 0, revJpy: 0, profIdr: 0, profJpy: 0 });
+  const buckets = new Map<string, DashboardBucket>();
+  const daily = unit === "day";
+  const [year, month, day] = range.from.split("-").map(Number);
+  for (const date = new Date(year, month - 1, daily ? day : 1); todayStr(date) <= range.to; daily ? date.setDate(date.getDate() + 1) : date.setMonth(date.getMonth() + 1)) {
+    const key = daily ? todayStr(date) : monthKey(date);
+    buckets.set(key, {
+      key,
+      label: daily ? formatLongDateId(key) : date.toLocaleDateString("id-ID", { month: "long", year: "numeric" }),
+      shortLabel: date.toLocaleDateString("id-ID", daily ? { day: "numeric", month: "short" } : { month: "short" }),
+      count: 0, revIdr: 0, revJpy: 0, profIdr: 0, profJpy: 0,
+    });
   }
   const kpi = { revIdr: 0, revJpy: 0, profIdr: 0, profJpy: 0, totalOrders: 0, activeOrders: 0, hasIdr: false, hasJpy: false };
-  const unpaidSummary = { idr: 0, jpy: 0, hasIdr: false, hasJpy: false };
   for (const row of orders) {
     if (row.tanggal < range.from || row.tanggal > range.to) continue;
-    const bucket = months.get(row.tanggal.slice(0, 7));
+    const bucket = buckets.get(daily ? row.tanggal : row.tanggal.slice(0, 7));
     if (!bucket) continue;
     const totals = storedOrderTotals(row);
     const yen = row.tipeNominal === "JPY";
@@ -40,13 +47,9 @@ export function summarizeDashboard(orders: OrderDoc[], range: { from: string; to
     bucket[profit] += totals.totalKeuntungan;
     bucket.count++;
     if (Object.prototype.hasOwnProperty.call(statusCounts, row.status)) statusCounts[row.status]++;
-    if (row.status === "Belum Membayar") {
-      unpaidSummary[yen ? "hasJpy" : "hasIdr"] = true;
-      unpaidSummary[yen ? "jpy" : "idr"] += totals.totalPembayaran;
-    }
   }
   kpi.activeOrders = statusCounts["Belum Membayar"] + statusCounts["DP Terbayar"];
-  return { kpi, statusCounts, unpaidSummary, monthlyData: [...months.values()] };
+  return { kpi, statusCounts, chartData: [...buckets.values()] };
 }
 
 /** Pesanan belum lunas dari semua periode; nominal hanya untuk yang belum membayar sama sekali. */

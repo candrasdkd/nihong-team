@@ -60,16 +60,18 @@ export function dashboardHarness({ orders = [], customers = [], now = '2026-09-1
     if (modules.has(file)) return modules.get(file);
     const exports = {}; modules.set(file, exports);
     let source = readFileSync(file, 'utf8');
-    if (file.endsWith('/DashboardPage.tsx')) source += '\nexport { DashboardView, StatusPills };';
+    if (file.endsWith('/DashboardPage.tsx')) source += '\nexport { DashboardView };';
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
     vm.runInNewContext(code, { exports, Date: FixedDate, console, setTimeout: () => 1, clearTimeout() {}, window: { addEventListener() {}, removeEventListener() {} }, require: name => {
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx: element, jsxs: element };
       if (name === 'firebase/firestore') return firestore;
-      if (name === 'framer-motion') return { motion: dummy };
+      if (name === 'framer-motion') return { motion: dummy, useReducedMotion: () => false };
       if (name === 'recharts' || name === 'lucide-react') return dummy;
       if (name.endsWith('/lib/firebase')) return { db: {} };
-      if (name.includes('/components/') || name.includes('/context/') || name.endsWith('/notificationService')) return dummy;
+      // Kartu dashboard dirender sungguhan; YenWatchCard punya hook sendiri dan diuji terpisah.
+      if (name.includes('/components/Dashboard/') && !name.endsWith('/YenWatchCard')) return load(resolve(dirname(file), name) + '.tsx');
+      if (/^\.\.\/(ui|Order)\//.test(name) || name.includes('/components/') || name.includes('/context/') || name.endsWith('/notificationService')) return dummy;
       if (name.startsWith('.')) {
         const base = resolve(dirname(file), name);
         return load(existsSync(base + '.ts') ? base + '.ts' : base + '.tsx');
@@ -111,6 +113,7 @@ export function dashboardHarness({ orders = [], customers = [], now = '2026-09-1
 export function nodes(tree, predicate) {
   if (Array.isArray(tree)) return tree.flatMap(child => nodes(child, predicate));
   if (!tree || typeof tree !== 'object') return [];
+  if (typeof tree.type === 'function') return [...(predicate(tree) ? [tree] : []), ...nodes(tree.type(tree.props), predicate)];
   return [...(predicate(tree) ? [tree] : []), ...nodes(tree.props?.children, predicate)];
 }
 export function textOf(tree) {

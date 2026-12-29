@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { RefreshCw, TrendingDown, AlertCircle, Clock3 } from "lucide-react";
+import { RefreshCw, AlertCircle } from "lucide-react";
 import { useExchangeRate } from "../../hooks/useExchangeRate";
 import { YEN_CHEAP_THRESHOLD, evaluateYenRate } from "../../utils/yenWatch";
 import { formatLongDateId, todayStr } from "../../utils/date";
@@ -52,114 +52,56 @@ export function YenWatchCard() {
   const ratePct = hasRealRate ? toPct(rate) : null;
 
   return (
-    <motion.section
+    <section
       aria-label="Pantau kurs yen"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
-      className={`relative overflow-hidden rounded-card border shadow-card ${
-        cheap ? "border-emerald-300 bg-emerald-50" : "border-brand-navy/15 bg-surface-card"
-      }`}
+      className={`flex h-full flex-col rounded-card border p-4 shadow-card transition-colors ${cheap ? "border-emerald-200 bg-emerald-50" : "border-surface-border bg-surface-card"}`}
     >
-      <div className={`absolute inset-y-0 left-0 w-1 ${cheap ? "bg-emerald-500" : "bg-brand-orange"}`} />
-
-      <div className="grid gap-3 py-3 pl-4 pr-3 sm:pl-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-center lg:gap-6">
-        {/* Rate */}
-        <div className="flex min-w-0 items-center gap-3">
-          <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-[12px] ${cheap ? "bg-emerald-600 text-white" : "bg-brand-mist"}`}>
-            {cheap ? <TrendingDown size={20} /> : <span className="scale-125"><FlagJP /></span>}
-          </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-brand-orange">
-              Pantau Yen
-            </p>
-            <p className="text-2xl font-black leading-tight tracking-tight text-brand-navyDark">
-              {loading && rate === null ? "…" : rate !== null ? `Rp ${fmtRate(rate)}` : "—"}
-              <span className="ml-1.5 text-xs font-bold text-slate-400">/ 1 JPY</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Gauge */}
-        <div className="min-w-0 pt-5">
-          <div className="relative h-2.5 rounded-full bg-slate-200">
-            <div
-              className="absolute inset-y-0 left-0 rounded-l-full bg-emerald-400/70"
-              style={{ width: `${thresholdPct}%` }}
-            />
-            <div
-              className="absolute -top-1 bottom-[-4px] w-0.5 bg-brand-navyDark/40"
-              style={{ left: `${thresholdPct}%` }}
-            />
-            {ratePct !== null && (
-              <motion.div
-                initial={{ left: `${thresholdPct}%` }}
-                animate={{ left: `${ratePct}%` }}
-                transition={{ duration: 0.6 }}
-                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
-              >
-                <span
-                  className={`mb-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-extrabold leading-none text-white shadow-xs ${
-                    cheap ? "bg-emerald-600" : "bg-brand-orange"
-                  }`}
-                >
-                  Sekarang
-                </span>
-                <div
-                  className={`h-3.5 w-3.5 rounded-full border-[2.5px] border-white shadow ${
-                    cheap ? "bg-emerald-600" : "bg-brand-orange"
-                  }`}
-                />
-                <span className="h-4" aria-hidden="true" />
-              </motion.div>
-            )}
-          </div>
-          <div className="relative mt-1.5 h-3.5 text-[10px] font-bold text-slate-400">
-            <span className="absolute left-0">Rp {SCALE_MIN}</span>
-            <span
-              className="absolute -translate-x-1/2 whitespace-nowrap text-emerald-700"
-              style={{ left: `${thresholdPct}%` }}
-            >
-              Target ≤ Rp {YEN_CHEAP_THRESHOLD}
-            </span>
-            <span className="absolute right-0">Rp {SCALE_MAX}</span>
-          </div>
-        </div>
-
-        {/* Verdict */}
-        <div className="flex items-center justify-between gap-2 lg:justify-end">
-          <div className="min-w-0 lg:text-right">
-            {status ? (
-              <p className={`text-sm font-extrabold ${cheap ? "text-emerald-700" : "text-brand-navyDark"}`}>
-                {cheap ? "Murah — waktunya tukar Rupiah ke Yen" : `Belum murah · turun Rp ${fmtRate(status.gap)} lagi`}
-              </p>
-            ) : !loading && error ? (
-              <p className="flex items-center gap-1 text-sm font-bold text-slate-500">
-                <AlertCircle size={14} /> Kurs belum bisa dimuat
-              </p>
-            ) : (
-              <p className="text-sm font-bold text-slate-400">Memuat kurs…</p>
-            )}
-            {updatedAt && (
-              <p className="mt-0.5 flex items-center gap-1 text-[10px] font-medium text-slate-400 lg:justify-end">
-                <Clock3 size={10} />
-                Kurs per {formatRateTime(updatedAt)}
-                {error ? " · data tersimpan" : ""}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            disabled={loading}
-            aria-label="Perbarui kurs yen"
-            title="Perbarui kurs yen"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 transition-colors hover:text-brand-navy disabled:opacity-50 sm:h-9 sm:w-9"
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-          </button>
-        </div>
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cheap ? "bg-white" : "bg-rose-50"}`}><FlagJP /></span>
+        <h3 className="flex-1 text-sm font-semibold text-brand-navy">Pantau yen</h3>
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          disabled={loading}
+          aria-label="Perbarui kurs yen"
+          title="Perbarui kurs yen"
+          className="-my-2 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-navy disabled:opacity-50"
+        >
+          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
+        </button>
       </div>
-    </motion.section>
+
+      <p className="mt-2.5 text-3xl font-bold leading-tight tracking-tight text-brand-navy">
+        {loading && rate === null ? "..." : rate !== null ? `Rp ${fmtRate(rate)}` : "-"}
+        <span className="ml-1.5 text-sm font-normal tracking-normal text-slate-500">per 1 yen</span>
+      </p>
+      {status ? (
+        <p className={`mt-0.5 text-sm font-semibold ${cheap ? "text-emerald-700" : "text-slate-700"}`}>
+          {cheap ? "Murah, waktunya tukar rupiah ke yen" : `Belum murah, turun Rp ${fmtRate(status.gap)} lagi`}
+        </p>
+      ) : !loading && error ? (
+        <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-slate-600"><AlertCircle className="h-4 w-4" aria-hidden /> Kurs belum bisa dimuat</p>
+      ) : (
+        <p className="mt-0.5 text-sm text-slate-500">Memuat kurs...</p>
+      )}
+
+      {/* Hijau = kurs murah; titik = kurs sekarang. */}
+      <div aria-hidden className="h-4 shrink-0" />
+      <div aria-hidden className="relative mb-2 mt-auto h-2.5 rounded-full bg-slate-200">
+        <div className="absolute inset-y-0 left-0 rounded-l-full bg-emerald-400" style={{ width: `${thresholdPct}%` }} />
+        {ratePct !== null && (
+          <motion.div
+            initial={{ left: `${thresholdPct}%` }}
+            animate={{ left: `${ratePct}%` }}
+            transition={{ duration: 0.6 }}
+            className={`absolute top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow ${cheap ? "bg-emerald-600" : "bg-brand-orange"}`}
+          />
+        )}
+      </div>
+      <div className="flex flex-wrap justify-between gap-x-3 text-xs">
+        <span className="font-medium text-emerald-700">Murah mulai Rp {YEN_CHEAP_THRESHOLD}</span>
+        {updatedAt && <span className="text-slate-500">{formatRateTime(updatedAt)}{error ? ", data tersimpan" : ""}</span>}
+      </div>
+    </section>
   );
 }
