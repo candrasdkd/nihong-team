@@ -22,12 +22,11 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { ExtendedOrder, OrderDoc, OrderStatus, SubscribeOpts } from "../types";
+import { ExtendedOrder, OrderDoc, SubscribeOpts } from "../types";
 import { endOfMonth, monthKey as monthKeyOf, normalizeTanggalString, startOfMonth, toInputDate } from "../utils/date";
 import { ceilKg, computeDerived } from "../utils/orderPricing";
 
 import { storedOrderTotals } from "../utils/orderRepairs";
-import { getPaymentSummary } from "../utils/payment";
 
 // Referensi ke koleksi utama 'orders' di Firestore
 const ORDERS = collection(db, "orders");
@@ -65,14 +64,6 @@ function prepareForWrite(
     catatan: raw.catatan ?? "",
     tipeNominal: raw.tipeNominal ?? "IDR",
     imageUrl: raw.imageUrl ?? "",
-    dpNominal: Number(raw.dpNominal ?? 0),
-    dpTanggal: raw.dpTanggal ?? "",
-    dpMetode: raw.dpMetode ?? "",
-    dpCatatan: raw.dpCatatan ?? "",
-    pelunasanNominal: Number(raw.pelunasanNominal ?? 0),
-    pelunasanTanggal: raw.pelunasanTanggal ?? "",
-    pelunasanMetode: raw.pelunasanMetode ?? "",
-    pelunasanCatatan: raw.pelunasanCatatan ?? "",
     // Rincian kalkulator harga; null berarti harga diisi manual.
     pricing: raw.pricing ?? null,
     // Jadwal asal pesanan; dipertahankan saat pesanan diedit.
@@ -168,16 +159,12 @@ export async function updateOrder(
     if (opts?.expectedSnapshot !== undefined && JSON.stringify(oldData) !== opts.expectedSnapshot) {
       throw new Error("Data pesanan berubah sejak pratinjau. Buat pratinjau perbaikan ulang.");
     }
-    // General order edits must never replace payment records from a stale form.
+    // Nominal DP/pelunasan pesanan lama tidak ikut ditulis, jadi tetap tersimpan apa adanya.
     const merged = { ...oldData, ...raw };
-    for (const field of PAYMENT_FIELDS) merged[field] = oldData[field];
     if ((Number(oldData.dpNominal) > 0 || Number(oldData.pelunasanNominal) > 0) && merged.tipeNominal !== oldData.tipeNominal) {
       throw new Error("Mata uang tidak dapat diubah setelah pembayaran dicatat.");
     }
     const payload = prepareForWrite(merged, unitPrice);
-    if (Number(oldData.dpNominal) > 0 || Number(oldData.pelunasanNominal) > 0) {
-      payload.status = getPaymentSummary(oldData, Number(payload.totalPembayaran)).status;
-    }
     payload.revision = (oldData.revision || 0) + 1;
     const oldIsJpy = oldData.tipeNominal === "JPY";
     const canonicalOld = storedOrderTotals(oldData);
@@ -548,14 +535,6 @@ export function fromExtended(ui: ExtendedOrder): Partial<OrderDoc> {
     catatan: ui.catatan,
     tipeNominal: ui.tipeNominal,
     imageUrl: ui.imageUrl,
-    dpNominal: ui.dpNominal,
-    dpTanggal: ui.dpTanggal,
-    dpMetode: ui.dpMetode,
-    dpCatatan: ui.dpCatatan,
-    pelunasanNominal: ui.pelunasanNominal,
-    pelunasanTanggal: ui.pelunasanTanggal,
-    pelunasanMetode: ui.pelunasanMetode,
-    pelunasanCatatan: ui.pelunasanCatatan,
     pricing: ui.pricing ?? null,
     // Hanya ikut jika diketahui, supaya edit tidak menghapus jadwal asal yang tersimpan.
     ...(ui.idJadwal !== undefined ? { idJadwal: ui.idJadwal } : {}),
@@ -621,35 +600,4 @@ export async function recalculateAllStats() {
     }
   }
   throw new Error("Pesanan sedang berubah. Coba sinkronisasi lagi setelah aktivitas penyimpanan selesai.");
-}
-
-/**
- * Memperbarui status pembayaran pesanan (DP & Pelunasan) secara fleksibel.
- */
-const PAYMENT_FIELDS = ["dpNominal", "dpTanggal", "dpMetode", "dpCatatan", "pelunasanNominal", "pelunasanTanggal", "pelunasanMetode", "pelunasanCatatan"] as const;
-
-export async function updateOrderPayment(
-  orderId: string,
-  data: Partial<Pick<OrderDoc, typeof PAYMENT_FIELDS[number]>> & { status?: OrderStatus },
-  expectedRevision?: number,
-) {
-  const docRef = doc(db, "orders", orderId);
-  for (const field of ["dpNominal", "pelunasanNominal"] as const) {
-    const amount = data[field];
-    if (amount !== undefined && (!Number.isSafeInteger(amount) || amount < 0)) throw new Error("Nominal pembayaran harus berupa bilangan bulat nol atau lebih.");
-  }
-  await runTransaction(db, async transaction => {
-    const snap = await transaction.get(docRef);
-    if (!snap.exists()) throw new Error("Pesanan tidak ditemukan.");
-    const current = snap.data();
-    if (expectedRevision !== undefined && (current.revision || 0) !== expectedRevision) {
-      throw new Error("Pembayaran atau pesanan telah berubah. Tutup lalu buka ulang formulir.");
-    }
-    const update: Record<string, unknown> = { updatedAt: serverTimestamp(), revision: (current.revision || 0) + 1 };
-    for (const field of PAYMENT_FIELDS) if (data[field] !== undefined) update[field] = data[field];
-    const total = Number(current.hargaJastipMarkup || 0) + Number(current.hargaOngkirMarkup || 0);
-    update.status = getPaymentSummary({ ...current, ...update }, total).status;
-    transaction.update(docRef, update);
-    transaction.set(doc(db, "metadata", "orders_revision"), { revision: increment(1) }, { merge: true });
-  });
 }

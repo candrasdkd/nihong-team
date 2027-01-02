@@ -30,12 +30,10 @@ export function summarizeInvoice(items: ExtendedOrder[], unitPrice: number) {
     const total = compute(item, unitPrice).totalPembayaran;
     const payment = getPaymentSummary(item, total);
     sum.subtotal += total;
-    sum.dp += payment.dp;
-    sum.settlement += payment.settlement;
-    // An excess payment on one order must not silently settle another order.
+    sum.paid += payment.paid;
     sum.remaining += payment.remaining;
     return sum;
-  }, { subtotal: 0, dp: 0, settlement: 0, remaining: 0, currency: items[0]?.tipeNominal || "IDR" });
+  }, { subtotal: 0, paid: 0, remaining: 0, currency: items[0]?.tipeNominal || "IDR" });
 }
 
 /**
@@ -70,7 +68,10 @@ export function buildUnpaidRecap(orders: ExtendedOrder[], unitPrice: number, dat
     const bill = compute(order, unitPrice);
     const payment = getPaymentSummary(order, bill.totalPembayaran);
     totals.set(bill.currency, (totals.get(bill.currency) || 0) + payment.remaining);
-    return `${index + 1}. *${order.namaPelanggan}* (${formatLongDateId(order.tanggal)}) — Total: ${formatCurrency(bill.totalPembayaran, bill.currency)}, Terbayar: ${formatCurrency(payment.paid, bill.currency)}, Sisa: ${formatCurrency(payment.remaining, bill.currency)} (${order.namaBarang})`;
+    const amount = payment.partial
+      ? `Total: ${formatCurrency(bill.totalPembayaran, bill.currency)}, Terbayar: ${formatCurrency(payment.paid, bill.currency)}, Sisa: ${formatCurrency(payment.remaining, bill.currency)}`
+      : `Tagihan: ${formatCurrency(bill.totalPembayaran, bill.currency)}${order.status === "DP Terbayar" ? " (sudah DP)" : ""}`;
+    return `${index + 1}. *${order.namaPelanggan}* (${formatLongDateId(order.tanggal)}) — ${amount} (${order.namaBarang})`;
   });
   const totalLines = [...totals].map(([currency, amount]) => `• ${currency}: ${formatCurrency(amount, currency)}`).join("\n");
   return `*REKAP JASTIP BELUM LUNAS* 📦\nTanggal: ${date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}\n\n${lines.join("\n")}\n\n*Total Tagihan Belum Lunas per Mata Uang:*\n${totalLines}`;

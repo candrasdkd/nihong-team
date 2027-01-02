@@ -225,23 +225,13 @@ export function MobileOrderCard({
               )}
             </div>
 
-            {/* 2. Rincian Pembayaran (DP & Sisa Tagihan) */}
-            <div className="rounded-xl bg-white p-2 border border-slate-200/70 shadow-2xs">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">DP Masuk</span>
-                  <span className="text-[11px] font-bold text-brand-navy tabular-nums">
-                    {payment.dp > 0 ? formatCurrency(payment.dp, d.currency) : "Belum dicatat"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">Sisa Tagihan</span>
-                  <span className={`text-[11px] font-bold tabular-nums ${payment.remaining > 0 ? "text-amber-700" : "text-emerald-600"}`}>
-                    {payment.remaining > 0 ? formatCurrency(payment.remaining, d.currency) : "LUNAS"}
-                  </span>
-                </div>
+            {/* 2. Sisa tagihan: hanya pesanan lama yang DP-nya sempat dicatat */}
+            {payment.partial && (
+              <div className="rounded-xl bg-white p-2 border border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Sisa Tagihan</span>
+                <span className="font-bold tabular-nums text-amber-700">{formatCurrency(payment.remaining, d.currency)}</span>
               </div>
-            </div>
+            )}
 
             {/* 3. Logistik: Rute Pengiriman */}
             <div className="rounded-xl bg-white p-2 border border-slate-200/70 flex items-center justify-between gap-2 text-[11px]">

@@ -219,8 +219,6 @@ export function OrderFormModal({
 
   const [catatan, setCatatan] = useState<string>(initial?.catatan || prefill?.catatan || "");
   const [status, setStatus] = useState<OrderStatus>(initial?.status || "Belum Membayar");
-  // Setelah nominal dibayar dicatat, updateOrder selalu menghitung status dari nominal itu.
-  const paymentRecorded = Number(initial?.dpNominal) > 0 || Number(initial?.pelunasanNominal) > 0;
   const [imageUrls, setImageUrls] = useState<string[]>(() => {
     const saved = initial?.imageUrl;
     if (Array.isArray(saved)) return saved;
@@ -512,14 +510,6 @@ export function OrderFormModal({
         ...priced,
         kgCeil: ceilKg(jumlahKg),
         imageUrl: imageUrls,
-        dpNominal: initial?.dpNominal ?? 0,
-        dpTanggal: initial?.dpTanggal ?? "",
-        dpMetode: initial?.dpMetode ?? "",
-        dpCatatan: initial?.dpCatatan ?? "",
-        pelunasanNominal: initial?.pelunasanNominal ?? 0,
-        pelunasanTanggal: initial?.pelunasanTanggal ?? "",
-        pelunasanMetode: initial?.pelunasanMetode ?? "",
-        pelunasanCatatan: initial?.pelunasanCatatan ?? "",
         ...(initial?.idJadwal ? { idJadwal: initial.idJadwal } : {}),
       };
       await Promise.resolve(onSubmit(payload));
@@ -635,12 +625,10 @@ export function OrderFormModal({
                     aria-label="Status"
                     value={status}
                     onChange={setStatus}
-                    disabled={paymentRecorded}
                     options={STATUS_OPTIONS}
                   />
                 </div>
               </div>
-              {paymentRecorded && <p className="mt-1.5 text-xs text-slate-500">Status mengikuti pembayaran yang sudah dicatat.</p>}
             </div>
           </div>
 

@@ -39,14 +39,10 @@ export interface Order {
   status?: OrderStatus;
   tipeNominal?: string;
   imageUrl?: string | string[];
+  /** Hanya ada di pesanan lama; tidak dicatat lagi (lihat utils/payment.ts). */
   dpNominal?: number;
-  dpTanggal?: string;
-  dpMetode?: string;
-  dpCatatan?: string;
+  /** Hanya ada di pesanan lama; tidak dicatat lagi. */
   pelunasanNominal?: number;
-  pelunasanTanggal?: string;
-  pelunasanMetode?: string;
-  pelunasanCatatan?: string;
   /** Rincian kalkulator harga; null/absen untuk pesanan yang diisi manual. */
   pricing?: OrderPricing | null;
   /** Jadwal keberangkatan asal pesanan (diisi saat booking dipindah ke pesanan). */
@@ -141,14 +137,10 @@ export type OrderDoc = {
   catatan?: string;
   /** Satu URL (data lama) atau beberapa foto. */
   imageUrl?: string | string[];
+  /** Hanya ada di pesanan lama; tidak dicatat lagi (lihat utils/payment.ts). */
   dpNominal?: number;
-  dpTanggal?: string;
-  dpMetode?: string;
-  dpCatatan?: string;
+  /** Hanya ada di pesanan lama; tidak dicatat lagi. */
   pelunasanNominal?: number;
-  pelunasanTanggal?: string;
-  pelunasanMetode?: string;
-  pelunasanCatatan?: string;
   pricing?: OrderPricing | null;
   idJadwal?: string;
   createdAt?: FirestoreTime;

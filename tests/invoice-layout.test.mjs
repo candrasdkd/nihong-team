@@ -27,3 +27,10 @@ test("invoice pricing breakdown keeps calculation in yen and avoids duplicate to
   assert.match(breakdownMatch[0], /hasMixedCurrency/);
   assert.doesNotMatch(invoice, />Subtotal</);
 });
+
+test("invoice menulis LUNAS atau TAGIHAN, dan sisa hanya bila sebagian sudah dibayar", () => {
+  assert.match(invoice, /"LUNAS"/);
+  assert.match(invoice, /"TAGIHAN"/);
+  assert.match(invoice, /totals\.paid > 0 && totals\.remaining > 0/);
+  assert.match(invoice, /SISA TAGIHAN/);
+});

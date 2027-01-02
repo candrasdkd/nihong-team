@@ -17,7 +17,7 @@ import type { LucideIcon } from "lucide-react";
 import { Customer, ExtendedOrder } from "../../types";
 import { formatCurrency } from "../../utils/format";
 import { compute } from "../../utils/orderPricing";
-import { dpBillAmount } from "../../utils/payment";
+import { dpBillAmount, settlementBillLine } from "../../utils/payment";
 import { normalizeWhatsAppPhone } from "../../utils/whatsapp";
 import { Button } from "../ui/Button";
 
@@ -77,9 +77,8 @@ export function OrderWhatsAppModal({
     const firstName = customerName.split(" ")[0] || "Kak";
     const orderNo = order.no || order.id || "-";
     const formattedTotal = formatCurrency(d.totalPembayaran, d.currency);
-    const formattedDp = formatCurrency(dpBillAmount(order, d.totalPembayaran), d.currency);
-    const sisa = Math.max(0, d.totalPembayaran - (order.dpNominal || 0));
-    const formattedSisa = formatCurrency(sisa, d.currency);
+    const formattedDp = formatCurrency(dpBillAmount(d.totalPembayaran), d.currency);
+    const billLine = settlementBillLine(order, d.totalPembayaran, (amount) => formatCurrency(amount, d.currency));
 
     const statusStr =
       order.status === "Belum Membayar"
@@ -118,9 +117,9 @@ export function OrderWhatsAppModal({
     const settlementText = `Halo Kak ${firstName}, kabar gembira dari Tim *Nihong Jastip*! 📦🎉\n\n` +
       `Barang titipan Kakak (*#${orderNo}* - ${order.namaBarang}) telah *tiba di Indonesia* dalam kondisi baik dan aman.\n\n` +
       `📊 *Rincian Pelunasan:*\n` +
-      `• Sisa Pelunasan: *${formattedSisa}*\n` +
+      `• ${billLine}\n` +
       `• Alamat Penerima: ${address || "(Mohon konfirmasi alamat lengkap & nomor HP)"}\n\n` +
-      `Setelah pelunasan terkonfirmasi, paket akan segera kami serahkan ke pihak ekspedisi kurir lokal. Terima kasih banyak Kak! 🙏✨`;
+      `${order.status === "Selesai" ? "Paket" : "Setelah pelunasan terkonfirmasi, paket"} akan segera kami serahkan ke pihak ekspedisi kurir lokal. Terima kasih banyak Kak! 🙏✨`;
 
     // 4. Nomor Resi Pengiriman
     const trackingText = `Halo Kak ${firstName}! 🚚📦\n\n` +

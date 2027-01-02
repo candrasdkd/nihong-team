@@ -77,8 +77,8 @@ test("jadwal tutup, penuh, dan lewat last drop", () => {
 
 test("ringkasan trip menjumlahkan tagihan, pembayaran, dan profit", () => {
   const s = summary.summarizeScheduleOrders([
-    { tipeNominal: "IDR", totalPembayaran: 1000, totalKeuntungan: 200, dpNominal: 1000, pelunasanNominal: 0, hargaJastipMarkup: 0, hargaOngkirMarkup: 1000, jumlahKg: 2 },
-    { tipeNominal: "IDR", totalPembayaran: 500, totalKeuntungan: 100, dpNominal: 200, pelunasanNominal: 0, hargaJastipMarkup: 500, hargaOngkirMarkup: 0, jumlahKg: 1.5 },
+    { status: "Selesai", tipeNominal: "IDR", totalPembayaran: 1000, totalKeuntungan: 200, hargaJastipMarkup: 0, hargaOngkirMarkup: 1000, jumlahKg: 2 },
+    { status: "DP Terbayar", tipeNominal: "IDR", totalPembayaran: 500, totalKeuntungan: 100, dpNominal: 200, hargaJastipMarkup: 500, hargaOngkirMarkup: 0, jumlahKg: 1.5 },
     { tipeNominal: "IDR", totalPembayaran: 0, totalKeuntungan: 0, hargaJastipMarkup: 0, hargaOngkirMarkup: 0, jumlahKg: 3 },
     { tipeNominal: "JPY", totalPembayaran: 9000, totalKeuntungan: 1000, hargaJastipMarkup: 0, hargaOngkirMarkup: 9000, jumlahKg: 1 },
   ]);

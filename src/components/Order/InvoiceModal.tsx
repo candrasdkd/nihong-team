@@ -131,7 +131,7 @@ function sanitizeText(value?: string | null): string {
 const NAVY = "#0c2a4a";
 const GOLD = "#f59e0b";
 
-type InvoiceTotals = ReturnType<typeof summarizeInvoice> & { dpMetode: string; pelunasanMetode: string };
+type InvoiceTotals = ReturnType<typeof summarizeInvoice>;
 
 interface InvoicePaperProps {
   order: ExtendedOrder;
@@ -571,7 +571,7 @@ const InvoicePaper = React.forwardRef<HTMLDivElement, InvoicePaperProps>(
                 overflow: "hidden",
                 boxShadow: "0 1px 3px rgba(0,0,0,0.02)",
               }}>
-                {totals.dp + totals.settlement > 0 ? (
+                {totals.paid > 0 && totals.remaining > 0 ? (
                   <>
                     <div style={{ padding: "2.8mm 4mm", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <span style={{ fontSize: "2.7mm", color: "#64748b", fontWeight: 600 }}>Total Pesanan</span>
@@ -580,55 +580,22 @@ const InvoicePaper = React.forwardRef<HTMLDivElement, InvoicePaperProps>(
                       </span>
                     </div>
                     <div style={{ padding: "2.5mm 4mm", borderBottom: "1px solid #e2e8f0", background: "#f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div style={{ display: "flex", flexDirection: "column" }}>
-                        <span style={{ fontSize: "2.6mm", color: "#334155", fontWeight: 700 }}>DP Terbayar</span>
-                        {totals.dpMetode && (
-                          <span style={{ fontSize: "2.1mm", color: "#64748b" }}>{totals.dpMetode}</span>
-                        )}
-                      </div>
+                      <span style={{ fontSize: "2.6mm", color: "#334155", fontWeight: 700 }}>Sudah Dibayar</span>
                       <span style={{ fontSize: "2.9mm", fontFamily: "monospace", color: "#059669", fontWeight: 700 }}>
-                        ✓ {formatCurrency(totals.dp, totals.currency)}
+                        ✓ {formatCurrency(totals.paid, totals.currency)}
                       </span>
                     </div>
-                    {totals.settlement > 0 && (
-                      <div style={{ padding: "2.5mm 4mm", borderBottom: "1px solid #e2e8f0", background: "#f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <div style={{ display: "flex", flexDirection: "column" }}>
-                          <span style={{ fontSize: "2.6mm", color: "#334155", fontWeight: 700 }}>Pelunasan Terbayar</span>
-                          {totals.pelunasanMetode && (
-                            <span style={{ fontSize: "2.1mm", color: "#64748b" }}>{totals.pelunasanMetode}</span>
-                          )}
-                        </div>
-                        <span style={{ fontSize: "2.9mm", fontFamily: "monospace", color: "#059669", fontWeight: 700 }}>
-                          ✓ {formatCurrency(totals.settlement, totals.currency)}
+                    <div style={{ padding: "3.5mm 4mm", background: NAVY, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div style={{ display: "flex", flexDirection: "column" }}>
+                        <span style={{ fontSize: "3mm", fontWeight: 800, color: "#fff", letterSpacing: "0.5px" }}>SISA TAGIHAN</span>
+                        <span style={{ fontSize: "1.9mm", color: "rgba(255,255,255,0.7)", marginTop: "0.2mm" }}>
+                          Menunggu Pembayaran
                         </span>
                       </div>
-                    )}
-                    {(() => {
-                      const remaining = totals.remaining;
-                      const isLunas = remaining === 0 && grandTotal > 0;
-
-                      return (
-                        <div style={{
-                          padding: "3.5mm 4mm",
-                          background: isLunas ? "#065f46" : NAVY,
-                          display: "flex", justifyContent: "space-between", alignItems: "center",
-                        }}>
-                          <div style={{ display: "flex", flexDirection: "column" }}>
-                            <span style={{ fontSize: "3mm", fontWeight: 800, color: "#fff", letterSpacing: "0.5px" }}>
-                              {isLunas ? "TOTAL LUNAS" : "SISA PELUNASAN"}
-                            </span>
-                            {!isLunas && (
-                              <span style={{ fontSize: "1.9mm", color: "rgba(255,255,255,0.7)", marginTop: "0.2mm" }}>
-                                Menunggu Pembayaran
-                              </span>
-                            )}
-                          </div>
-                          <span style={{ fontSize: "4.2mm", fontWeight: 900, color: isLunas ? "#a7f3d0" : GOLD, fontFamily: "monospace" }}>
-                            {formatCurrency(isLunas ? 0 : remaining, totals.currency)}
-                          </span>
-                        </div>
-                      );
-                    })()}
+                      <span style={{ fontSize: "4.2mm", fontWeight: 900, color: GOLD, fontFamily: "monospace" }}>
+                        {formatCurrency(totals.remaining, totals.currency)}
+                      </span>
+                    </div>
                   </>
                 ) : (
                   <div style={{
@@ -798,11 +765,10 @@ export function InvoiceModal({
   const selectionError = (itemIds?.length && items.length !== new Set(itemIds).size)
     ? "Beberapa pesanan tidak tersedia. Tutup lalu pilih ulang invoice."
     : invoiceSelectionError(items, customers);
-  const totals = useMemo(() => ({
-    ...summarizeInvoice(selectionError ? [] : items, unitPrice),
-    dpMetode: [...new Set(items.filter(item => Number(item.dpNominal) > 0).map(item => item.dpMetode).filter(Boolean))].join(", "),
-    pelunasanMetode: [...new Set(items.filter(item => Number(item.pelunasanNominal) > 0).map(item => item.pelunasanMetode).filter(Boolean))].join(", "),
-  }), [items, unitPrice, selectionError]);
+  const totals = useMemo(
+    () => summarizeInvoice(selectionError ? [] : items, unitPrice),
+    [items, unitPrice, selectionError],
+  );
   const grandTotal = totals.subtotal;
   const displayCurrency = totals.currency;
   const badge = getStatusBadge(totals.remaining, grandTotal);

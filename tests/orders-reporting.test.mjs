@@ -9,14 +9,17 @@ const h = ledgerHarness();
 const utils = h.load('src/utils/orders.ts');
 const order = (extra = {}) => ({ id: '1', no: 'ORD-1', idPelanggan: 'c1', namaPelanggan: 'SAMA', tanggal: '2026-09-17', namaBarang: 'Barang', jumlahKg: 1, hargaJastipMarkup: 1000000, hargaOngkirMarkup: 0, dpNominal: 300000, status: 'DP Terbayar', ...extra });
 
-test('a combined invoice sums every DP and settlement, including settlement without DP', () => {
+test('a combined invoice subtracts old recorded payments and treats Selesai orders as paid', () => {
   const result = utils.summarizeInvoice([order(), order({id:'2'})], 0);
   assert.equal(result.subtotal, 2000000);
-  assert.equal(result.dp, 600000);
+  assert.equal(result.paid, 600000);
   assert.equal(result.remaining, 1400000);
-  const paid = utils.summarizeInvoice([order({dpNominal:0,pelunasanNominal:1000000})],0);
-  assert.equal(paid.settlement,1000000);
-  assert.equal(paid.remaining,0);
+  const done = utils.summarizeInvoice([order({dpNominal:undefined,status:'Selesai'})],0);
+  assert.equal(done.paid,1000000);
+  assert.equal(done.remaining,0);
+  const mixed = utils.summarizeInvoice([order({dpNominal:undefined,status:'Selesai'}),order({id:'2',dpNominal:undefined,status:'Belum Membayar'})],0);
+  assert.equal(mixed.paid,1000000);
+  assert.equal(mixed.remaining,1000000);
 });
 
 test('invoice selection rejects different currencies and different IDs with identical names', () => {
@@ -39,6 +42,9 @@ test('recap keeps rupiah and yen separate and subtracts both payment fields', ()
   assert.match(recap,/IDR:.*500\.000/);
   assert.match(recap,/JPY:.*8,000/);
   assert.doesNotMatch(recap,/508\.000/);
+  const plain = utils.buildUnpaidRecap([order({dpNominal:undefined}),order({id:'2',dpNominal:undefined,status:'Belum Membayar'})],0,new Date(2026,8,17));
+  assert.match(plain,/Tagihan: .*1\.000\.000 \(sudah DP\)/);
+  assert.doesNotMatch(plain,/Terbayar|Sisa/);
 });
 
 test('overpayment on one order does not silently settle another order in a combined invoice', () => {

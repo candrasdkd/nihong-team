@@ -25,7 +25,7 @@ export function AutoPriceBadge() {
 
 // ===== UI SUB-COMPONENTS =====
 
-export function StatusPill({ status, onClick, size = "md" }: { status: string; onClick?: () => void; size?: "sm" | "md" }) {
+export function StatusPill({ status, size = "md" }: { status: string; size?: "sm" | "md" }) {
   const isDp = status === "DP Terbayar";
   const isDone = status === "Selesai";
 
@@ -48,20 +48,12 @@ export function StatusPill({ status, onClick, size = "md" }: { status: string; o
     : "px-2.5 py-0.5 text-[11px]";
 
   return (
-    <button
-      type="button"
-      disabled={!onClick}
-      onClick={(event) => { event.stopPropagation(); onClick?.(); }}
-      className={`inline-flex w-max shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full leading-tight font-bold border transition-all ${sizeClass} ${badgeClass} ${
-        onClick ? "cursor-pointer hover:shadow-2xs active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy" : ""
-      }`}
-      title={onClick ? "Klik untuk kelola pembayaran" : undefined}
-    >
+    <span className={`inline-flex w-max shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full leading-tight font-bold border ${sizeClass} ${badgeClass}`}>
       <span className="relative flex h-1.5 w-1.5 shrink-0">
         <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${dotBg}`}></span>
       </span>
       {text}
-    </button>
+    </span>
   );
 }
 

@@ -17,7 +17,7 @@ Pola ViewModel/repository/service mengikuti panduan arsitektur Flutter. Riverpod
 Web adalah SPA React 18 + TypeScript + Vite, juga dipasang sebagai PWA. Data utama disimpan langsung di Cloud Firestore dan autentikasi menggunakan Firebase Authentication email/password. Fitur operasional yang perlu dipetakan ke mobile:
 
 - Dashboard dan ringkasan pembayaran.
-- Pesanan resmi (`orders`), DP, pelunasan, invoice, pencarian/filter.
+- Pesanan resmi (`orders`), status pembayaran, invoice, pencarian/filter.
 - Pre-order/booking (`pre_orders`), item belanja, status `Pending`/`Selesai`, konversi menjadi pesanan.
 - Jadwal keberangkatan (`departure_schedules`) dan kapasitas bagasi.
 - Pelanggan (`customer`), jastiper, kas (`ledger`) dan audit.
@@ -162,7 +162,7 @@ Field waktu Firestore saat ini tidak sepenuhnya seragam (misalnya server timesta
 1. **Buat/ubah pre-order**: booking menyumbang `totalKg` terhadap kapasitas jadwal. Status `Selesai` tetap memakai kapasitas sampai booking dihapus; perubahan jadwal/berat mengubah kontribusi kapasitas.
 2. **Checklist barang**: perubahan `checked` adalah tindakan operasional admin/jastiper. Konversi booking ke pesanan menandai item sudah dibeli dan mempertahankan kontribusi berat pada jadwal.
 3. **Konversi booking → order**: jalankan validasi dan write order, status booking, summary bulanan, dan agregat pelanggan sesuai transaksi yang ada.
-4. **Pembayaran order**: pertahankan revision/concurrency check, kalkulasi total/markup, DP dan pelunasan. Ringkasan pembayaran yang sama harus dipakai di detail, invoice, dan dashboard.
+4. **Pembayaran order**: pertahankan revision/concurrency check, dan kalkulasi total/markup. Status dipilih manual; nominal DP dan pelunasan tidak dicatat, hanya dibaca dari pesanan lama. Ringkasan pembayaran yang sama harus dipakai di detail, invoice, dan dashboard.
 5. **Kas**: hanya payload transaksi yang diizinkan; perubahan harus menulis audit dan mengubah summary secara konsisten. Void/restore tidak menghapus sejarah.
 6. **Produk publik**: token 48 karakter lowercase hex dari 24 byte acak; simpan mapping pada `booking_product_links`. Simpan memakai transaction dan `productRevision`; hanya field produk yang boleh diubah pelanggan. Item `checked: true` terkunci. Booking selain `Pending` read-only.
 7. **Alamat publik**: token 48 karakter pada `delivery_address_links`, verifikasi mapping terhadap booking/customer, validasi field alamat menurut Jepang/Indonesia, dan hanya terima satu submit.
@@ -310,11 +310,11 @@ Kerjakan satu langkah sampai checkpoint-nya lolos sebelum menambah fitur berikut
 ### Langkah 9 — pesanan dan pembayaran
 
 1. Tampilkan daftar order dengan filter status, tanggal, dan pelanggan.
-2. Buat detail pesanan dengan total, mata uang, pembayaran DP, pelunasan, dan sisa tagihan.
+2. Buat detail pesanan dengan total, mata uang, dan status pembayaran.
 3. Tambahkan create/edit memakai revision dan penanganan konflik edit.
 4. Tambahkan catatan pembayaran serta invoice setelah total/payment summary sama dengan hasil web.
 
-**Checkpoint:** uji IDR dan JPY terpisah; DP, pelunasan, edit bersamaan, dan invoice menghasilkan nilai yang sama di web dan mobile.
+**Checkpoint:** uji IDR dan JPY terpisah; status pembayaran, edit bersamaan, dan invoice menghasilkan nilai yang sama di web dan mobile.
 
 ### Langkah 10 — kas/ledger
 

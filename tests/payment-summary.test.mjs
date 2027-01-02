@@ -1,54 +1,49 @@
 import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
-import { dpBillAmount, getPaymentSummary } from "../src/utils/payment.ts";
+import { dpBillAmount, getPaymentSummary, settlementBillLine } from "../src/utils/payment.ts";
 
-test("unrecorded payments leave the full invoice outstanding", () => {
-  assert.deepEqual(getPaymentSummary({}, 1000000), {
-    dp: 0, settlement: 0, paid: 0, remaining: 1000000,
-    percent: 0, status: "Belum Membayar",
-  });
+const rp = (amount) => `Rp ${amount}`;
+
+test("status menentukan lunas atau belum tanpa nominal pembayaran", () => {
+  assert.deepEqual(getPaymentSummary({ status: "Belum Membayar" }, 1000000), { paid: 0, remaining: 1000000, percent: 0, partial: false });
+  assert.deepEqual(getPaymentSummary({ status: "DP Terbayar" }, 1000000), { paid: 0, remaining: 1000000, percent: 0, partial: false });
+  assert.deepEqual(getPaymentSummary({ status: "Selesai" }, 1000000), { paid: 1000000, remaining: 0, percent: 100, partial: false });
+  assert.deepEqual(getPaymentSummary({ status: "Selesai" }, 0), { paid: 0, remaining: 0, percent: 0, partial: false });
 });
 
-test("partial settlement keeps the order unpaid until the combined amount covers it", () => {
-  const partial = getPaymentSummary({ dpNominal: 300000, pelunasanNominal: 200000 }, 1000000);
-  assert.equal(partial.remaining, 500000);
-  assert.equal(partial.percent, 50);
-  assert.equal(partial.status, "DP Terbayar");
-
-  const complete = getPaymentSummary({ dpNominal: 300000, pelunasanNominal: 700000 }, 1000000);
-  assert.equal(complete.remaining, 0);
-  assert.equal(complete.status, "Selesai");
+test("nominal di pesanan lama tetap mengurangi tagihan selama statusnya DP Terbayar", () => {
+  const lama = { dpNominal: 300000, pelunasanNominal: 200000 };
+  assert.deepEqual(getPaymentSummary({ ...lama, status: "DP Terbayar" }, 1000000), { paid: 500000, remaining: 500000, percent: 50, partial: true });
+  assert.equal(getPaymentSummary({ ...lama, status: "Menunggu Pelunasan" }, 1000000).remaining, 500000);
+  assert.equal(getPaymentSummary({ ...lama, status: "Belum Membayar" }, 1000000).remaining, 1000000);
+  assert.equal(getPaymentSummary({ ...lama, status: "Selesai" }, 1000000).remaining, 0);
 });
 
-test("editing DP accounts for the settlement already saved", () => {
-  const order = { dpNominal: 300000, pelunasanNominal: 500000 };
-  const saved = getPaymentSummary(order, 1000000);
-  const draft = getPaymentSummary({ ...order, dpNominal: 500000 }, 1000000);
-  assert.equal(draft.status, "Selesai");
-  assert.equal(saved.remaining, 200000);
-  assert.equal(order.dpNominal, 300000);
+test("pembayaran berlebih tidak membuat sisa minus, dan sisa kecil tidak dibulatkan jadi 100%", () => {
+  assert.deepEqual(getPaymentSummary({ status: "DP Terbayar", dpNominal: 1200000 }, 1000000), { paid: 1000000, remaining: 0, percent: 100, partial: false });
+  const hampir = getPaymentSummary({ status: "DP Terbayar", dpNominal: 999999 }, 1000000);
+  assert.equal(hampir.percent, 99);
+  assert.equal(hampir.remaining, 1);
 });
 
-test("progress never rounds an outstanding balance up to 100 percent", () => {
-  const payment = getPaymentSummary({ dpNominal: 999999 }, 1000000);
-  assert.equal(payment.percent, 99);
-  assert.equal(payment.remaining, 1);
-  assert.equal(payment.status, "DP Terbayar");
+test("pesan tagihan DP selalu 50% dari total", () => {
+  assert.equal(dpBillAmount(1000000), 500000);
+  assert.equal(dpBillAmount(1000001), 500001);
 });
 
-test("full DP and overpayment keep the progress and remaining balance bounded", () => {
-  for (const dpNominal of [1000000, 1200000]) {
-    const payment = getPaymentSummary({ dpNominal }, 1000000);
-    assert.equal(payment.status, "Selesai");
-    assert.equal(payment.percent, 100);
-    assert.equal(payment.remaining, 0);
-    assert.equal(payment.paid, dpNominal);
+test("pesan barang tiba menyebut tagihan sesuai status", () => {
+  assert.equal(settlementBillLine({ status: "Belum Membayar" }, 1000, rp), "Total Tagihan: *Rp 1000*");
+  assert.equal(settlementBillLine({ status: "DP Terbayar" }, 1000, rp), "Total Tagihan: *Rp 1000* (belum dikurangi DP yang sudah dibayar)");
+  assert.equal(settlementBillLine({ status: "DP Terbayar", dpNominal: 400, pelunasanNominal: 100 }, 1000, rp), "Sisa Tagihan: *Rp 500*");
+  assert.equal(settlementBillLine({ status: "Selesai", dpNominal: 400 }, 1000, rp), "Tagihan: *Sudah lunas*");
+});
+
+test("tidak ada lagi kode yang mencatat nominal DP atau pelunasan", async () => {
+  const src = new URL("../src/", import.meta.url);
+  const files = (await readdir(src, { recursive: true })).filter((name) => /\.tsx?$/.test(name));
+  for (const name of files) {
+    const code = await readFile(new URL(name, src), "utf8");
+    assert.doesNotMatch(code, /(dp|pelunasan)(Tanggal|Metode|Catatan)|updateOrderPayment|(dp|pelunasan)Nominal:/, name);
   }
-  assert.equal(getPaymentSummary({}, 0).status, "Belum Membayar");
-});
-
-test("pesan tagihan DP memakai 50% bila DP belum dicatat, termasuk yang tersimpan 0", () => {
-  assert.equal(dpBillAmount({}, 1000001), 500001);
-  assert.equal(dpBillAmount({ dpNominal: 0 }, 1000000), 500000);
-  assert.equal(dpBillAmount({ dpNominal: 300000 }, 1000000), 300000);
 });

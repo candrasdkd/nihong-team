@@ -11,9 +11,8 @@ Aplikasi workspace dan dashboard operasional terpadu untuk tim **Nihong Jastip**
 - Monitoring status pesanan aktif dan pelacakan pembayaran.
 - Grafik analitik transaksi dan kurs Yen real-time.
 
-### 2. 📝 Manajemen Pesanan & Split Payment
-- Pelacakan sistem pembayaran bertahap: **DP (Down Payment)** dan **Pelunasan**.
-- Status pesanan terintegrasi: *Belum Membayar*, *DP Terbayar*, dan *Selesai*.
+### 2. 📝 Manajemen Pesanan
+- Status pembayaran dipilih di form pesanan: *Belum Membayar*, *DP Terbayar*, atau *Selesai*. Nominal DP dan pelunasan tidak dicatat; *Selesai* berarti lunas di invoice dan ringkasan trip.
 - Kalkulator fee jastip otomatis (rate dasar, markup, estimasi berat kg).
 - Generator Invoice resmi siap cetak (PDF & Gambar) dan template tagihan WhatsApp sekali klik.
 

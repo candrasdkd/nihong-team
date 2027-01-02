@@ -18,7 +18,7 @@ export interface ScheduleOrdersSummary {
 }
 
 export function summarizeScheduleOrders(orders: Pick<OrderDoc,
-  "tipeNominal" | "totalPembayaran" | "totalKeuntungan" | "dpNominal" | "pelunasanNominal" |
+  "status" | "tipeNominal" | "totalPembayaran" | "totalKeuntungan" | "dpNominal" | "pelunasanNominal" |
   "hargaJastipMarkup" | "hargaOngkirMarkup" | "jumlahKg">[]): ScheduleOrdersSummary {
   const s: ScheduleOrdersSummary = { count: orders.length, jpyCount: 0, needsPrice: 0, lunas: 0, total: 0, paid: 0, remaining: 0, profit: 0, totalKg: 0 };
   for (const o of orders) {
@@ -34,10 +34,10 @@ export function summarizeScheduleOrders(orders: Pick<OrderDoc,
     const total = Number(o.totalPembayaran) || 0;
     const pay = getPaymentSummary(o, total);
     s.total += total;
-    s.paid += Math.min(pay.paid, total);
+    s.paid += pay.paid;
     s.remaining += pay.remaining;
     s.profit += Number(o.totalKeuntungan) || 0;
-    if (pay.status === "Selesai") s.lunas += 1;
+    if (o.status === "Selesai") s.lunas += 1;
   }
   s.totalKg = Math.round(s.totalKg * 100) / 100;
   return s;
